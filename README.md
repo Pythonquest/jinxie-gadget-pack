@@ -1,4 +1,7 @@
-![JinxieBot — The Gadget Pack Desktop Companions](app/assets/JinxieBot-neon-hologram-team.png)
+[![JinxieBot — The Gadget Pack Desktop Companions](app/assets/JinxieBot-neon-hologram-team.png)](https://github.com/Pythonquest/jinxie-gadget-pack/blob/main/app/assets/JinxieBot-1.0.0-Demo.mp4)
+
+**[▶ Watch the 62-second demo](https://github.com/Pythonquest/jinxie-gadget-pack/blob/main/app/assets/JinxieBot-1.0.0-Demo.mp4)**
+
 # JinxieBot
 
 Jinxie and the rest of the Gadget Pack (Bates, Hexie, Gideon, Neuro) as floating desktop pets that speak Claude Code notifications.

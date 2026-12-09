@@ -1,0 +1,71 @@
+# JinxieBot
+
+Jinxie and the rest of the Gadget Pack (Bates, Hexie, Gideon, Neuro) as floating desktop pets that speak Claude Code notifications.
+
+## Install (Windows 10 or 11, 64-bit)
+1. Download **Jinxie-Setup-1.0.0.exe** (from the Releases page) and run it. No admin rights are needed; it installs for your Windows account only.
+   Windows SmartScreen may say the app is from an unknown publisher (it isn't code-signed yet): click **More info**, then **Run anyway**.
+2. Jinxie starts and asks once whether to **connect to Claude Code**. Say yes and she'll speak up when Claude Code asks a question, finishes a job or hits an error. You can change this later from the tray menu (**Connected to Claude Code**).
+3. Right-click Jinxie or the tray icon for everything else: **Start with Windows**, Mute, the Gadget Pack options, Quit.
+
+Uninstall from Windows Settings > Apps. The uninstaller also takes Jinxie's hooks back out of Claude Code's settings. Your Jinxie settings in `%APPDATA%\jinxie-desktop-pet` are kept in case you reinstall.
+
+Nothing leaves your PC: no account, no API keys, no tracking. The voices are recordings bundled with the app; lines without a recording use Windows' built-in speech voice.
+
+### Bee AI sync
+If you use a [Bee](https://bee.computer) wearable, the Pack can react to your Bee sync runs. The feature turns itself on only when Bee AI is found on your PC, and stays off otherwise. Jinxie looks for any of these:
+- the Bee CLI (`npm install -g @beeai/cli`)
+- Bee connected as an MCP server to Claude Code, Claude Desktop or Codex (`bee mcp connect ...`)
+- a Bee capture task's run report (`bee-capture-last-run.json` under `Documents\Codex`)
+- a Windows notification from an app named Bee
+
+She checks at start-up and every 30 minutes. Override it in the tray menu under **Bee AI sync** (Automatic, Always on, Off).
+
+## The Pack
+| Member | Role | Handles by default |
+|---|---|---|
+| Jinxie | Lead detective (always on screen) | Claude questions, finished jobs, hellos |
+| Bates | Dispatcher (hologram) | Other apps' notifications, daily briefing |
+| Hexie | Bouncer | Phishing and spam warnings, permission prompts |
+| Gideon | The muscle | Battery, power, sleep and wake, screens, rate limits |
+| Neuro | Scout | Network up and down, errors and tool failures, session recap |
+
+Right-click any member (or the tray icon) and open **Gadget Pack** to change the display (lead + guests, Full Pack, lead only), the lead, who is shown, who handles what, hand-offs, banter, the stand-in voice and quiet hours.
+The same menu has **Neuro's recap of today**, **Bates's briefing** and **Open the Pack's log folder** (a small daily log of event kinds, no message text).
+
+- `cast/cast.js` holds the cast: looks, entrances, expressions and default roles. Portraits are in `cast/<name>/` (Jinxie's stay in `portraits/`).
+- `src/lines.js` holds everyone's lines. `voice/pack-lines.tsv` lists the lines that still need recordings; until then the stand-in Windows voice reads them (turn it off in the menu for silent lip-sync).
+- Try it: `node app\test\send-pack-demo.js` while the app runs.
+
+## Folders
+- `app/` Electron + three.js desktop pet. `app/models/jinxie.glb` is built by the Blender script; without it a placeholder Jinxie is shown.
+- `blender/build_jinxie.py` builds, rigs and animates Jinxie, exports the glb and renders previews to `renders/`.
+- `hooks/` Claude Code hook settings that send events to Jinxie.
+
+## Build the model
+    "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" -b -P blender\build_jinxie.py -- --save
+
+## Run from source
+    cd app
+    npm install
+    npm start
+    npm test
+
+## Build the installer
+    cd app
+    npm run dist
+This makes `app\dist\Jinxie-Setup-<version>.exe`. It needs [NSIS](https://nsis.sourceforge.io) (on Windows install NSIS; on Linux `apt install nsis`). electron-builder packs the app into `dist\win-unpacked`, then `build\make-installer.js` wraps it with `build\jinxie.nsi`.
+Voice clips with a name in them (`voice\unlock_1.mp3`, `voice\bates_unlock_1.mp3`) are left out of the installer; everyone else hears the general welcome-back line.
+
+Right-click the tray icon for Mute, React to tool errors, Reset position and Quit. Drag Jinxie to move him.
+
+## Connect Claude Code
+Use the tray menu (**Connected to Claude Code**), or from source run `node hooks\merge-hooks.js`.
+This adds HTTP hooks for Notification, Stop, StopFailure and PostToolUseFailure to `%USERPROFILE%\.claude\settings.json` (a backup is saved next to it). If Jinxie isn't running, the hooks fail silently and Claude Code carries on.
+
+Test without Claude Code: `node app\test\send-test-events.js` while Jinxie runs.
+
+Voices were made with ElevenLabs and are bundled as mp3 files; the app never calls ElevenLabs.
+
+## License
+The code is yours to read and build. Jinxie, Bates, Hexie, Gideon, Neuro, their art and their voices are characters from the Gadget Pack comics and are not licensed for reuse.

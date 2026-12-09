@@ -1,0 +1,62 @@
+{
+  "name": "jinxie-desktop-pet",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Jinxie and the Gadget Pack: floating desktop pets that speak Claude Code notifications.",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node test/events.test.js && node test/feed.test.js && node test/spam.test.js && node test/cast.test.js && node test/bee.test.js && node test/packaging.test.js",
+    "dist": "electron-builder --win dir --x64 && node build/make-installer.js",
+    "pack": "electron-builder --win dir --x64"
+  },
+  "dependencies": {
+    "three": "0.170.0"
+  },
+  "devDependencies": {
+    "electron": "45.6.2",
+    "electron-builder": "26.18.0"
+  },
+  "productName": "Jinxie",
+  "author": "Gadget Pack",
+  "build": {
+    "appId": "com.gadgetpack.jinxie",
+    "productName": "Jinxie",
+    "copyright": "Jinxie and the Gadget Pack characters \u00a9 their creator. All rights reserved.",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "package.json",
+      "src/**/*",
+      "renderer/**/*",
+      "cast/**/*",
+      "portraits/**/*",
+      "assets/**/*",
+      "models/**/*",
+      "voice/*.mp3",
+      "!voice/unlock_1.mp3",
+      "!voice/bates_unlock_1.mp3",
+      "!**/*.zip",
+      "!node_modules/three/{src,docs,editor,manual,test,files}/**/*",
+      "!node_modules/three/examples/{fonts,models,textures,screenshots,sounds,files}/**/*"
+    ],
+    "asarUnpack": [
+      "src/notify-watcher.mjs"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "dir",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/jinxie.ico",
+      "executableName": "Jinxie",
+      "signAndEditExecutable": true
+    }
+  }
+}

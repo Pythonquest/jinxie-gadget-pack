@@ -1,0 +1,299 @@
+{
+ "grin": {
+  "file": "01_grin.png",
+  "top": 25,
+  "core": [
+   193,
+   287
+  ],
+  "hairTop": 103,
+  "mouth": {
+   "x": 172,
+   "y": 192,
+   "w": 28,
+   "h": 10,
+   "angle": 0,
+   "patch": "01_grin_mouth.png",
+   "px": 149,
+   "py": 178,
+   "open": false
+  }
+ },
+ "wink_thumbsup": {
+  "file": "02_wink_thumbsup.png",
+  "top": 35,
+  "core": [
+   205,
+   289
+  ],
+  "hairTop": 108,
+  "mouth": {
+   "x": 187,
+   "y": 195,
+   "w": 15,
+   "h": 4,
+   "angle": 0,
+   "patch": "02_wink_thumbsup_mouth.png",
+   "px": 170,
+   "py": 184,
+   "open": false
+  }
+ },
+ "hologram": {
+  "file": "03_hologram.png",
+  "top": 37,
+  "core": null,
+  "hairTop": 111,
+  "mouth": {
+   "x": 172,
+   "y": 228,
+   "w": 10,
+   "h": 4,
+   "angle": 0,
+   "patch": "03_hologram_mouth.png",
+   "px": 158,
+   "py": 217,
+   "open": false
+  }
+ },
+ "surprised": {
+  "file": "04_surprised.png",
+  "top": 21,
+  "core": [
+   200,
+   285
+  ],
+  "hairTop": 100,
+  "mouth": {
+   "x": 175,
+   "y": 187,
+   "w": 9,
+   "h": 11,
+   "angle": 0,
+   "patch": "04_surprised_mouth.png",
+   "px": 161,
+   "py": 172,
+   "open": true
+  }
+ },
+ "thinking": {
+  "file": "05_thinking.png",
+  "top": 23,
+  "core": [
+   210,
+   283
+  ],
+  "hairTop": 92,
+  "mouth": {
+   "x": 195,
+   "y": 175,
+   "w": 12,
+   "h": 4,
+   "angle": -0.1,
+   "patch": "05_thinking_mouth.png",
+   "px": 180,
+   "py": 164,
+   "open": false
+  }
+ },
+ "tongue": {
+  "file": "06_tongue.png",
+  "top": 22,
+  "core": [
+   208,
+   285
+  ],
+  "hairTop": 90,
+  "mouth": {
+   "x": 169,
+   "y": 188,
+   "w": 24,
+   "h": 14,
+   "angle": 0,
+   "patch": "06_tongue_mouth.png",
+   "px": 148,
+   "py": 172,
+   "open": true
+  }
+ },
+ "smug": {
+  "file": "07_smug.png",
+  "top": 18,
+  "core": [
+   135,
+   281
+  ],
+  "hairTop": 93,
+  "mouth": {
+   "x": 133,
+   "y": 176,
+   "w": 20,
+   "h": 4,
+   "angle": -0.12,
+   "patch": "07_smug_mouth.png",
+   "px": 114,
+   "py": 165,
+   "open": false
+  }
+ },
+ "laughing": {
+  "file": "08_laughing.png",
+  "top": 17,
+  "core": [
+   206,
+   279
+  ],
+  "hairTop": 83,
+  "mouth": {
+   "x": 178,
+   "y": 168,
+   "w": 40,
+   "h": 26,
+   "angle": 0,
+   "patch": "08_laughing_mouth.png",
+   "px": 149,
+   "py": 146,
+   "open": true
+  }
+ },
+ "determined": {
+  "file": "09_determined.png",
+  "top": 19,
+  "core": [
+   206,
+   280
+  ],
+  "hairTop": 88,
+  "mouth": {
+   "x": 170,
+   "y": 181,
+   "w": 22,
+   "h": 5,
+   "angle": 0,
+   "patch": "09_determined_mouth.png",
+   "px": 150,
+   "py": 169,
+   "open": false
+  }
+ },
+ "sheepish": {
+  "file": "10_sheepish.png",
+  "top": 18,
+  "core": [
+   201,
+   275
+  ],
+  "hairTop": 82,
+  "mouth": {
+   "x": 185,
+   "y": 175,
+   "w": 22,
+   "h": 5,
+   "angle": 0,
+   "patch": "10_sheepish_mouth.png",
+   "px": 165,
+   "py": 163,
+   "open": false
+  }
+ },
+ "sly": {
+  "file": "11_sly.png",
+  "top": 17,
+  "core": [
+   215,
+   277
+  ],
+  "hairTop": 79,
+  "mouth": {
+   "x": 162,
+   "y": 158,
+   "w": 30,
+   "h": 14,
+   "angle": -0.42,
+   "patch": "11_sly_mouth.png",
+   "px": 138,
+   "py": 142,
+   "open": false
+  }
+ },
+ "oh": {
+  "file": "12_oh.png",
+  "top": 17,
+  "core": [
+   217,
+   277
+  ],
+  "hairTop": 80,
+  "mouth": {
+   "x": 200,
+   "y": 167,
+   "w": 10,
+   "h": 12,
+   "angle": 0.08,
+   "patch": "12_oh_mouth.png",
+   "px": 186,
+   "py": 152,
+   "open": true
+  }
+ },
+ "calm": {
+  "file": "13_calm.png",
+  "top": 16,
+  "core": [
+   205,
+   281
+  ],
+  "hairTop": 84,
+  "mouth": {
+   "x": 177,
+   "y": 175,
+   "w": 20,
+   "h": 4,
+   "angle": 0,
+   "patch": "13_calm_mouth.png",
+   "px": 158,
+   "py": 164,
+   "open": false
+  }
+ },
+ "worried": {
+  "file": "14_worried.png",
+  "top": 17,
+  "core": [
+   206,
+   282
+  ],
+  "hairTop": 84,
+  "mouth": {
+   "x": 185,
+   "y": 180,
+   "w": 14,
+   "h": 12,
+   "angle": 0,
+   "patch": "14_worried_mouth.png",
+   "px": 169,
+   "py": 165,
+   "open": true
+  }
+ },
+ "cheering": {
+  "file": "15_cheering.png",
+  "top": 13,
+  "core": [
+   210,
+   280
+  ],
+  "hairTop": 79,
+  "mouth": {
+   "x": 185,
+   "y": 160,
+   "w": 32,
+   "h": 12,
+   "angle": 0,
+   "patch": "15_cheering_mouth.png",
+   "px": 160,
+   "py": 145,
+   "open": false
+  }
+ }
+}

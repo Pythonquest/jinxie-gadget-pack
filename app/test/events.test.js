@@ -1,0 +1,23 @@
+const assert = require('assert');
+const { mapHook, firstSentence } = require('../src/events');
+
+let r = mapHook({ hook_event_name: 'Notification', notification_type: 'permission_prompt', message: 'Claude needs your permission to use Bash', cwd: 'C:\\proj\\demo' });
+assert.equal(r.kind, 'permission'); assert.equal(r.anim, 'wave'); assert.ok(r.bubble.startsWith('[demo] '));
+r = mapHook({ hook_event_name: 'Notification', notification_type: 'idle_prompt', message: 'Claude is waiting for your input' });
+assert.equal(r.kind, 'idle');
+r = mapHook({ hook_event_name: 'Notification', notification_type: 'agent_needs_input', message: 'Which file?' });
+assert.equal(r.kind, 'question');
+assert.equal(mapHook({ hook_event_name: 'Notification', notification_type: 'auth_success', message: 'x' }), null);
+r = mapHook({ hook_event_name: 'Stop', last_assistant_message: 'All 12 tests pass now. I also fixed the linter.' });
+assert.equal(r.kind, 'done'); assert.equal(r.bubble, 'All 12 tests pass now.');
+assert.equal(mapHook({ hook_event_name: 'Stop', stop_hook_active: true }), null);
+r = mapHook({ hook_event_name: 'StopFailure', error_type: 'rate_limit' });
+assert.equal(r.kind, 'rateLimit');
+r = mapHook({ hook_event_name: 'StopFailure', error_type: 'server_error' });
+assert.equal(r.kind, 'error');
+assert.equal(mapHook({ hook_event_name: 'PostToolUseFailure', tool_name: 'Bash' }), null);
+assert.equal(mapHook({ hook_event_name: 'PostToolUseFailure', tool_name: 'Bash' }, { toolErrors: true }).kind, 'toolError');
+assert.equal(mapHook({ hook_event_name: 'PreToolUse' }), null);
+assert.equal(firstSentence('```js\nx\n``` **Done!** more'), 'Done!');
+assert.ok(firstSentence('a'.repeat(300)).length <= 160);
+console.log('events tests passed');

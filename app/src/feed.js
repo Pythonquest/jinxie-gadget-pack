@@ -1,0 +1,119 @@
+// Each character's notification queue (shown above that character until dismissed).
+// Each item: { id, kind, mood, title, source, time, character, action }
+// Items are saved to a file, so they survive a restart until dismissed.
+// `action` stays in the main process; the window only learns whether an item can be opened.
+
+const fs = require('fs');
+
+const MAX_PER_CHARACTER = 40;
+
+// Reactions that don't get a link (nothing to open or act on).
+const NO_LINK = new Set(['hello', 'click', 'sleep', 'wake', 'lock', 'unlock']);
+
+// URL schemes a notification may open. Anything else falls back to opening the app itself.
+const SAFE_SCHEMES = new Set([
+  'https:', 'http:', 'mailto:', 'ms-settings:', 'claude:', 'msteams:', 'ms-outlook:', 'outlook:', 'outlookmail:',
+  'discord:', 'slack:', 'spotify:', 'zoommtg:', 'zoomus:', 'whatsapp:', 'tg:', 'steam:', 'ms-teams:',
+]);
+
+const SETTINGS_FOR = {
+  onBattery: 'ms-settings:batterysaver',
+  onAC: 'ms-settings:batterysaver',
+  batteryLow: 'ms-settings:batterysaver',
+  batteryCritical: 'ms-settings:batterysaver',
+  offline: 'ms-settings:network-status',
+  online: 'ms-settings:network-status',
+  displayAdded: 'ms-settings:display',
+  displayRemoved: 'ms-settings:display',
+};
+
+function safeUrl(u) {
+  if (!u || typeof u !== 'string') return null;
+  try {
+    const url = new URL(u.trim());
+    return SAFE_SCHEMES.has(url.protocol.toLowerCase()) ? url.toString() : null;
+  } catch { return null; }
+}
+
+class Feed {
+  constructor(onChange, file = null) {
+    this.items = [];
+    this.nextId = 1;
+    this.onChange = onChange || (() => {});
+    this.file = file;
+    if (file) {
+      try {
+        const saved = JSON.parse(fs.readFileSync(file, 'utf8'));
+        if (Array.isArray(saved.items)) this.items = saved.items.filter((x) => x && x.id && x.title);
+        this.nextId = Math.max(1, ...this.items.map((x) => x.id + 1));
+      } catch {}
+    }
+  }
+
+  changed() {
+    if (this.file) {
+      try { fs.writeFileSync(this.file, JSON.stringify({ items: this.items }, null, 1)); } catch {}
+    }
+    this.onChange(this.list());
+  }
+
+  // r = reaction ({kind, mood, line, bubble}); action = how to open it (or null)
+  // character = whose queue it goes in
+  add(r, action = null, source = '', character = null) {
+    if (!r || NO_LINK.has(r.kind)) return null;
+    if (!action && SETTINGS_FOR[r.kind]) action = { type: 'url', url: SETTINGS_FOR[r.kind] };
+    const item = {
+      id: this.nextId++,
+      kind: r.kind,
+      mood: r.mood || 'happy',
+      title: r.bubble || r.line || r.kind,
+      source,
+      time: Date.now(),
+      character: character || r.character || 'jinxie',
+      action,
+    };
+    this.items.unshift(item);
+    // keep each queue to a sane length: drop that character's oldest
+    const mine = this.items.filter((x) => x.character === item.character);
+    if (mine.length > MAX_PER_CHARACTER) {
+      const drop = new Set(mine.slice(MAX_PER_CHARACTER));
+      this.items = this.items.filter((x) => !drop.has(x));
+    }
+    this.changed();
+    return item;
+  }
+
+  take(id) {
+    const i = this.items.findIndex((x) => x.id === id);
+    if (i < 0) return null;
+    const [item] = this.items.splice(i, 1);
+    this.changed();
+    return item;
+  }
+
+  // Clear one character's queue, or everything.
+  clear(character = null) {
+    this.items = character ? this.items.filter((x) => x.character !== character) : [];
+    this.changed();
+  }
+
+  // Characters that have something waiting.
+  owners() { return [...new Set(this.items.map((x) => x.character))]; }
+
+  // What the window gets: no URLs or paths, just text and whether it opens something.
+  list() {
+    return this.items.map(({ id, kind, mood, title, source, time, character, action }) =>
+      ({ id, kind, mood, title, source, time, character, canOpen: !!action }));
+  }
+}
+
+// Turn a toast from another app into an action: its own deep link when it has a safe one,
+// otherwise open the app that sent it.
+function toastAction(n) {
+  const url = safeUrl(n.launch);
+  if (url) return { type: 'url', url };
+  if (n.handler) return { type: 'app', handler: String(n.handler) };
+  return null;
+}
+
+module.exports = { Feed, toastAction, safeUrl, NO_LINK };

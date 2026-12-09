@@ -1,0 +1,116 @@
+// Maps Claude Code hook payloads and app events to what the Gadget Pack does.
+// A reaction: { kind, character, mood, anim, line, bubble, clip, cue?, banter? }
+//   character - who speaks (see cast/cast.js: whoHandles)
+//   mood      - drives effects (happy, alert, error, sleepy)
+//   anim      - body animation (wave, celebrate, alarmed, sleepy)
+//   line      - what they say; clip - key of a cached voice clip in app/voice/<clip>.mp3
+//   cue       - optional hand-off line the lead says first: { character, line, clip }
+//   banter    - optional quip from a guest afterwards: { character, line, clip }
+
+const { CAST, whoHandles } = require('../cast/cast');
+const { LINES, CUES, BANTER, genericCue, usable } = require('./lines');
+
+const MOODS = {
+  question: ['alert', 'wave'], permission: ['alert', 'wave'], done: ['happy', 'celebrate'], idle: ['sleepy', 'sleepy'],
+  error: ['error', 'alarmed'], toolError: ['error', 'alarmed'], rateLimit: ['error', 'alarmed'], hello: ['happy', 'wave'],
+  sleep: ['sleepy', 'sleepy'], wake: ['happy', 'wave'], lock: ['happy', 'wave'], unlock: ['happy', 'celebrate'],
+  onBattery: ['alert', 'wave'], onAC: ['happy', 'celebrate'], batteryLow: ['alert', 'alarmed'],
+  batteryCritical: ['error', 'alarmed'], offline: ['error', 'alarmed'], online: ['happy', 'celebrate'],
+  displayAdded: ['happy', 'wave'], displayRemoved: ['alert', 'wave'], notification: ['alert', 'wave'],
+  phishing: ['error', 'alarmed'], marketing: ['happy', 'wave'], recap: ['alert', 'wave'], briefing: ['alert', 'wave'],
+  beeSync: ['happy', 'celebrate'], beeSyncError: ['error', 'alarmed'],
+};
+
+// No hand-off cue before these (they need to land fast).
+const NO_CUE = new Set(['phishing', 'batteryCritical', 'error', 'question', 'permission']);
+
+function pick(list) {
+  return list[Math.floor(Math.random() * list.length)];
+}
+
+function lineFor(id, kind) {
+  const own = usable(LINES[id] && LINES[id][kind]);
+  if (own && own.length) return pick(own);
+  return pick(usable(LINES.jinxie[kind] || LINES.jinxie.hello)); // should not happen: every member has every kind
+}
+
+// cast = { lead, display, hidden, roles, handoffs, banter } (all optional); rnd is for tests.
+function plan(kind, extra = {}, cast = {}, rnd = Math.random) {
+  if (!MOODS[kind]) kind = 'notification';
+  const character = whoHandles(kind, cast);
+  const lead = CAST[cast.lead] ? cast.lead : 'jinxie';
+  const [mood, anim] = MOODS[kind];
+  const r = { kind, character, mood, anim, ...lineFor(character, kind), ...extra };
+  const guestsShown = cast.display !== 'lead';
+  // Hand-off: about a third of the time the lead cues the guest in.
+  if (guestsShown && character !== lead && cast.handoffs !== false && !NO_CUE.has(kind) && rnd() < 0.35) {
+    const c = (CUES[lead] && CUES[lead][character]) ? pick(CUES[lead][character]) : genericCue(CAST[lead].name, CAST[character].name);
+    r.cue = { character: lead, ...c };
+  }
+  // Banter: about one finished job in ten gets a quip from a visible guest.
+  if (guestsShown && kind === 'done' && cast.banter !== false && rnd() < 0.1) {
+    const hidden = cast.hidden || [];
+    const guests = Object.keys(BANTER).filter((id) => id !== character && !hidden.includes(id) && CAST[id]);
+    if (guests.length) { const g = pick(guests); r.banter = { character: g, ...pick(BANTER[g]) }; }
+  }
+  return r;
+}
+
+// Old name, used across the app: react(kind, extra, cast)
+const react = (kind, extra = {}, cast = {}) => plan(kind, extra, cast);
+
+function firstSentence(text, max = 160) {
+  if (!text) return '';
+  const clean = String(text)
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/[#*_`>]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const m = clean.match(/^(.+?[.!?])(\s|$)/);
+  let s = m ? m[1] : clean;
+  if (s.length > max) s = s.slice(0, max - 1).trimEnd() + '…';
+  return s;
+}
+
+// payload = JSON body Claude Code POSTs for an HTTP hook.
+// Returns a reaction, or null when Jinxie should stay quiet.
+function mapHook(payload, opts = {}) {
+  if (!payload || typeof payload !== 'object') return null;
+  const react = (kind, extra) => plan(kind, extra, opts.cast);
+  const ev = payload.hook_event_name;
+  const project = payload.cwd ? String(payload.cwd).split(/[\\/]/).filter(Boolean).pop() : '';
+  const tag = project ? `[${project}] ` : '';
+
+  switch (ev) {
+    case 'Notification': {
+      const type = payload.notification_type || '';
+      const msg = payload.message || '';
+      if (type === 'idle_prompt') return react('idle', { bubble: tag + firstSentence(msg) });
+      if (type === 'permission_prompt') return react('permission', { bubble: tag + firstSentence(msg, 220) });
+      if (/^auth_|^quota_|plugin_notification|elicitation_complete|elicitation_response|agent_completed/.test(type)) {
+        if (type === 'agent_completed') return react('done', { bubble: tag + firstSentence(msg) });
+        return null;
+      }
+      // agent_needs_input, elicitation_dialog, elicitation_url_dialog, unknown types
+      if (/permission/i.test(msg)) return react('permission', { bubble: tag + firstSentence(msg, 220) });
+      return react('question', { bubble: tag + firstSentence(msg, 220) });
+    }
+    case 'Stop': {
+      if (payload.stop_hook_active) return null;
+      return react('done', { bubble: tag + firstSentence(payload.last_assistant_message) });
+    }
+    case 'StopFailure': {
+      const err = String(payload.error_type || payload.error || payload.matcher || '');
+      if (/rate/i.test(err)) return react('rateLimit', { bubble: tag + err });
+      return react('error', { bubble: tag + (err ? `Error: ${err}` : 'The turn ended with an error.') });
+    }
+    case 'PostToolUseFailure': {
+      if (!opts.toolErrors) return null;
+      return react('toolError', { bubble: tag + `${payload.tool_name || 'A tool'} failed.` });
+    }
+    default:
+      return null;
+  }
+}
+
+module.exports = { mapHook, react, plan, firstSentence, LINES, MOODS };

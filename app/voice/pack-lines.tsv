@@ -1,0 +1,123 @@
+# clip	character	text   (lines still to record; Jinxie cue lines use his approved voice)
+bates_notification_1	bates	New transmission received.
+bates_notification_2	bates	Incoming message. I have logged it for you.
+bates_briefing_1	bates	Here is your briefing.
+bates_question_1	bates	Claude is requesting your input.
+bates_permission_1	bates	Claude requests authorization to proceed.
+bates_done_1	bates	Task complete. All parameters nominal.
+bates_idle_1	bates	Claude is awaiting your reply.
+bates_error_1	bates	An error has been detected. I recommend a look.
+bates_toolerror_1	bates	A tool reported a failure. Claude is adjusting.
+bates_ratelimit_1	bates	Rate limit reached. Claude must pause briefly.
+bates_hello_1	bates	Bates online. Link to the council established.
+bates_lock_1	bates	You are stepping away. I will keep watch.
+bates_unlock_1	bates	Welcome back, Robert-San.
+bates_sleep_1	bates	Entering low power state.
+bates_wake_1	bates	Systems restored.
+bates_onbattery_1	bates	External power lost. Running on battery.
+bates_onac_1	bates	External power restored.
+bates_batterylow_1	bates	Battery reserves are low. Please connect power.
+bates_batterycritical_1	bates	Battery critical. Connect power immediately.
+bates_displayadded_1	bates	Additional display detected.
+bates_displayremoved_1	bates	A display has disconnected.
+bates_offline_1	bates	Network link lost.
+bates_online_1	bates	Network link restored.
+bates_phishing_1	bates	That notification matches a phishing pattern. Do not follow its links.
+bates_marketing_1	bates	That notification is promotional. You may disregard it.
+bates_recap_1	bates	Session summary follows.
+hexie_phishing_1	hexie	Hold it right there! That notification's a phishing trick. Don't click nothin' in it!
+hexie_phishing_2	hexie	Golly, no way. That one's a scam. Don't you dare click it.
+hexie_marketing_1	hexie	Just somebody sellin' stuff. I'll let it slide.
+hexie_marketing_2	hexie	Willikers, more ads. You can ignore that one.
+hexie_permission_1	hexie	Hold up! Claude wants permission. Your call, boss.
+hexie_permission_2	hexie	Who goes there? Claude needs your okay before it goes in.
+hexie_question_1	hexie	Hey! Claude needs an answer from you.
+hexie_done_1	hexie	All done! Nice and tidy.
+hexie_idle_1	hexie	Claude's waitin' on you.
+hexie_error_1	hexie	Golly, something broke. Better take a look.
+hexie_toolerror_1	hexie	A tool just flopped. Claude's on it.
+hexie_ratelimit_1	hexie	Whoa, slow down! Claude hit the limit.
+hexie_notification_1	hexie	You got mail! Well, a notification.
+hexie_briefing_1	hexie	Here's the rundown!
+hexie_hello_1	hexie	Hexie on duty! Nobody gets past me.
+hexie_lock_1	hexie	Steppin' out? I'll guard the door.
+hexie_unlock_1	hexie	Welcome back, boss!
+hexie_sleep_1	hexie	Lights out. Nighty night!
+hexie_wake_1	hexie	Up and at 'em!
+hexie_onbattery_1	hexie	Uh oh, we're on battery.
+hexie_onac_1	hexie	Plugged in. Golly, that's better.
+hexie_batterylow_1	hexie	Battery's gettin' low. Plug in!
+hexie_batterycritical_1	hexie	Battery's almost gone! Plug in now!
+hexie_displayadded_1	hexie	Ooh, a new screen!
+hexie_displayremoved_1	hexie	A screen went away.
+hexie_offline_1	hexie	Hey, the internet dropped!
+hexie_online_1	hexie	We're back online!
+hexie_recap_1	hexie	Here's what happened today.
+gideon_sleep_1	gideon	Um, powering down for a bit. Night.
+gideon_wake_1	gideon	Systems back up. I think everything's okay.
+gideon_onbattery_1	gideon	Uh, we're on battery now. Just so you know.
+gideon_onbattery_2	gideon	Main power's gone. Running on reserves.
+gideon_onac_1	gideon	Power's back. Phew.
+gideon_onac_2	gideon	Plugged in. That feels better.
+gideon_batterylow_1	gideon	Um, battery's getting low. Maybe plug in?
+gideon_batterycritical_1	gideon	Battery's almost out! Okay. I've got this. Plug in, quick!
+gideon_displayadded_1	gideon	Oh! A new screen. Cool.
+gideon_displayremoved_1	gideon	A screen got unplugged. Hope that was on purpose.
+gideon_ratelimit_1	gideon	Claude hit the rate limit. We just have to wait it out.
+gideon_ratelimit_2	gideon	Too much, too fast. Claude needs a breather.
+gideon_question_1	gideon	Um, Claude has a question for you.
+gideon_permission_1	gideon	Claude needs your permission. Is that okay?
+gideon_done_1	gideon	Job's done. I hope I did okay.
+gideon_idle_1	gideon	Claude's waiting on you. No rush.
+gideon_error_1	gideon	Oh no, something went wrong.
+gideon_toolerror_1	gideon	A tool failed. I didn't touch anything, I swear.
+gideon_notification_1	gideon	You got a notification.
+gideon_briefing_1	gideon	Um, here's the briefing.
+gideon_hello_1	gideon	Hey. Gideon here. Time to rock and roll!
+gideon_lock_1	gideon	I'll keep an eye on things.
+gideon_unlock_1	gideon	Oh, hey. Welcome back.
+gideon_offline_1	gideon	Lost the network. Sorry.
+gideon_online_1	gideon	Network's back.
+gideon_phishing_1	gideon	That one looks like a trap. Don't click it.
+gideon_marketing_1	gideon	Just an ad, I think.
+gideon_recap_1	gideon	Here's how today went.
+neuro_offline_1	neuro	Whoa, brah, the network just dropped. Scanning for signal.
+neuro_offline_2	neuro	Signal's gone, dude. Cranial wifi is flatlining.
+neuro_online_1	neuro	We're back on the grid, my bros!
+neuro_online_2	neuro	Signal locked. Let's gooo!
+neuro_error_1	neuro	Uh, dude, something broke. I got eyes on it.
+neuro_error_2	neuro	Heads up, brah. That run crashed.
+neuro_toolerror_1	neuro	A tool wiped out, dude. Claude's getting back up.
+neuro_toolerror_2	neuro	Tool fail spotted. No biggie.
+neuro_recap_1	neuro	Recap time, my bros.
+neuro_question_1	neuro	Yo, Claude's got a question for you.
+neuro_permission_1	neuro	Claude wants the green light, brah.
+neuro_done_1	neuro	That's a wrap, dude!
+neuro_idle_1	neuro	Claude's chillin', waiting on you.
+neuro_ratelimit_1	neuro	Rate limit, brah. Gotta wait a sec.
+neuro_notification_1	neuro	Yo, new notification just dropped.
+neuro_briefing_1	neuro	Here's the 411, my bros.
+neuro_hello_1	neuro	Neuro in the house! Love is the music, and you are the notes.
+neuro_lock_1	neuro	Later, dude!
+neuro_unlock_1	neuro	Welcome back, brah!
+neuro_sleep_1	neuro	Fading out. Peace.
+neuro_wake_1	neuro	And we're back, my bros!
+neuro_onbattery_1	neuro	Running on battery, dude.
+neuro_onac_1	neuro	Plugged in. Sweet.
+neuro_batterylow_1	neuro	Battery's low, brah. Plug in.
+neuro_batterycritical_1	neuro	Dude! Battery's about to die!
+neuro_displayadded_1	neuro	New screen? Radicool.
+neuro_displayremoved_1	neuro	Screen's gone, dude.
+neuro_phishing_1	neuro	That one's sketchy, brah. Don't click it.
+neuro_marketing_1	neuro	Just an ad, dude.
+bates_banter_1	bates	Task complete. I find that... strangely satisfying.
+hexie_banter_1	hexie	Golly, nice work, big brother!
+hexie_banter_2	hexie	Willikers, that was quick!
+gideon_banter_1	gideon	Um... nice job, everybody.
+gideon_banter_2	gideon	That went really well, actually. Huh.
+neuro_banter_1	neuro	Dude, that build was fire.
+neuro_banter_2	neuro	Mad props, my bros. For reals.
+cue_bates_1	jinxie	Bates-San, whatcha got fer us?
+cue_hexie_1	jinxie	Hexie-chan, check the door, 'kay?
+cue_gideon_1	jinxie	Gideon-San! Need some muscle over here!
+cue_neuro_1	jinxie	Neuro-kun, take a looksie!

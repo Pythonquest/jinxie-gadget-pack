@@ -1,0 +1,620 @@
+// Jinxie and the Gadget Pack desktop pet: Electron main process.
+// - Transparent, frameless, always-on-top window that floats on the desktop.
+// - Local HTTP server on 127.0.0.1 that Claude Code HTTP hooks POST to.
+// - Tray icon with Mute / Tool-error chatter / Quit.
+
+const { app, BrowserWindow, ipcMain, screen, Tray, Menu, nativeImage, shell, dialog } = require('electron');
+const http = require('http');
+const path = require('path');
+const fs = require('fs');
+const { spawn } = require('child_process');
+const { mapHook, react: plainReact } = require('./events');
+const { CAST, GROUPS, PACK_ORDER, whoHandles } = require('../cast/cast');
+const { PackLog, recapText, briefingText, dayKey } = require('./pack-log');
+const { startSystemEvents } = require('./system-events');
+const { Feed, toastAction } = require('./feed');
+const { classify } = require('./spam-check');
+const { BeeWatcher, findReportDir, isReportDir } = require('./bee-sync');
+const { detectBee } = require('./bee-detect');
+const claudeHooks = require('./claude-hooks');
+const { setPersonalLines } = require('./lines');
+
+// Same settings folder whether Jinxie runs from source (npm start) or from the installer.
+app.setPath('userData', path.join(app.getPath('appData'), 'jinxie-desktop-pet'));
+
+// Lines recorded for one person (e.g. a welcome-back by name) are used only when their clip is on disk.
+// The installer leaves those clips out, so everyone else hears the general lines.
+setPersonalLines((clip) => fs.existsSync(path.join(__dirname, '..', 'voice', clip + '.mp3')));
+
+// Uninstaller: "Jinxie.exe --disconnect-claude" takes the hooks back out of Claude Code's settings.
+const DISCONNECT_ONLY = process.argv.includes('--disconnect-claude');
+if (DISCONNECT_ONLY) { try { claudeHooks.disconnect(); } catch {} }
+
+// Let Jinxie speak without needing a click first.
+app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
+
+// 2D portraits are the default look; set JINXIE_MODE=3d to use the Blender model instead.
+const MODE = (process.env.JINXIE_MODE || (fs.existsSync(path.join(__dirname, '..', 'portraits', 'portraits.js')) ? '2d' : '3d')).toLowerCase();
+
+const PORT = Number(process.env.JINXIE_PORT || 47800);
+// Window width depends on the display mode: lead only, lead + one guest, or the whole Pack in a row.
+const WIDTHS = { lead: 420, cameo: 780, pack: 1400 };
+// Never wider than the screen it is on, so nobody at the ends of the row is pushed off the edge.
+// Outside Full Pack mode the window widens so every character with a notification queue fits beside the lead.
+const GUEST_W = 330;
+function queueGuests() {
+  const lead = CAST[settings.lead] ? settings.lead : 'jinxie';
+  return feed.owners().filter((id) => id !== lead && CAST[id]);
+}
+const winW = () => {
+  let w = WIDTHS[settings.display] || WIDTHS.cameo;
+  if (settings.display !== 'pack') {
+    // in cameo mode leave room for one more guest who drops in to speak
+    const g = queueGuests().length + (settings.display === 'cameo' ? 1 : 0);
+    if (queueGuests().length) w = Math.max(w, WIDTHS.lead + GUEST_W * g);
+  }
+  try {
+    const b = win && !win.isDestroyed() ? win.getBounds() : null;
+    const wa = (b ? screen.getDisplayMatching(b) : screen.getPrimaryDisplay()).workArea;
+    return Math.min(w, wa.width);
+  } catch { return w; }
+};
+const WIN_H = 760; // top 200px holds the notification links, the Pack lives in the bottom 560px
+const SETTINGS_FILE = path.join(app.getPath('userData'), 'jinxie-settings.json');
+
+let win = null;
+let tray = null;
+const feed = new Feed((list) => {
+  if (!win || win.isDestroyed()) return;
+  fitWindow();
+  win.webContents.send('jinxie:feed', list);
+}, path.join(app.getPath('userData'), 'jinxie-queues.json'));
+
+// Resize to fit the characters that have queues, keeping the bottom-right corner in place.
+function fitWindow() {
+  if (!win || win.isDestroyed()) return;
+  const b = win.getBounds(), w = winW();
+  if (b.width === w) return;
+  win.setBounds({ x: Math.round(b.x + b.width - w), y: b.y, width: w, height: WIN_H });
+  ensureOnScreen();
+}
+let settings = {
+  muted: false, toolErrors: false, systemEvents: true, appNotifications: true, claudeAppToasts: true, spamWarnings: true,
+  notificationTitles: false, x: null, y: null,
+  // Gadget Pack
+  lead: 'jinxie', display: 'cameo', hidden: [], roles: {}, handoffs: true, banter: true, robotVoice: true,
+  quietHours: 'off', dailyBriefing: true, lastBriefing: 0,
+  // Bee AI sync: 'auto' = on only when Bee AI is found on this PC (see src/bee-detect.js)
+  beeSyncMode: 'auto', beeSyncDir: null, beeQuietRuns: true, beeToastSeen: false,
+  // Claude Code connection: offered once on first run
+  offeredClaudeHooks: false,
+};
+const packLog = new PackLog(path.join(app.getPath('userData'), 'pack-log'));
+
+// What the event planner needs to know about the cast.
+function castSettings() {
+  return { lead: settings.lead, display: settings.display, hidden: settings.hidden, roles: settings.roles, handoffs: settings.handoffs, banter: settings.banter };
+}
+const react = (kind, extra = {}) => plainReact(kind, extra, castSettings());
+// Each notification goes in the queue of the character whose job it is (even in lead-only mode).
+function queueOwner(r) { return whoHandles(r.kind, { ...castSettings(), display: 'pack' }); }
+function feedAdd(r, action, source) { packLog.add(r, source); return feed.add(r, action, source, queueOwner(r)); }
+
+// Quiet hours: the Pack still shows up, but nobody speaks out loud.
+const QUIET = { off: null, '21-6': [21, 6], '22-7': [22, 7], '23-8': [23, 8] };
+function inQuietHours(d = new Date()) {
+  const q = QUIET[settings.quietHours];
+  if (!q) return false;
+  const h = d.getHours();
+  return q[0] > q[1] ? (h >= q[0] || h < q[1]) : (h >= q[0] && h < q[1]);
+}
+
+// Start with Windows: a Run entry for this user that launches Electron with this app folder.
+// Windows (not settings.json) holds the truth, so the menu tick always matches what will happen.
+const LOGIN_ARGS = () => (app.isPackaged ? ['--at-login'] : [app.getAppPath(), '--at-login']);
+function startsWithWindows() {
+  try {
+    // On Windows openAtLogin can read false even when the entry exists, so check these instead.
+    const s = app.getLoginItemSettings({ path: process.execPath, args: LOGIN_ARGS() });
+    return !!(s.executableWillLaunchAtLogin || (s.launchItems || []).some((i) => i.name === 'Jinxie' && i.enabled));
+  } catch { return false; }
+}
+function setStartWithWindows(on) {
+  try { app.setLoginItemSettings({ openAtLogin: !!on, path: process.execPath, args: LOGIN_ARGS(), name: 'Jinxie' }); } catch {}
+}
+
+function loadSettings() {
+  try { settings = { ...settings, ...JSON.parse(fs.readFileSync(SETTINGS_FILE, 'utf8')) }; } catch {}
+}
+function saveSettings() {
+  try { fs.writeFileSync(SETTINGS_FILE, JSON.stringify(settings, null, 2)); } catch {}
+}
+
+// If the saved position is off every screen (e.g. a monitor was unplugged), move him back.
+function ensureOnScreen() {
+  if (!win || win.isDestroyed()) return;
+  const [x, y] = win.getPosition();
+  const visible = screen.getAllDisplays().some(({ workArea: a }) =>
+    x + winW() > a.x + 40 && x < a.x + a.width - 40 && y + WIN_H > a.y + 40 && y < a.y + a.height - 40);
+  if (!visible) {
+    const wa = screen.getPrimaryDisplay().workArea;
+    win.setPosition(wa.x + wa.width - winW() - 40, wa.y + wa.height - WIN_H);
+    settings.x = settings.y = null; saveSettings();
+  }
+  else {
+    // keep the whole window on its screen (the window got taller when the link list was added)
+    const wa = screen.getDisplayMatching({ x, y, width: winW(), height: WIN_H }).workArea;
+    const nx = Math.min(Math.max(x, wa.x), wa.x + wa.width - winW());
+    const ny = Math.min(Math.max(y, wa.y), wa.y + wa.height - WIN_H);
+    if (nx !== x || ny !== y) { win.setPosition(nx, ny); settings.x = nx; settings.y = ny; saveSettings(); }
+  }
+}
+
+function createWindow() {
+  const wa = screen.getPrimaryDisplay().workArea;
+  const x = settings.x ?? wa.x + wa.width - winW() - 40;
+  const y = settings.y ?? wa.y + wa.height - WIN_H;
+  win = new BrowserWindow({
+    width: winW(),
+    height: WIN_H,
+    x, y,
+    transparent: true,
+    frame: false,
+    resizable: false,
+    hasShadow: false,
+    skipTaskbar: true,
+    alwaysOnTop: true,
+    focusable: true,
+    backgroundColor: '#00000000',
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      // Jinxie speaks without ever being clicked, so audio must not wait for a user gesture.
+      autoplayPolicy: 'no-user-gesture-required',
+    },
+  });
+  win.setAlwaysOnTop(true, 'screen-saver');
+  win.setVisibleOnAllWorkspaces(true);
+  ensureOnScreen();
+  // Click-through by default; the renderer turns it off while the mouse is over Jinxie.
+  win.setIgnoreMouseEvents(true, { forward: true });
+  win.loadFile(path.join(__dirname, '..', 'renderer', MODE === '2d' ? 'index2d.html' : 'index.html'));
+  win.webContents.on('did-finish-load', () => {
+    sendConfig();
+    sendReaction(react('hello'));
+  });
+}
+
+function sendReaction(r) {
+  if (!r || !win || win.isDestroyed()) return;
+  win.webContents.send('jinxie:react', { ...r, muted: settings.muted || inQuietHours() });
+}
+
+// The window's view of the cast settings (who is lead, display mode, who is hidden, stand-in voice).
+function sendConfig() {
+  if (!win || win.isDestroyed()) return;
+  fitWindow();
+  win.webContents.send('pack:config', { lead: settings.lead, display: settings.display, hidden: settings.hidden, robotVoice: settings.robotVoice });
+}
+
+// Switch display mode: resize the window, keeping its bottom-right corner where it was.
+function setDisplay(mode) {
+  if (!WIDTHS[mode] || !win || win.isDestroyed()) { settings.display = mode; return; }
+  const [x, y] = win.getPosition();
+  const right = x + winW();
+  settings.display = mode;
+  win.setBounds({ x: Math.round(right - winW()), y, width: winW(), height: WIN_H });
+  ensureOnScreen();
+  [settings.x, settings.y] = win.getPosition();
+  saveSettings(); sendConfig(); refreshMenu();
+}
+
+// Neuro's recap of today, and Bates's briefing on other apps' notifications.
+function sayRecap() {
+  const t = recapText(packLog.read());
+  sendReaction(react('recap', t));
+}
+function sayBriefing(auto = false) {
+  const since = settings.lastBriefing && Date.now() - settings.lastBriefing < 36 * 3600e3
+    ? settings.lastBriefing : Date.now() - 24 * 3600e3;
+  const t = briefingText(packLog.since(since), auto ? 'since your last briefing' : 'in the last day');
+  settings.lastBriefing = Date.now(); saveSettings();
+  if (auto && /^No new/.test(t.line)) return;
+  sendReaction(react('briefing', t));
+}
+// First wake or unlock of the day (after 6 AM): Bates gives the briefing on her own.
+function maybeDailyBriefing() {
+  if (!settings.dailyBriefing || new Date().getHours() < 6) return;
+  if (settings.lastBriefing && dayKey(settings.lastBriefing) === dayKey()) return;
+  setTimeout(() => sayBriefing(true), 9000);
+}
+
+// ---------- Bee AI sync ----------
+// Watches the Bee capture task's run report (see src/bee-sync.js).
+let beeWatcher = null;
+let bee = { found: false, reasons: [] };
+const beeEnabled = () => settings.beeSyncMode === 'on' || (settings.beeSyncMode !== 'off' && bee.found);
+// Look for Bee again (at start, every 30 minutes, and when a Bee notification shows up).
+function checkBee() {
+  const was = beeEnabled();
+  bee = detectBee({ toastSeen: settings.beeToastSeen });
+  if (beeEnabled() !== was || (beeEnabled() && !beeWatcher)) startBeeWatcher();
+  refreshMenu();
+}
+function beeDir() {
+  if (settings.beeSyncDir && isReportDir(settings.beeSyncDir)) return settings.beeSyncDir;
+  return findReportDir();
+}
+function startBeeWatcher() {
+  if (beeWatcher) { beeWatcher.stop(); beeWatcher = null; }
+  if (!beeEnabled()) return;
+  const dir = beeDir();
+  if (!dir) return;
+  beeWatcher = new BeeWatcher(dir, (ev, d) => {
+    const r = react(ev.kind, { bubble: ev.text });
+    feedAdd(r, { type: 'folder', path: d }, 'Bee sync');
+    sendReaction(r);
+  }, { quiet: settings.beeQuietRuns });
+}
+function beeMenu() {
+  const dir = beeWatcher ? beeWatcher.dir : null;
+  const setMode = (m) => () => { settings.beeSyncMode = m; saveSettings(); startBeeWatcher(); refreshMenu(); };
+  const status = bee.found ? `Bee AI found (${bee.reasons.join(', ')})` : 'Bee AI not found on this PC';
+  return [
+    { label: status, enabled: false },
+    { label: 'Automatic (on when Bee AI is found)', type: 'radio', checked: settings.beeSyncMode === 'auto', click: setMode('auto') },
+    { label: 'Always on', type: 'radio', checked: settings.beeSyncMode === 'on', click: setMode('on') },
+    { label: 'Off', type: 'radio', checked: settings.beeSyncMode === 'off', click: setMode('off') },
+    { label: 'Look for Bee AI again', click: () => checkBee() },
+    { type: 'separator' },
+    { label: 'Also tell me when a run finds nothing new', type: 'checkbox', checked: !settings.beeQuietRuns,
+      click: (m) => { settings.beeQuietRuns = !m.checked; saveSettings(); startBeeWatcher(); refreshMenu(); } },
+    { label: !beeEnabled() ? 'Bee AI sync is off' : dir ? `Watching: ${dir}` : 'No Bee sync run report found yet', enabled: false },
+    { label: 'Choose the Bee sync outputs folder…', click: async () => {
+      const res = await dialog.showOpenDialog({ title: 'Choose the Bee sync outputs folder', properties: ['openDirectory'] });
+      if (res.canceled || !res.filePaths[0]) return;
+      const d = res.filePaths[0];
+      if (!isReportDir(d)) {
+        dialog.showMessageBox({ type: 'warning', message: 'That folder has no bee-capture-last-run.json in it.', detail: 'Pick the outputs folder where the Bee sync saves its run report.' });
+        return;
+      }
+      settings.beeSyncDir = d; saveSettings(); checkBee(); startBeeWatcher(); refreshMenu();
+    } },
+    { label: 'Open the Bee sync outputs folder', enabled: !!dir, click: () => dir && shell.openPath(dir) },
+  ];
+}
+
+function startServer() {
+  const server = http.createServer((req, res) => {
+    if (req.method === 'GET' && req.url === '/health') {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ ok: true, name: 'jinxie' }));
+    }
+    if (req.method !== 'POST') { res.writeHead(404); return res.end(); }
+    let body = '';
+    req.on('data', (c) => { body += c; if (body.length > 2e6) req.destroy(); });
+    req.on('end', () => {
+      // Always answer fast with an empty 2xx so Claude Code is never blocked.
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end('{}');
+      let payload = null;
+      try { payload = JSON.parse(body); } catch { return; }
+      if (req.url.startsWith('/say')) {
+        // Manual test: POST /say {"kind":"done","bubble":"text"}
+        const r = react(payload.kind || 'hello', { bubble: payload.bubble || '' });
+        feedAdd(r, null, 'Test');
+        return sendReaction(r);
+      }
+      const r = mapHook(payload, { toolErrors: settings.toolErrors, cast: castSettings() });
+      if (r) feedAdd(r, payload.cwd ? { type: 'folder', path: String(payload.cwd) } : null, 'Claude Code');
+      sendReaction(r);
+    });
+  });
+  server.on('error', (e) => console.error('Jinxie hook server error:', e.message));
+  server.listen(PORT, '127.0.0.1', () => console.log(`Jinxie listening on http://127.0.0.1:${PORT}`));
+}
+
+// One menu for both the tray icon and right-clicking any member of the Pack.
+function toggle(key, after) {
+  return (m) => { settings[key] = m.checked; saveSettings(); if (after) after(); refreshMenu(); };
+}
+function packMenu() {
+  const ids = Object.keys(CAST);
+  const set = (fn) => () => { fn(); saveSettings(); sendConfig(); refreshMenu(); };
+  return [
+    { label: 'Display', submenu: [
+      { label: 'Lead + guests pop in', type: 'radio', checked: settings.display === 'cameo', click: () => setDisplay('cameo') },
+      { label: 'Full Pack (all five on screen)', type: 'radio', checked: settings.display === 'pack', click: () => setDisplay('pack') },
+      { label: 'Lead only', type: 'radio', checked: settings.display === 'lead', click: () => setDisplay('lead') },
+    ] },
+    { label: 'Lead character', submenu: ids.map((id) => ({
+      label: CAST[id].name, type: 'radio', checked: settings.lead === id,
+      click: set(() => { settings.lead = id; settings.hidden = settings.hidden.filter((h) => h !== id); }),
+    })) },
+    { label: 'Show members', submenu: ids.map((id) => ({
+      label: `${CAST[id].name} (${CAST[id].role})`, type: 'checkbox', checked: !settings.hidden.includes(id),
+      enabled: id !== settings.lead,
+      click: set(() => {
+        settings.hidden = settings.hidden.includes(id) ? settings.hidden.filter((h) => h !== id) : [...settings.hidden, id];
+      }),
+    })) },
+    { label: 'Who handles what', submenu: Object.entries(GROUPS).map(([g, def]) => ({
+      label: def.label, submenu: ids.map((id) => ({
+        label: CAST[id].name + (def.owner === id ? '  (default)' : ''), type: 'radio',
+        checked: (settings.roles[g] || def.owner) === id,
+        click: set(() => { settings.roles = { ...settings.roles, [g]: id }; if (id === def.owner) delete settings.roles[g]; }),
+      })),
+    })) },
+    { label: 'Hand-offs between members', type: 'checkbox', checked: settings.handoffs, click: toggle('handoffs') },
+    { label: 'Banter after finished jobs', type: 'checkbox', checked: settings.banter, click: toggle('banter') },
+    { label: 'Stand-in voice for lines without a recording', type: 'checkbox', checked: settings.robotVoice, click: toggle('robotVoice', sendConfig) },
+    { label: 'Quiet hours (no voice)', submenu: [
+      ['off', 'Off'], ['21-6', '9 PM to 6 AM'], ['22-7', '10 PM to 7 AM'], ['23-8', '11 PM to 8 AM'],
+    ].map(([v, label]) => ({ label, type: 'radio', checked: settings.quietHours === v,
+      click: () => { settings.quietHours = v; saveSettings(); refreshMenu(); } })) },
+  ];
+}
+
+function buildMenu() {
+  return Menu.buildFromTemplate([
+    { label: 'Say hi', click: () => sendReaction(react('hello')) },
+    { label: 'Neuro’s recap of today', click: () => sayRecap() },
+    { label: 'Bates’s briefing', click: () => sayBriefing(false) },
+    { label: 'Open the Pack’s log folder', click: () => shell.openPath(packLog.dir) },
+    { type: 'separator' },
+    { label: 'Gadget Pack', submenu: packMenu() },
+    { label: 'Connected to Claude Code', type: 'checkbox', checked: claudeHooks.isConnected(),
+      click: (m) => setClaudeHooks(m.checked) },
+    { label: 'Start with Windows', type: 'checkbox', checked: startsWithWindows(),
+      click: (m) => { setStartWithWindows(m.checked); refreshMenu(); } },
+    { label: 'Mute voice', type: 'checkbox', checked: settings.muted, click: toggle('muted') },
+    { label: 'React to tool errors', type: 'checkbox', checked: settings.toolErrors, click: toggle('toolErrors') },
+    { label: 'React to Windows events', type: 'checkbox', checked: settings.systemEvents, click: toggle('systemEvents') },
+    { label: 'Daily briefing from Bates', type: 'checkbox', checked: settings.dailyBriefing, click: toggle('dailyBriefing') },
+    { label: 'React to Claude app alerts', type: 'checkbox', checked: settings.claudeAppToasts, click: toggle('claudeAppToasts', startNotifyWatcher) },
+    { label: 'React to app notifications', type: 'checkbox', checked: settings.appNotifications, click: toggle('appNotifications', startNotifyWatcher) },
+    { label: 'Warn about marketing and phishing', type: 'checkbox', checked: settings.spamWarnings, click: toggle('spamWarnings', startNotifyWatcher) },
+    { label: 'Show notification titles', type: 'checkbox', checked: settings.notificationTitles,
+      enabled: settings.appNotifications, click: toggle('notificationTitles') },
+    { label: beeEnabled() ? 'Bee AI sync' : 'Bee AI sync (off)', submenu: beeMenu() },
+    { label: 'Clear notification links', click: () => feed.clear() },
+    { label: 'Reset position', click: () => {
+      const wa = screen.getPrimaryDisplay().workArea;
+      win.setPosition(wa.x + wa.width - winW() - 40, wa.y + wa.height - WIN_H);
+      settings.x = settings.y = null; saveSettings();
+    } },
+    { type: 'separator' },
+    { label: 'Quit the Gadget Pack', click: () => app.quit() },
+  ]);
+}
+
+// Claude Code sends its questions, finished jobs and errors to the Pack through hooks.
+function setClaudeHooks(on) {
+  try {
+    const file = on ? claudeHooks.connect(PORT) : claudeHooks.disconnect();
+    if (on) dialog.showMessageBox({ type: 'info', message: 'Connected to Claude Code.',
+      detail: `The Gadget Pack will speak up when Claude Code asks a question, finishes or hits an error. Claude Code sessions that are already open pick this up the next time they start.\n\nSettings file: ${file}` });
+  } catch (e) {
+    dialog.showMessageBox({ type: 'warning', message: 'Could not change Claude Code\'s settings.',
+      detail: `${e.message}\n\nIf settings.json has a typo in it, fix it and try again.` });
+  }
+  refreshMenu();
+}
+// First run: offer to connect Claude Code (once), if Claude Code is set up on this PC.
+async function offerClaudeHooks() {
+  if (settings.offeredClaudeHooks) return;
+  settings.offeredClaudeHooks = true; saveSettings();
+  if (claudeHooks.isConnected()) return;
+  const res = await dialog.showMessageBox({
+    type: 'question', buttons: ['Connect', 'Not now'], defaultId: 0, cancelId: 1,
+    message: 'Connect Jinxie to Claude Code?',
+    detail: 'Jinxie and the Gadget Pack can tell you when Claude Code needs an answer, finishes a job or hits an error. This adds a few hooks to Claude Code\'s settings (a backup is kept). You can change this any time from the tray menu.',
+  });
+  if (res.response === 0) setClaudeHooks(true);
+}
+
+// Keeps the tray's menu in step with the settings (checkmarks), whichever menu changed them.
+function refreshMenu() {
+  if (tray) tray.setContextMenu(buildMenu());
+}
+
+function buildTray() {
+  const iconPath = path.join(__dirname, '..', 'assets', 'tray.png');
+  const icon = fs.existsSync(iconPath) ? nativeImage.createFromPath(iconPath) : nativeImage.createEmpty();
+  tray = new Tray(icon);
+  tray.setToolTip('Jinxie and the Gadget Pack');
+  refreshMenu();
+}
+
+// Right-click on Jinxie: the same menu, popped up where the mouse is.
+ipcMain.on('jinxie:context-menu', () => {
+  if (win && !win.isDestroyed()) buildMenu().popup({ window: win });
+});
+
+// ---------- other apps' notifications ----------
+// A small Node child process reads new toasts from Windows' notification database.
+// By default Jinxie only says which app it was; titles are shown only if the tray option is on.
+let notifyProc = null;
+let notifyBatch = [];
+let notifyTimer = null;
+let lastNotifyAt = 0;
+
+function flushNotifications() {
+  notifyTimer = null;
+  if (!notifyBatch.length) return;
+  const batch = notifyBatch; notifyBatch = [];
+  lastNotifyAt = Date.now();
+  const apps = [...new Set(batch.map((n) => n.app))];
+  let bubble;
+  if (batch.length === 1) {
+    const n = batch[0];
+    bubble = settings.notificationTitles && n.title ? `${n.app}: ${n.title}` : `New notification from ${n.app}`;
+  } else {
+    bubble = `${batch.length} new notifications from ${apps.join(', ')}`;
+  }
+  sendReaction(react('notification', { bubble }));
+}
+
+// Toasts from the Claude apps (desktop app, Claude Code desktop, the claude.ai web app in a browser)
+// get Jinxie's Claude reactions instead of a generic "notification". The title is read only to
+// pick the reaction; it is shown only when "Show notification titles" is on.
+function claudeKind(title) {
+  const t = String(title || '');
+  if (/error|fail|could ?n.t|went wrong|problem|crash/i.test(t)) return 'error';
+  if (/permission|approve|allow|confirm/i.test(t)) return 'permission';
+  if (/\b(finished|completed?|done|ready)\b/i.test(t) && !/\?/.test(t)) return 'done';
+  if (/\?|question|needs? (your )?(input|answer|reply)|waiting for you|\basks?\b|decide|choose/i.test(t)) return 'question';
+  return 'done';
+}
+
+function onNotification(n) {
+  if (!n || !n.app) return;
+  const fromClaude = /claude/i.test(n.app) || /^claude\b/i.test(n.title || '');
+  if (fromClaude) {
+    if (!settings.claudeAppToasts) return;
+    const kind = claudeKind(n.title);
+    const shown = settings.notificationTitles && n.title ? n.title : {
+      done: 'Claude finished something', error: 'Claude hit an error',
+      permission: 'Claude needs your permission', question: 'Claude needs your answer',
+    }[kind];
+    const r = react(kind, { bubble: `[Claude] ${shown}` });
+    feedAdd(r, toastAction(n) || { type: 'url', url: 'claude://' }, 'Claude app');
+    return sendReaction(r);
+  }
+  // The Bee app's own notifications go in the Bee AI sync queue.
+  const fromBee = /^bee$/i.test(String(n.app).trim());
+  if (fromBee && !settings.beeToastSeen) { settings.beeToastSeen = true; saveSettings(); checkBee(); }
+  if (fromBee && beeEnabled()) {
+    const r = react('beeSync', { bubble: settings.notificationTitles && n.title ? `Bee: ${n.title}` : 'New notification from Bee' });
+    feedAdd(r, toastAction(n), n.app);
+    return sendReaction(r);
+  }
+  // Marketing or phishing? Warn right away (not batched), and never follow a suspicious toast's own link.
+  const verdict = settings.spamWarnings ? classify(n) : null;
+  if (verdict) {
+    const label = verdict === 'phishing' ? 'looks like phishing. Don\'t click links in it.' : 'looks like marketing.';
+    const what = settings.notificationTitles && n.title ? `"${n.title}" from ${n.app}` : `A notification from ${n.app}`;
+    const r = react(verdict, { bubble: `${what} ${label}` });
+    feedAdd(r, n.handler ? { type: 'app', handler: String(n.handler) } : null, n.app);
+    return sendReaction(r);
+  }
+  if (!settings.appNotifications) return;
+  const shownOne = settings.notificationTitles && n.title ? `${n.app}: ${n.title}` : `New notification from ${n.app}`;
+  feedAdd({ kind: 'notification', mood: 'alert', bubble: shownOne }, toastAction(n), n.app);
+  notifyBatch.push(n);
+  if (notifyTimer) return;
+  // gather toasts that arrive together, and speak at most every 20 seconds
+  const wait = Math.max(2500, 20000 - (Date.now() - lastNotifyAt));
+  notifyTimer = setTimeout(flushNotifications, wait);
+}
+
+// Close stdin so the watcher exits cleanly and deletes its temp copy; force-kill only as a fallback.
+function stopNotifyProc() {
+  const p = notifyProc; notifyProc = null;
+  try { p.stdin.end(); } catch {}
+  setTimeout(() => { try { if (p.exitCode === null) p.kill(); } catch {} }, 2000);
+}
+
+function startNotifyWatcher() {
+  if (process.platform !== 'win32') return;
+  if (!settings.appNotifications && !settings.claudeAppToasts && !settings.spamWarnings) {
+    if (notifyProc) { stopNotifyProc(); }
+    return;
+  }
+  if (notifyProc) return;
+  // In the installed app this file sits outside the app.asar archive, so plain Node can run it.
+  const script = path.join(__dirname, 'notify-watcher.mjs').replace(/app\.asar([\\/])/, 'app.asar.unpacked$1');
+  try {
+    // Runs on Electron's own Node (which has node:sqlite), so nobody needs Node installed.
+    // (An older Electron without node:sqlite falls back to Node 22+ on PATH.)
+    const [maj, min] = process.versions.node.split('.').map(Number);
+    const ownNode = maj > 22 || (maj === 22 && min >= 13);
+    notifyProc = ownNode
+      ? spawn(process.execPath, ['--no-warnings', script], {
+        windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'], env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' } })
+      : spawn('node', ['--no-warnings', '--experimental-sqlite', script], { windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] });
+  } catch (e) { console.error('Notification watcher failed to start:', e.message); return; }
+  let buf = '';
+  notifyProc.stdout.on('data', (d) => {
+    buf += d;
+    let i;
+    while ((i = buf.indexOf('\n')) >= 0) {
+      const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+      if (!line) continue;
+      try {
+        const msg = JSON.parse(line);
+        if (msg.error) console.error('Notification watcher:', msg.error);
+        else if (msg.app) onNotification(msg);
+      } catch {}
+    }
+  });
+  notifyProc.stderr.on('data', (d) => console.error('Notification watcher:', String(d).trim()));
+  notifyProc.on('error', (e) => { console.error('Notification watcher error :', e.message); notifyProc = null; });
+  notifyProc.on('exit', () => { notifyProc = null; });
+}
+
+// ---------- notification links ----------
+function openAction(a) {
+  if (!a) return;
+  try {
+    if (a.type === 'url') return shell.openExternal(a.url);
+    if (a.type === 'folder') return shell.openPath(a.path);
+    if (a.type === 'app') {
+      const h = a.handler;
+      // An installed app's ID (e.g. "MSTeams_8wekyb3d8bbwe!MSTeams") opens through the Apps folder;
+      // a full .exe path opens directly.
+      if (/^[a-z]:\\.*\.exe$/i.test(h)) return shell.openPath(h);
+      if (/^[\w.\-!{}]+$/.test(h)) return spawn('explorer.exe', [`shell:AppsFolder\\${h}`], { detached: true, windowsHide: true }).unref();
+    }
+  } catch (e) { console.error('Could not open link:', e.message); }
+}
+ipcMain.on('jinxie:feed-open', (_e, id) => openAction((feed.take(Number(id)) || {}).action));
+ipcMain.on('jinxie:feed-dismiss', (_e, id) => { feed.take(Number(id)); });
+ipcMain.on('jinxie:feed-clear', (_e, who) => feed.clear(typeof who === 'string' && CAST[who] ? who : null));
+ipcMain.on('jinxie:feed-ready', () => { if (win && !win.isDestroyed()) win.webContents.send('jinxie:feed', feed.list()); });
+
+ipcMain.on('jinxie:hover', (_e, over) => {
+  if (win && !win.isDestroyed()) win.setIgnoreMouseEvents(!over, { forward: true });
+});
+ipcMain.on('jinxie:drag', (_e, { dx, dy }) => {
+  if (!win || win.isDestroyed()) return;
+  const [x, y] = win.getPosition();
+  win.setPosition(Math.round(x + dx), Math.round(y + dy));
+});
+ipcMain.on('jinxie:drag-end', () => {
+  if (!win || win.isDestroyed()) return;
+  [settings.x, settings.y] = win.getPosition();
+  saveSettings();
+});
+
+if (DISCONNECT_ONLY || !app.requestSingleInstanceLock()) {
+  app.exit(0);
+} else {
+  // Opening Jinxie again (e.g. from the desktop shortcut) while he's already running:
+  // bring him back on screen and have him say hi instead of silently doing nothing.
+  app.on('second-instance', () => {
+    if (!win || win.isDestroyed()) return;
+    ensureOnScreen();
+    win.showInactive();
+    win.moveTop();
+    sendReaction(react('hello'));
+  });
+  app.whenReady().then(() => {
+    loadSettings();
+    createWindow();
+    startServer();
+    buildTray();
+    startSystemEvents((kind, bubble) => {
+      const r = react(kind, { bubble }); feedAdd(r, null, 'Windows'); sendReaction(r);
+      if (kind === 'wake' || kind === 'unlock') maybeDailyBriefing();
+    }, () => settings.systemEvents);
+    maybeDailyBriefing();
+    startNotifyWatcher();
+    checkBee();
+    setInterval(checkBee, 30 * 60 * 1000).unref?.();
+    setTimeout(offerClaudeHooks, 4000);
+  });
+  app.on('window-all-closed', () => app.quit());
+  app.on('will-quit', () => { if (notifyProc) stopNotifyProc(); });
+}

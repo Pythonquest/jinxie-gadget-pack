@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "Notification": [
+      { "hooks": [ { "type": "http", "url": "http://127.0.0.1:47800/hook", "timeout": 3 } ] }
+    ],
+    "Stop": [
+      { "hooks": [ { "type": "http", "url": "http://127.0.0.1:47800/hook", "timeout": 3 } ] }
+    ],
+    "StopFailure": [
+      { "hooks": [ { "type": "http", "url": "http://127.0.0.1:47800/hook", "timeout": 3 } ] }
+    ],
+    "PostToolUseFailure": [
+      { "hooks": [ { "type": "http", "url": "http://127.0.0.1:47800/hook", "timeout": 3 } ] }
+    ]
+  }
+}

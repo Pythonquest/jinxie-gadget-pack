@@ -1,0 +1,5 @@
+node_modules/
+app/dist/
+*.zip
+backup-*/
+app/voice/clips*.tsv

@@ -6,6 +6,10 @@
 
 Jinxie and the rest of the Gadget Pack (Bates, Hexie, Gideon, Neuro) as floating desktop pets that speak Claude Code notifications.
 
+## Video demo
+
+https://github.com/user-attachments/assets/1c90d2a8-e3eb-4f27-a882-65f5966347b8
+
 ## Install (Windows 10 or 11, 64-bit)
 1. Download **Jinxie-Setup-1.0.0.exe** (from the Releases page) and run it. No admin rights are needed; it installs for your Windows account only.
    Windows SmartScreen may say the app is from an unknown publisher (it isn't code-signed yet): click **More info**, then **Run anyway**.

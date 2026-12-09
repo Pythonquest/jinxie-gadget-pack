@@ -1,4 +1,4 @@
-![JinxieBot — The Gadget Pack Desktop Companions](assets/jinxiebot-banner.png)
+![JinxieBot — The Gadget Pack Desktop Companions](app/assets/jinxiebot-banner.png)
 # JinxieBot
 
 Jinxie and the rest of the Gadget Pack (Bates, Hexie, Gideon, Neuro) as floating desktop pets that speak Claude Code notifications.

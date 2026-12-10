@@ -17,6 +17,7 @@ const { classify } = require('./spam-check');
 const { BeeWatcher, findReportDir, isReportDir } = require('./bee-sync');
 const { detectBee } = require('./bee-detect');
 const claudeHooks = require('./claude-hooks');
+const { Banners } = require('./banners');
 const { setPersonalLines } = require('./lines');
 
 // Same settings folder whether Jinxie runs from source (npm start) or from the installer.
@@ -26,9 +27,17 @@ app.setPath('userData', path.join(app.getPath('appData'), 'jinxie-desktop-pet'))
 // The installer leaves those clips out, so everyone else hears the general lines.
 setPersonalLines((clip) => fs.existsSync(path.join(__dirname, '..', 'voice', clip + '.mp3')));
 
-// Uninstaller: "Jinxie.exe --disconnect-claude" takes the hooks back out of Claude Code's settings.
-const DISCONNECT_ONLY = process.argv.includes('--disconnect-claude');
-if (DISCONNECT_ONLY) { try { claudeHooks.disconnect(); } catch {} }
+// Pop-up banners of other apps, hidden only if the person says yes (installer or tray menu).
+const banners = new Banners(app.getPath('userData'));
+
+// Installer and uninstaller commands; each does its job and exits without starting the Pack:
+//   --disconnect-claude  take the hooks back out of Claude Code's settings
+//   --banners-off        hide other apps' pop-up banners (the installer asks first)
+//   --banners-on         put them back the way they were (the uninstaller asks first)
+const CLI_ONLY = ['--disconnect-claude', '--banners-off', '--banners-on'].some((f) => process.argv.includes(f));
+if (process.argv.includes('--disconnect-claude')) { try { claudeHooks.disconnect(); } catch {} }
+if (process.argv.includes('--banners-off')) { try { banners.hide(); } catch (e) { console.error(e.message); } }
+if (process.argv.includes('--banners-on')) { try { banners.show(); } catch (e) { console.error(e.message); } }
 
 // Let Jinxie speak without needing a click first.
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
@@ -366,6 +375,8 @@ function buildMenu() {
     { label: 'Gadget Pack', submenu: packMenu() },
     { label: 'Connected to Claude Code', type: 'checkbox', checked: claudeHooks.isConnected(),
       click: (m) => setClaudeHooks(m.checked) },
+    { label: 'Hide other apps’ pop-up banners', type: 'checkbox', checked: banners.isHidden(),
+      visible: process.platform === 'win32', click: (m) => setBannersHidden(m.checked) },
     { label: 'Start with Windows', type: 'checkbox', checked: startsWithWindows(),
       click: (m) => { setStartWithWindows(m.checked); refreshMenu(); } },
     { label: 'Mute voice', type: 'checkbox', checked: settings.muted, click: toggle('muted') },
@@ -401,6 +412,30 @@ function setClaudeHooks(on) {
   }
   refreshMenu();
 }
+// Hide or restore other apps' pop-up banners. Always asks before hiding them.
+async function setBannersHidden(on) {
+  try {
+    if (on) {
+      const res = await dialog.showMessageBox({
+        type: 'question', buttons: ['Hide banners', 'Cancel'], defaultId: 0, cancelId: 1,
+        message: 'Hide other apps’ pop-up banners?',
+        detail: 'Windows will stop popping up banners for your apps, and the Gadget Pack will tell you about them instead. Notifications stay on and still collect in the notification center. Do Not Disturb is not changed.\n\nYour current settings are backed up first, and you can turn banners back on from this menu or when you uninstall Jinxie. The change shows fully after you sign out and back in.',
+      });
+      if (res.response !== 0) return refreshMenu();
+      const r = banners.hide();
+      dialog.showMessageBox({ type: 'info', message: `Pop-up banners hidden for ${r.changed} app${r.changed === 1 ? '' : 's'}.`,
+        detail: `Backup: ${r.regBackup}\n\nSign out and back in for every app to pick it up.` });
+    } else {
+      const n = banners.show();
+      dialog.showMessageBox({ type: 'info', message: 'Pop-up banners are back the way they were.',
+        detail: `${n} app${n === 1 ? '' : 's'} restored. Sign out and back in for every app to pick it up.` });
+    }
+  } catch (e) {
+    dialog.showMessageBox({ type: 'warning', message: 'Could not change the banner settings.', detail: e.message });
+  }
+  refreshMenu();
+}
+
 // First run: offer to connect Claude Code (once), if Claude Code is set up on this PC.
 async function offerClaudeHooks() {
   if (settings.offeredClaudeHooks) return;
@@ -588,7 +623,7 @@ ipcMain.on('jinxie:drag-end', () => {
   saveSettings();
 });
 
-if (DISCONNECT_ONLY || !app.requestSingleInstanceLock()) {
+if (CLI_ONLY || !app.requestSingleInstanceLock()) {
   app.exit(0);
 } else {
   // Opening Jinxie again (e.g. from the desktop shortcut) while he's already running:

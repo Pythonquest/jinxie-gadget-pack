@@ -14,6 +14,8 @@ ManifestDPIAware true
 !define EXE "Jinxie.exe"
 !define UNINSTKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Jinxie"
 !define RUNKEY "Software\Microsoft\Windows\CurrentVersion\Run"
+; written by the app when it hides other apps' pop-up banners (src/banners.js)
+!define BANNER_BACKUP "$APPDATA\jinxie-desktop-pet\banner-backup.json"
 
 Name "${APPNAME}"
 BrandingText "Jinxie and the Gadget Pack ${VERSION}"
@@ -63,6 +65,14 @@ Section "Jinxie" SecMain
   File /r "${APPDIR}\*.*"
   WriteUninstaller "$INSTDIR\Uninstall Jinxie.exe"
 
+  ; Optional, and only with the person's yes: hide other apps' pop-up banners so the Pack announces them.
+  ; Not asked again if they are already hidden, and never done in a silent install.
+  ${IfNot} ${FileExists} "${BANNER_BACKUP}"
+    MessageBox MB_YESNO|MB_ICONQUESTION "Hide other apps' pop-up banners?$\r$\n$\r$\nJinxie and the Gadget Pack can tell you about new notifications instead of Windows popping up banners in the corner of your screen.$\r$\n$\r$\nNotifications stay on and still collect in the notification center, and Do Not Disturb is not changed. Your current settings are backed up first. You can turn banners back on any time from Jinxie's tray menu, or when you uninstall.$\r$\n$\r$\nThe change shows fully after you sign out and back in." /SD IDNO IDNO skip_banners
+    ExecWait '"$INSTDIR\${EXE}" --banners-off'
+    skip_banners:
+  ${EndIf}
+
   CreateShortcut "$SMPROGRAMS\Jinxie.lnk" "$INSTDIR\${EXE}" "" "$INSTDIR\${EXE}" 0
   CreateShortcut "$DESKTOP\Jinxie.lnk" "$INSTDIR\${EXE}" "" "$INSTDIR\${EXE}" 0
 
@@ -83,6 +93,12 @@ Section "Uninstall"
   Sleep 800
   ; take Jinxie's hooks back out of Claude Code's settings, and the "Start with Windows" entry
   ExecWait '"$INSTDIR\${EXE}" --disconnect-claude'
+  ; if Jinxie hid other apps' pop-up banners, offer to put them back (yes by default, and in a silent uninstall)
+  ${If} ${FileExists} "${BANNER_BACKUP}"
+    MessageBox MB_YESNO|MB_ICONQUESTION "Jinxie hid other apps' pop-up banners. Turn them back on the way they were?" /SD IDYES IDNO keep_banners
+    ExecWait '"$INSTDIR\${EXE}" --banners-on'
+    keep_banners:
+  ${EndIf}
   DeleteRegValue HKCU "${RUNKEY}" "Jinxie"
   Delete "$SMPROGRAMS\Jinxie.lnk"
   Delete "$DESKTOP\Jinxie.lnk"

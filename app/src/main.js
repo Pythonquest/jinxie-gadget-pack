@@ -13,6 +13,8 @@ const { CAST, GROUPS, PACK_ORDER, whoHandles } = require('../cast/cast');
 const { PackLog, recapText, briefingText, dayKey } = require('./pack-log');
 const { startSystemEvents } = require('./system-events');
 const { Feed, toastAction } = require('./feed');
+const { parseToast, appName } = require('./toast-xml');
+const winApps = require('./win-apps');
 const { classify } = require('./spam-check');
 const { BeeWatcher, findReportDir, isReportDir } = require('./bee-sync');
 const { detectBee } = require('./bee-detect');
@@ -89,7 +91,9 @@ function fitWindow() {
 }
 let settings = {
   muted: false, toolErrors: false, systemEvents: true, appNotifications: true, claudeAppToasts: true, spamWarnings: true,
-  notificationTitles: false, x: null, y: null,
+  // Show what other apps' notifications say (title and message), not just which app sent them.
+  // (Replaces the old notificationTitles setting, which was off by default.)
+  notificationText: true, x: null, y: null,
   // Gadget Pack
   lead: 'jinxie', display: 'cameo', hidden: [], roles: {}, handoffs: true, banter: true, robotVoice: true,
   quietHours: 'off', dailyBriefing: true, lastBriefing: 0,
@@ -108,6 +112,14 @@ const react = (kind, extra = {}) => plainReact(kind, extra, castSettings());
 // Each notification goes in the queue of the character whose job it is (even in lead-only mode).
 function queueOwner(r) { return whoHandles(r.kind, { ...castSettings(), display: 'pack' }); }
 function feedAdd(r, action, source) { packLog.add(r, source); return feed.add(r, action, source, queueOwner(r)); }
+// A card for another app's notification: its title and message (when text is on), and where it came from.
+// keepTitle: keep the reaction's own line as the card's title (warnings), with the message under it.
+function toastCard(r, n, keepTitle = false) {
+  if (!settings.notificationText || !n.title) return r;
+  if (keepTitle) return { ...r, body: [n.title, n.body].filter(Boolean).join('\n') };
+  return { ...r, cardTitle: n.title, body: n.body };
+}
+const toastSource = (n) => (n.attribution && settings.notificationText ? `${n.app} · ${n.attribution}` : n.app);
 
 // Quiet hours: the Pack still shows up, but nobody speaks out loud.
 const QUIET = { off: null, '21-6': [21, 6], '22-7': [22, 7], '23-8': [23, 8] };
@@ -386,8 +398,8 @@ function buildMenu() {
     { label: 'React to Claude app alerts', type: 'checkbox', checked: settings.claudeAppToasts, click: toggle('claudeAppToasts', startNotifyWatcher) },
     { label: 'React to app notifications', type: 'checkbox', checked: settings.appNotifications, click: toggle('appNotifications', startNotifyWatcher) },
     { label: 'Warn about marketing and phishing', type: 'checkbox', checked: settings.spamWarnings, click: toggle('spamWarnings', startNotifyWatcher) },
-    { label: 'Show notification titles', type: 'checkbox', checked: settings.notificationTitles,
-      enabled: settings.appNotifications, click: toggle('notificationTitles') },
+    { label: 'Show what notifications say', type: 'checkbox', checked: settings.notificationText,
+      click: toggle('notificationText') },
     { label: beeEnabled() ? 'Bee AI sync' : 'Bee AI sync (off)', submenu: beeMenu() },
     { label: 'Clear notification links', click: () => feed.clear() },
     { label: 'Reset position', click: () => {
@@ -469,7 +481,8 @@ ipcMain.on('jinxie:context-menu', () => {
 
 // ---------- other apps' notifications ----------
 // A small Node child process reads new toasts from Windows' notification database.
-// By default Jinxie only says which app it was; titles are shown only if the tray option is on.
+// Each card shows the app, the title and the message; the tray option "Show what notifications say"
+// turns the text off (then only the app's name is shown).
 let notifyProc = null;
 let notifyBatch = [];
 let notifyTimer = null;
@@ -484,7 +497,7 @@ function flushNotifications() {
   let bubble;
   if (batch.length === 1) {
     const n = batch[0];
-    bubble = settings.notificationTitles && n.title ? `${n.app}: ${n.title}` : `New notification from ${n.app}`;
+    bubble = settings.notificationText && n.title ? `${n.app}: ${n.title}` : `New notification from ${n.app}`;
   } else {
     bubble = `${batch.length} new notifications from ${apps.join(', ')}`;
   }
@@ -493,7 +506,7 @@ function flushNotifications() {
 
 // Toasts from the Claude apps (desktop app, Claude Code desktop, the claude.ai web app in a browser)
 // get Jinxie's Claude reactions instead of a generic "notification". The title is read only to
-// pick the reaction; it is shown only when "Show notification titles" is on.
+// pick the reaction; it is shown only when "Show what notifications say" is on.
 function claudeKind(title) {
   const t = String(title || '');
   if (/error|fail|could ?n.t|went wrong|problem|crash/i.test(t)) return 'error';
@@ -509,39 +522,58 @@ function onNotification(n) {
   if (fromClaude) {
     if (!settings.claudeAppToasts) return;
     const kind = claudeKind(n.title);
-    const shown = settings.notificationTitles && n.title ? n.title : {
+    const shown = settings.notificationText && n.title ? n.title : {
       done: 'Claude finished something', error: 'Claude hit an error',
       permission: 'Claude needs your permission', question: 'Claude needs your answer',
     }[kind];
     const r = react(kind, { bubble: `[Claude] ${shown}` });
-    feedAdd(r, toastAction(n) || { type: 'url', url: 'claude://' }, 'Claude app');
+    feedAdd(toastCard(r, n), toastAction(n) || { type: 'url', url: 'claude://' }, 'Claude app');
     return sendReaction(r);
   }
   // The Bee app's own notifications go in the Bee AI sync queue.
   const fromBee = /^bee$/i.test(String(n.app).trim());
   if (fromBee && !settings.beeToastSeen) { settings.beeToastSeen = true; saveSettings(); checkBee(); }
   if (fromBee && beeEnabled()) {
-    const r = react('beeSync', { bubble: settings.notificationTitles && n.title ? `Bee: ${n.title}` : 'New notification from Bee' });
-    feedAdd(r, toastAction(n), n.app);
+    const r = react('beeSync', { bubble: settings.notificationText && n.title ? `Bee: ${n.title}` : 'New notification from Bee' });
+    feedAdd(toastCard(r, n), toastAction(n), toastSource(n));
     return sendReaction(r);
   }
   // Marketing or phishing? Warn right away (not batched), and never follow a suspicious toast's own link.
   const verdict = settings.spamWarnings ? classify(n) : null;
   if (verdict) {
     const label = verdict === 'phishing' ? 'looks like phishing. Don\'t click links in it.' : 'looks like marketing.';
-    const what = settings.notificationTitles && n.title ? `"${n.title}" from ${n.app}` : `A notification from ${n.app}`;
+    const what = settings.notificationText && n.title ? `"${n.title}" from ${n.app}` : `A notification from ${n.app}`;
     const r = react(verdict, { bubble: `${what} ${label}` });
-    feedAdd(r, n.handler ? { type: 'app', handler: String(n.handler) } : null, n.app);
+    // A flagged card shows the text too (so you can see why), but opening it only opens the app.
+    feedAdd(toastCard(r, n, true), n.handler ? { type: 'app', handler: String(n.handler) } : null, toastSource(n));
     return sendReaction(r);
   }
   if (!settings.appNotifications) return;
-  const shownOne = settings.notificationTitles && n.title ? `${n.app}: ${n.title}` : `New notification from ${n.app}`;
-  feedAdd({ kind: 'notification', mood: 'alert', bubble: shownOne }, toastAction(n), n.app);
+  const shownOne = settings.notificationText && n.title ? `${n.app}: ${n.title}` : `New notification from ${n.app}`;
+  feedAdd(toastCard({ kind: 'notification', mood: 'alert', bubble: shownOne }, n), toastAction(n), toastSource(n));
   notifyBatch.push(n);
   if (notifyTimer) return;
   // gather toasts that arrive together, and speak at most every 20 seconds
   const wait = Math.max(2500, 20000 - (Date.now() - lastNotifyAt));
   notifyTimer = setTimeout(flushNotifications, wait);
+}
+
+// The watcher sends the app ID and the toast's XML; turn that into { app, title, body, text, launch, args, ... }.
+// App names come from Windows (Start menu names), loaded in the background and refreshed now and then.
+let appNames = new Map();
+let appNamesAt = 0;
+function refreshAppNames(force = false) {
+  if (process.platform !== 'win32') return;
+  if (!force && Date.now() - appNamesAt < 5 * 60 * 1000) return;
+  appNamesAt = Date.now();
+  winApps.appNames().then((m) => { if (m.size) appNames = m; }).catch(() => {});
+}
+function readToast(msg) {
+  const handler = String(msg.handler || '');
+  if (handler && !appNames.has(handler.toLowerCase())) refreshAppNames(); // a new app: look its name up for next time
+  const t = parseToast(msg.xml);
+  return { app: appName(handler, appNames), handler, title: t.title, body: t.body, attribution: t.attribution,
+    text: t.text, launch: t.url, args: t.launch };
 }
 
 // Close stdin so the watcher exits cleanly and deletes its temp copy; force-kill only as a fallback.
@@ -558,6 +590,7 @@ function startNotifyWatcher() {
     return;
   }
   if (notifyProc) return;
+  refreshAppNames(true);
   // In the installed app this file sits outside the app.asar archive, so plain Node can run it.
   const script = path.join(__dirname, 'notify-watcher.mjs').replace(/app\.asar([\\/])/, 'app.asar.unpacked$1');
   try {
@@ -580,7 +613,7 @@ function startNotifyWatcher() {
       try {
         const msg = JSON.parse(line);
         if (msg.error) console.error('Notification watcher:', msg.error);
-        else if (msg.app) onNotification(msg);
+        else if ('xml' in msg) onNotification(readToast(msg));
       } catch {}
     }
   });
@@ -595,6 +628,13 @@ function openAction(a) {
   try {
     if (a.type === 'url') return shell.openExternal(a.url);
     if (a.type === 'folder') return shell.openPath(a.path);
+    if (a.type === 'toast') {
+      // Open it the way clicking the toast would, so the app can go to that message;
+      // if the app doesn't allow that, just open the app.
+      return winApps.openToast(a.handler, a.launch).then((how) => {
+        if (!how) openAction({ type: 'app', handler: a.handler });
+      }).catch(() => openAction({ type: 'app', handler: a.handler }));
+    }
     if (a.type === 'app') {
       const h = a.handler;
       // An installed app's ID (e.g. "MSTeams_8wekyb3d8bbwe!MSTeams") opens through the Apps folder;

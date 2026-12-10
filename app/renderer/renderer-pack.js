@@ -711,7 +711,9 @@ function renderFeed() {
       title.textContent = (it.kind === 'phishing' ? '⚠️ ' : it.kind === 'marketing' ? '🛍️ ' : '') + it.title;
       const meta = document.createElement('span'); meta.className = 'meta';
       meta.textContent = [it.source, ago(it.time)].filter(Boolean).join(' · ');
-      txt.append(title, meta);
+      const body = document.createElement('span'); body.className = 'body'; body.textContent = it.body || '';
+      if (it.body) txt.title = it.title + '\n' + it.body + (it.canOpen ? '\n(click to open)' : '');
+      txt.append(title, ...(it.body ? [body] : []), meta);
       const x = document.createElement('button');
       x.type = 'button'; x.className = 'x'; x.textContent = '×'; x.title = 'Dismiss';
       x.setAttribute('aria-label', 'Dismiss');

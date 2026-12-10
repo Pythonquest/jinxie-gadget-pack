@@ -9,12 +9,13 @@ Jinxie and the rest of the Gadget Pack (Bates, Hexie, Gideon, Neuro) as floating
 https://github.com/user-attachments/assets/1c90d2a8-e3eb-4f27-a882-65f5966347b8
 
 ## Install (Windows 10 or 11, 64-bit)
-1. Download **Jinxie-Setup-1.0.0.exe** (from the Releases page) and run it. No admin rights are needed; it installs for your Windows account only.
+1. Download **Jinxie-Setup-1.1.0.exe** (from the Releases page) and run it. No admin rights are needed; it installs for your Windows account only.
    Windows SmartScreen may say the app is from an unknown publisher (it isn't code-signed yet): click **More info**, then **Run anyway**.
 2. Jinxie starts and asks once whether to **connect to Claude Code**. Say yes and she'll speak up when Claude Code asks a question, finishes a job or hits an error. You can change this later from the tray menu (**Connected to Claude Code**).
-3. Right-click Jinxie or the tray icon for everything else: **Start with Windows**, Mute, the Gadget Pack options, Quit.
+3. The installer also asks whether to **hide other apps' pop-up banners**, so the Gadget Pack announces new notifications instead of Windows popping them up. It's off unless you say yes. Notifications stay on and still collect in the notification center, Do Not Disturb isn't touched, and your settings are backed up first (`%APPDATA%\jinxie-desktop-pet\banner-backup-*.reg`). Turn banners back on from the tray menu (**Hide other apps' pop-up banners**) or when you uninstall. The change shows fully after you sign out and back in.
+4. Right-click Jinxie or the tray icon for everything else: **Start with Windows**, Mute, the Gadget Pack options, Quit.
 
-Uninstall from Windows Settings > Apps. The uninstaller also takes Jinxie's hooks back out of Claude Code's settings. Your Jinxie settings in `%APPDATA%\jinxie-desktop-pet` are kept in case you reinstall.
+Uninstall from Windows Settings > Apps. The uninstaller also takes Jinxie's hooks back out of Claude Code's settings and offers to turn pop-up banners back on. Your Jinxie settings in `%APPDATA%\jinxie-desktop-pet` are kept in case you reinstall.
 
 Nothing leaves your PC: no account, no API keys, no tracking. The voices are recordings bundled with the app; lines without a recording use Windows' built-in speech voice.
 

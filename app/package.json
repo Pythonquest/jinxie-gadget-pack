@@ -1,12 +1,12 @@
 {
   "name": "jinxie-desktop-pet",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Jinxie and the Gadget Pack: floating desktop pets that speak Claude Code notifications.",
   "main": "src/main.js",
   "scripts": {
     "start": "electron .",
-    "test": "node test/events.test.js && node test/feed.test.js && node test/spam.test.js && node test/cast.test.js && node test/bee.test.js && node test/packaging.test.js",
+    "test": "node test/events.test.js && node test/feed.test.js && node test/spam.test.js && node test/cast.test.js && node test/bee.test.js && node test/packaging.test.js && node test/banners.test.js",
     "dist": "electron-builder --win dir --x64 && node build/make-installer.js",
     "pack": "electron-builder --win dir --x64"
   },
@@ -40,7 +40,9 @@
       "!voice/bates_unlock_1.mp3",
       "!**/*.zip",
       "!node_modules/three/{src,docs,editor,manual,test,files}/**/*",
-      "!node_modules/three/examples/{fonts,models,textures,screenshots,sounds,files}/**/*"
+      "!node_modules/three/examples/{fonts,models,textures,screenshots,sounds,files}/**/*",
+      "!assets/*.mp4",
+      "!assets/JinxieBot-neon-hologram-team.png"
     ],
     "asarUnpack": [
       "src/notify-watcher.mjs"

@@ -122,6 +122,10 @@ function guestRow() {
   return PACK_ORDER.filter((id) => id !== lead && ready(actors[id]) && (hasQueue(id) || actors[id].performing));
 }
 function slotOf(a) {
+  // A guest on the way out keeps the spot it left from. Without this it drops out of the
+  // guest row the moment its queue empties and snaps onto the lead's spot, so it looks
+  // like it hides behind the lead before vanishing.
+  if (a.state === 'out' && a.exitSlot) return a.exitSlot;
   const lead = leadId();
   if (config.display === 'pack') {
     const list = packMembers();
@@ -384,6 +388,7 @@ function drawActor(a, t, dt) {
   const slot = slotOf(a);
   if (a.x == null) a.x = slot.x;
   if (a.state === 'on') a.x += (slot.x - a.x) * Math.min(1, dt * 6); else a.x = slot.x;
+  if (a.state === 'on' || a.state === 'in') a.exitSlot = { x: a.x, w: slot.w };
   const s = scaleOf(a);
   const fx = entranceFx(a);
   // Keep the whole picture inside the window (the canvas is 320 wide, plus room for sway).
@@ -723,7 +728,9 @@ function renderFeed() {
       title.textContent = (it.kind === 'phishing' ? '⚠️ ' : it.kind === 'marketing' ? '🛍️ ' : '') + it.title;
       const meta = document.createElement('span'); meta.className = 'meta';
       meta.textContent = [it.source, ago(it.time)].filter(Boolean).join(' · ');
-      txt.append(title, meta);
+      const body = document.createElement('span'); body.className = 'body'; body.textContent = it.body || '';
+      if (it.body) txt.title = it.title + '\n' + it.body + (it.canOpen ? '\n(click to open)' : '');
+      txt.append(title, ...(it.body ? [body] : []), meta);
       const x = document.createElement('button');
       x.type = 'button'; x.className = 'x'; x.textContent = '×'; x.title = 'Dismiss';
       x.setAttribute('aria-label', 'Dismiss');

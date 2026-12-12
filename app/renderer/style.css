@@ -139,6 +139,17 @@ html, body {
 #feed .card .txt.static { cursor: default; }
 #feed .card .title { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #feed .card .txt:not(.static):hover .title { color: #ffe94a; text-decoration: underline; }
+#feed .card .body {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  color: #ddd3f0;
+  font-size: 12px;
+  margin-top: 2px;
+}
 #feed .card .meta { display: block; color: #b9aed3; font-size: 11px; margin-top: 1px; }
 #feed .card button.x {
   all: unset;

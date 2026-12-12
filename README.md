@@ -44,6 +44,22 @@ The same menu has **Neuro's recap of today**, **Bates's briefing** and **Open th
 - `src/lines.js` holds everyone's lines. `voice/pack-lines.tsv` lists the lines that still need recordings; until then the stand-in Windows voice reads them (turn it off in the menu for silent lip-sync).
 - Try it: `node app\test\send-pack-demo.js` while the app runs.
 
+### The Pack on watch
+The Pack has your back so you don't have to keep checking. One member is **on watch** (Gideon by default) and sorts everything that comes in:
+
+| Pile | What goes there | What happens |
+|---|---|---|
+| Needs you now | Claude questions, permission prompts, errors, rate limits, finished jobs, phishing, critical battery, notifications that say they're urgent | Spoken right away, card marked with a yellow dot |
+| Can wait | Other apps' notifications, Claude idle reminders, low battery, network drops, Bee sync errors | Goes in the queue quietly and into the next debrief |
+| Handled | Ads, tool failures Claude retries, lock and unlock, sleep and wake, power and screen changes, Bee syncs | Only logged; the debrief says how many |
+
+- **Debriefs**: the one on watch gives one short summary at the times you pick (every hour, every two hours, four times a day, or only when you ask), and after you've been away 10 minutes or more. Nothing new means no debrief.
+- **Anything need me?** gives the list, or a clear all-clear so you can trust the quiet. When you dismiss the last thing that needed you, the one on watch says all clear on their own.
+- **Focus missions** (25, 50 or 90 minutes): Hexie announces it, only "needs you now" gets through (finished jobs wait too), no hand-offs or banter, and the tray shows the minutes left. Hexie cheers at the end and you get a debrief of what came in.
+- **Bates steps in** with something grounding ("Nothing is on fire. One thing at a time.") when an error or rate limit lands, or when three things need you within ten minutes. At most once every fifteen minutes.
+- **Neuro's wins** reads back what got finished today (jobs per project, focus missions, Bee syncs), and does it on its own when you lock the PC after 5 PM.
+- Settings are under **Pack on watch** in the menu. Turn off **Keep watch** to get every event out loud like before. `voice/watch-lines.tsv` lists the new lines for recording.
+
 ## Folders
 - `app/` Electron + three.js desktop pet. `app/models/jinxie.glb` is built by the Blender script; without it a placeholder Jinxie is shown.
 - `blender/build_jinxie.py` builds, rigs and animates Jinxie, exports the glb and renders previews to `renders/`.

@@ -1,6 +1,7 @@
 // Neuro's session log: every reaction the Pack gives is written to a small daily file,
 // so Neuro can give a recap and Bates a briefing. Kept on this PC only, in the app's data folder.
-// Each line: {"t": ms, "kind": "...", "who": "neuro", "source": "Outlook"} (no message text).
+// Each line: {"t": ms, "kind": "...", "who": "neuro", "source": "Outlook", "triage": "later", "project": "my-repo"}
+// (no message text; triage and project only when known).
 
 const fs = require('fs');
 const path = require('path');
@@ -18,9 +19,11 @@ class PackLog {
 
   file(t) { return path.join(this.dir, `${dayKey(t)}.jsonl`); }
 
-  add(r, source = '') {
+  add(r, source = '', extra = {}) {
     if (!r || !r.kind) return;
     const entry = { t: Date.now(), kind: r.kind, who: r.character || 'jinxie', source: String(source || '').slice(0, 80) };
+    if (extra.triage) entry.triage = extra.triage;
+    if (extra.project) entry.project = String(extra.project).slice(0, 60);
     try { fs.appendFileSync(this.file(entry.t), JSON.stringify(entry) + '\n'); } catch {}
   }
 

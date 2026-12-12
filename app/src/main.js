@@ -19,6 +19,7 @@ const { detectBee } = require('./bee-detect');
 const claudeHooks = require('./claude-hooks');
 const { Banners } = require('./banners');
 const { setPersonalLines } = require('./lines');
+const { triage, needsCalm, debriefDue, debriefText, winsText, watchReaction, DEBRIEF_SCHEDULES, FOCUS_LENGTHS } = require('./watch');
 
 // Same settings folder whether Jinxie runs from source (npm start) or from the installer.
 app.setPath('userData', path.join(app.getPath('appData'), 'jinxie-desktop-pet'));
@@ -74,6 +75,7 @@ const SETTINGS_FILE = path.join(app.getPath('userData'), 'jinxie-settings.json')
 let win = null;
 let tray = null;
 const feed = new Feed((list) => {
+  checkAllClear();
   if (!win || win.isDestroyed()) return;
   fitWindow();
   win.webContents.send('jinxie:feed', list);
@@ -97,6 +99,11 @@ let settings = {
   beeSyncMode: 'auto', beeSyncDir: null, beeQuietRuns: true, beeToastSeen: false,
   // Claude Code connection: offered once on first run
   offeredClaudeHooks: false,
+  // The Pack on watch (src/watch.js): one member takes the watch, only what needs you speaks up,
+  // the rest waits for a debrief at the times you pick.
+  watchOn: true, watcher: 'gideon', debriefEvery: '2h', lastDebrief: 0, doneCanWait: false,
+  calmFriend: true, winsAtSignOff: true, lastWins: 0,
+  focusStart: 0, focusUntil: 0,
 };
 const packLog = new PackLog(path.join(app.getPath('userData'), 'pack-log'));
 
@@ -107,7 +114,165 @@ function castSettings() {
 const react = (kind, extra = {}) => plainReact(kind, extra, castSettings());
 // Each notification goes in the queue of the character whose job it is (even in lead-only mode).
 function queueOwner(r) { return whoHandles(r.kind, { ...castSettings(), display: 'pack' }); }
-function feedAdd(r, action, source) { packLog.add(r, source); return feed.add(r, action, source, queueOwner(r)); }
+function feedAdd(r, action, source, ctx = {}) { packLog.add(r, source, { project: ctx.project }); return feed.add(r, action, source, queueOwner(r)); }
+
+// ---------- the Pack on watch ----------
+const focusActive = () => settings.focusUntil > Date.now();
+const watchOn = () => !!settings.watchOn || focusActive();
+// A member who can step up: hidden members (or unknown ids) hand the job to the lead.
+function member(id) {
+  const lead = CAST[settings.lead] ? settings.lead : 'jinxie';
+  return CAST[id] && (id === lead || !(settings.hidden || []).includes(id)) ? id : lead;
+}
+const watcher = () => member(settings.watcher);
+const projectOf = (cwd) => (cwd ? String(cwd).split(/[\\/]/).filter(Boolean).pop() : '');
+
+// Every event comes through here. With nobody on watch it goes straight to you, as before.
+// On watch, it is sorted first: only "needs you now" speaks up; "can wait" goes in the queue quietly
+// for the next debrief; "handled" is only logged. ctx = { project, text } (text is only read, never shown).
+const recentNow = [];
+let lastCalm = 0;
+function deliver(r, action = null, source = '', ctx = {}) {
+  if (!r) return null;
+  if (!watchOn()) { feedAdd(r, action, source, ctx); sendReaction(r); return 'now'; }
+  const t = triage(r.kind, { focus: focusActive(), doneCanWait: settings.doneCanWait, text: ctx.text });
+  packLog.add(r, source, { triage: t, project: ctx.project });
+  // a finished job speaks up, but its card isn't marked as needing you
+  if (t !== 'handled') feed.add({ ...r, triage: t === 'now' && r.kind === 'done' ? null : t }, action, source, queueOwner(r));
+  if (t !== 'now') return t;
+  const out = { ...r };
+  if (focusActive()) { delete out.cue; delete out.banter; } // no chit-chat during a focus mission
+  const now = Date.now();
+  if (r.kind !== 'done') { recentNow.push(now); if (recentNow.length > 10) recentNow.shift(); }
+  // Bates steps in first with something grounding when a rough one lands or things pile up.
+  if (settings.calmFriend && member('bates') === 'bates' && needsCalm(r.kind, recentNow, lastCalm, now)) {
+    lastCalm = now;
+    const c = watchReaction('calm', 'bates');
+    out.pre = { character: 'bates', kind: 'calm', line: c.line, clip: c.clip };
+    delete out.cue;
+  }
+  sendReaction(out);
+  return t;
+}
+
+// When the last thing that needed you is dealt with, whoever is on watch says so.
+let lastNeeds = 0;
+function checkAllClear() {
+  const n = feed.needsYou().length;
+  if (lastNeeds > 0 && n === 0 && watchOn()) {
+    setTimeout(() => { if (!feed.needsYou().length) sayAllClear(); }, 1500);
+  }
+  lastNeeds = n;
+}
+function sayAllClear(bubble = 'Nothing needs you right now. The Pack has the rest.') {
+  sendReaction(watchReaction('allClear', watcher(), { bubble }));
+}
+// "Anything need me?": either what's waiting, or a clear all-clear so you can trust the quiet.
+function sayStatus() {
+  const items = feed.needsYou();
+  if (!items.length) return sayAllClear();
+  const r = watchReaction('debrief', watcher());
+  const text = `${items.length} thing${items.length === 1 ? ' needs' : 's need'} you: ${items.slice(0, 3).map((x) => x.title).join(' · ')}`;
+  sendReaction({ ...r, kind: 'debrief', mood: 'alert', bubble: text });
+}
+// Speak a made-up-on-the-spot summary: members with a stand-in voice read all of it,
+// Jinxie (recorded voice only) says his opener and the bubble carries the rest.
+function sayWithText(r, text) {
+  if (CAST[r.character] && CAST[r.character].robotVoice) sendReaction({ ...r, line: `${r.line} ${text}`, clip: null, bubble: text });
+  else sendReaction({ ...r, bubble: text });
+}
+// A debrief of what came in since the last one (or since `since`).
+function sayDebrief({ auto = false, since = 0, when = 'Since the last debrief' } = {}) {
+  const from = Math.max(since || settings.lastDebrief || 0, Date.now() - 24 * 3600e3);
+  const text = debriefText(packLog.since(from), feed.needsYou().length, when);
+  settings.lastDebrief = Date.now(); saveSettings();
+  if (!text) { if (!auto) sayAllClear('Nothing new since the last debrief, and nothing needs you.'); return; }
+  sayWithText(watchReaction('debrief', watcher()), text);
+}
+// Neuro's wins log: what got done today.
+function sayWins() {
+  settings.lastWins = Date.now(); saveSettings();
+  sayWithText(watchReaction('wins', member('neuro')), winsText(packLog.read()));
+}
+function announceWatch() {
+  if (!watchOn()) return;
+  const name = CAST[watcher()].name;
+  sendReaction(watchReaction('onWatch', watcher(), { bubble: `${name} is on watch. Only what needs you will speak up; the rest waits for the debrief.` }));
+}
+
+// Focus missions: Hexie announces it, the Pack keeps everything but "needs you now" quiet, and cheers at the end.
+function startMission(min) {
+  settings.focusStart = Date.now(); settings.focusUntil = Date.now() + min * 60e3; saveSettings();
+  const who = CAST[watcher()].name;
+  sendReaction(watchReaction('missionStart', member('hexie'), { bubble: `${min}-minute focus mission. ${who} is on watch; only what needs you gets through.` }));
+  refreshMenu(); updateTooltip();
+}
+function endMission(early = false) {
+  if (!settings.focusUntil) return;
+  const start = settings.focusStart || Date.now();
+  const overdue = Date.now() - settings.focusUntil;
+  const mins = Math.max(1, Math.round((Math.min(Date.now(), settings.focusUntil) - start) / 60e3));
+  settings.focusUntil = 0; saveSettings(); refreshMenu(); updateTooltip();
+  // ended long ago while the Pack was closed: just tidy up
+  if (!early && overdue > 30 * 60e3) return;
+  if (!early || mins >= 10) packLog.add({ kind: 'missionEnd', character: member('hexie') }, 'Focus mission');
+  sendReaction(watchReaction('missionEnd', member('hexie'), { bubble: `Focus mission ${early ? 'wrapped' : 'complete'}: ${mins} minute${mins === 1 ? '' : 's'}.` }));
+  sayDebrief({ since: start, when: 'During the mission' });
+}
+function updateTooltip() {
+  if (!tray) return;
+  let tip = 'Jinxie and the Gadget Pack';
+  if (focusActive()) tip += ` · Focus mission: ${Math.ceil((settings.focusUntil - Date.now()) / 60e3)} min left`;
+  else if (settings.watchOn) tip += ` · ${CAST[watcher()].name} on watch`;
+  tray.setToolTip(tip);
+}
+// Once a minute: end a finished mission, give a scheduled debrief, keep the tooltip current.
+function watchTick() {
+  if (settings.focusUntil && Date.now() >= settings.focusUntil) endMission(false);
+  if (settings.watchOn && !focusActive() && debriefDue(settings.debriefEvery, settings.lastDebrief)) sayDebrief({ auto: true });
+  updateTooltip();
+}
+// Stepping away and coming back: wins at sign-off after 5 PM, and a debrief when you're back.
+let awaySince = 0;
+function onAwayBack(kind) {
+  if (kind === 'lock' || kind === 'sleep') {
+    awaySince = Date.now();
+    if (kind === 'lock' && settings.winsAtSignOff && new Date().getHours() >= 17
+      && !(settings.lastWins && dayKey(settings.lastWins) === dayKey())) sayWins();
+  }
+  if ((kind === 'wake' || kind === 'unlock') && awaySince) {
+    const away = Date.now() - awaySince; awaySince = 0;
+    if (watchOn() && away >= 10 * 60e3) setTimeout(() => sayDebrief({ auto: true, since: Date.now() - away, when: 'While you were away' }), 4000);
+  }
+}
+function watchMenu() {
+  const ids = Object.keys(CAST);
+  return [
+    { label: 'Keep watch (only what needs you speaks up)', type: 'checkbox', checked: settings.watchOn,
+      click: (m) => { settings.watchOn = m.checked; saveSettings(); refreshMenu(); updateTooltip(); if (m.checked) announceWatch(); } },
+    { label: 'Who’s on watch', submenu: ids.map((id) => ({
+      label: CAST[id].name, type: 'radio', checked: settings.watcher === id,
+      click: () => { settings.watcher = id; saveSettings(); refreshMenu(); updateTooltip(); announceWatch(); },
+    })) },
+    { label: 'Debriefs', submenu: Object.entries(DEBRIEF_SCHEDULES).map(([v, def]) => ({
+      label: def.label, type: 'radio', checked: settings.debriefEvery === v,
+      click: () => { settings.debriefEvery = v; saveSettings(); refreshMenu(); },
+    })) },
+    { label: 'Finished Claude jobs can wait for the debrief', type: 'checkbox', checked: settings.doneCanWait, click: toggle('doneCanWait') },
+    { label: 'Bates steps in when things get rough', type: 'checkbox', checked: settings.calmFriend, click: toggle('calmFriend') },
+    { label: 'Neuro reads back the day’s wins when you lock up after 5 PM', type: 'checkbox', checked: settings.winsAtSignOff, click: toggle('winsAtSignOff') },
+  ];
+}
+function missionMenu() {
+  if (focusActive()) {
+    const left = Math.ceil((settings.focusUntil - Date.now()) / 60e3);
+    return [
+      { label: `Mission on: ${left} min left`, enabled: false },
+      { label: 'End the mission now', click: () => endMission(true) },
+    ];
+  }
+  return FOCUS_LENGTHS.map((m) => ({ label: `${m} minutes`, click: () => startMission(m) }));
+}
 
 // Quiet hours: the Pack still shows up, but nobody speaks out loud.
 const QUIET = { off: null, '21-6': [21, 6], '22-7': [22, 7], '23-8': [23, 8] };
@@ -192,6 +357,7 @@ function createWindow() {
   win.webContents.on('did-finish-load', () => {
     sendConfig();
     sendReaction(react('hello'));
+    announceWatch();
   });
 }
 
@@ -234,6 +400,7 @@ function sayBriefing(auto = false) {
 }
 // First wake or unlock of the day (after 6 AM): Bates gives the briefing on her own.
 function maybeDailyBriefing() {
+  if (settings.watchOn) return; // the watch's debriefs take over from the daily briefing
   if (!settings.dailyBriefing || new Date().getHours() < 6) return;
   if (settings.lastBriefing && dayKey(settings.lastBriefing) === dayKey()) return;
   setTimeout(() => sayBriefing(true), 9000);
@@ -261,9 +428,7 @@ function startBeeWatcher() {
   const dir = beeDir();
   if (!dir) return;
   beeWatcher = new BeeWatcher(dir, (ev, d) => {
-    const r = react(ev.kind, { bubble: ev.text });
-    feedAdd(r, { type: 'folder', path: d }, 'Bee sync');
-    sendReaction(r);
+    deliver(react(ev.kind, { bubble: ev.text }), { type: 'folder', path: d }, 'Bee sync');
   }, { quiet: settings.beeQuietRuns });
 }
 function beeMenu() {
@@ -311,13 +476,11 @@ function startServer() {
       try { payload = JSON.parse(body); } catch { return; }
       if (req.url.startsWith('/say')) {
         // Manual test: POST /say {"kind":"done","bubble":"text"}
-        const r = react(payload.kind || 'hello', { bubble: payload.bubble || '' });
-        feedAdd(r, null, 'Test');
-        return sendReaction(r);
+        return deliver(react(payload.kind || 'hello', { bubble: payload.bubble || '' }), null, 'Test', { text: payload.bubble });
       }
-      const r = mapHook(payload, { toolErrors: settings.toolErrors, cast: castSettings() });
-      if (r) feedAdd(r, payload.cwd ? { type: 'folder', path: String(payload.cwd) } : null, 'Claude Code');
-      sendReaction(r);
+      // On watch, tool errors are always logged (handled) so the debrief can count them.
+      const r = mapHook(payload, { toolErrors: settings.toolErrors || watchOn(), cast: castSettings() });
+      deliver(r, payload.cwd ? { type: 'folder', path: String(payload.cwd) } : null, 'Claude Code', { project: projectOf(payload.cwd) });
     });
   });
   server.on('error', (e) => console.error('Jinxie hook server error:', e.message));
@@ -370,6 +533,13 @@ function buildMenu() {
     { label: 'Say hi', click: () => sendReaction(react('hello')) },
     { label: 'Neuro’s recap of today', click: () => sayRecap() },
     { label: 'Bates’s briefing', click: () => sayBriefing(false) },
+    { type: 'separator' },
+    { label: 'Anything need me?', click: () => sayStatus() },
+    { label: 'Debrief now', click: () => sayDebrief() },
+    { label: focusActive() ? 'Focus mission (on)' : 'Start a focus mission', submenu: missionMenu() },
+    { label: 'Neuro’s wins today', click: () => sayWins() },
+    { label: 'Pack on watch', submenu: watchMenu() },
+    { type: 'separator' },
     { label: 'Open the Pack’s log folder', click: () => shell.openPath(packLog.dir) },
     { type: 'separator' },
     { label: 'Gadget Pack', submenu: packMenu() },
@@ -513,29 +683,27 @@ function onNotification(n) {
       done: 'Claude finished something', error: 'Claude hit an error',
       permission: 'Claude needs your permission', question: 'Claude needs your answer',
     }[kind];
-    const r = react(kind, { bubble: `[Claude] ${shown}` });
-    feedAdd(r, toastAction(n) || { type: 'url', url: 'claude://' }, 'Claude app');
-    return sendReaction(r);
+    return deliver(react(kind, { bubble: `[Claude] ${shown}` }), toastAction(n) || { type: 'url', url: 'claude://' }, 'Claude app');
   }
   // The Bee app's own notifications go in the Bee AI sync queue.
   const fromBee = /^bee$/i.test(String(n.app).trim());
   if (fromBee && !settings.beeToastSeen) { settings.beeToastSeen = true; saveSettings(); checkBee(); }
   if (fromBee && beeEnabled()) {
-    const r = react('beeSync', { bubble: settings.notificationTitles && n.title ? `Bee: ${n.title}` : 'New notification from Bee' });
-    feedAdd(r, toastAction(n), n.app);
-    return sendReaction(r);
+    return deliver(react('beeSync', { bubble: settings.notificationTitles && n.title ? `Bee: ${n.title}` : 'New notification from Bee' }), toastAction(n), n.app);
   }
   // Marketing or phishing? Warn right away (not batched), and never follow a suspicious toast's own link.
   const verdict = settings.spamWarnings ? classify(n) : null;
   if (verdict) {
     const label = verdict === 'phishing' ? 'looks like phishing. Don\'t click links in it.' : 'looks like marketing.';
     const what = settings.notificationTitles && n.title ? `"${n.title}" from ${n.app}` : `A notification from ${n.app}`;
-    const r = react(verdict, { bubble: `${what} ${label}` });
-    feedAdd(r, n.handler ? { type: 'app', handler: String(n.handler) } : null, n.app);
-    return sendReaction(r);
+    return deliver(react(verdict, { bubble: `${what} ${label}` }), n.handler ? { type: 'app', handler: String(n.handler) } : null, n.app);
   }
   if (!settings.appNotifications) return;
   const shownOne = settings.notificationTitles && n.title ? `${n.app}: ${n.title}` : `New notification from ${n.app}`;
+  // On watch: Bates's queue gets it quietly, unless it says it's urgent.
+  if (watchOn()) {
+    return deliver(react('notification', { bubble: shownOne }), toastAction(n), n.app, { text: [n.title, n.body].filter(Boolean).join(' ') });
+  }
   feedAdd({ kind: 'notification', mood: 'alert', bubble: shownOne }, toastAction(n), n.app);
   notifyBatch.push(n);
   if (notifyTimer) return;
@@ -641,9 +809,16 @@ if (CLI_ONLY || !app.requestSingleInstanceLock()) {
     startServer();
     buildTray();
     startSystemEvents((kind, bubble) => {
-      const r = react(kind, { bubble }); feedAdd(r, null, 'Windows'); sendReaction(r);
+      deliver(react(kind, { bubble }), null, 'Windows');
+      onAwayBack(kind);
       if (kind === 'wake' || kind === 'unlock') maybeDailyBriefing();
     }, () => settings.systemEvents);
+    // first run of the watch: start counting from now, not from the whole day's log
+    if (!settings.lastDebrief) { settings.lastDebrief = Date.now(); saveSettings(); }
+    lastNeeds = feed.needsYou().length;
+    updateTooltip();
+    setInterval(watchTick, 60 * 1000).unref?.();
+    setTimeout(watchTick, 5000);
     maybeDailyBriefing();
     startNotifyWatcher();
     checkBee();

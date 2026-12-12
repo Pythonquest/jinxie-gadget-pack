@@ -129,6 +129,10 @@
   for (const c of Object.values(CAST)) {
     c.expressions.beeSync = c.expressions.beeSync || c.expressions.done;
     c.expressions.beeSyncError = c.expressions.beeSyncError || c.expressions.error;
+    // The Pack on watch (src/watch.js) borrows faces too.
+    const borrow = { onWatch: 'lock', debrief: 'briefing', allClear: 'done', missionStart: 'hello',
+      missionEnd: 'done', wins: 'recap', calm: 'idle' };
+    for (const [k, from] of Object.entries(borrow)) c.expressions[k] = c.expressions[k] || c.expressions[from];
   }
 
   // Line-up for Full Pack mode, from the height chart (left to right).

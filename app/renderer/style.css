@@ -169,3 +169,8 @@ html, body {
 #feed .card.marketing { border-left-color: #ffb347; }
 #feed .card.marketing .title { color: #e8dcc8; }
 #feed .queue .head { align-self: stretch; }
+
+/* The Pack on watch: items that need you stand out; ones that can wait are dimmer. */
+#feed .card.now .title { font-weight: 600; }
+#feed .card.now .title::before { content: '● '; color: #ffe94a; }
+#feed .card.later { opacity: 0.82; }

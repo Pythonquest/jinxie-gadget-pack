@@ -1,5 +1,6 @@
 // Each character's notification queue (shown above that character until dismissed).
-// Each item: { id, kind, mood, title, body, source, time, character, action }
+// Each item: { id, kind, mood, title, body, source, time, character, action, triage }
+// triage is 'now' for items that need you (see src/watch.js), else 'later' or absent.
 // Items are saved to a file, so they survive a restart until dismissed.
 // `action` stays in the main process; the window only learns whether an item can be opened.
 
@@ -8,7 +9,8 @@ const fs = require('fs');
 const MAX_PER_CHARACTER = 40;
 
 // Reactions that don't get a link (nothing to open or act on).
-const NO_LINK = new Set(['hello', 'click', 'sleep', 'wake', 'lock', 'unlock']);
+const NO_LINK = new Set(['hello', 'click', 'sleep', 'wake', 'lock', 'unlock',
+  'onWatch', 'debrief', 'allClear', 'missionStart', 'missionEnd', 'wins', 'calm']);
 
 // URL schemes a notification may open. Anything else falls back to opening the app itself.
 const SAFE_SCHEMES = new Set([
@@ -73,6 +75,7 @@ class Feed {
       character: character || r.character || 'jinxie',
       action,
     };
+    if (r.triage) item.triage = r.triage;
     this.items.unshift(item);
     // keep each queue to a sane length: drop that character's oldest
     const mine = this.items.filter((x) => x.character === item.character);
@@ -101,10 +104,13 @@ class Feed {
   // Characters that have something waiting.
   owners() { return [...new Set(this.items.map((x) => x.character))]; }
 
+  // Items that still need you (triaged "now").
+  needsYou() { return this.items.filter((x) => x.triage === 'now'); }
+
   // What the window gets: no URLs or paths, just text and whether it opens something.
   list() {
-    return this.items.map(({ id, kind, mood, title, body, source, time, character, action }) =>
-      ({ id, kind, mood, title, body: body || '', source, time, character, canOpen: !!action }));
+    return this.items.map(({ id, kind, mood, title, body, source, time, character, action, triage }) =>
+      ({ id, kind, mood, title, body: body || '', source, time, character, triage, canOpen: !!action }));
   }
 }
 

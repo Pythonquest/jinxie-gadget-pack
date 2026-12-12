@@ -550,7 +550,8 @@ function speak(a, clip, muted, text) {
       if (!muted && config.robotVoice && a.def.robotVoice && window.speechSynthesis) return synthSay(a, text).then(resolve);
       return mouthText(a, text).then(resolve);
     };
-    if (muted || !clip) return mouthText(a, text).then(resolve);
+    if (muted) return mouthText(a, text).then(resolve);
+    if (!clip) return fallback(); // lines made up on the spot (debriefs) have no recording
     const audio = new Audio(`../voice/${clip}.mp3`);
     let done = false;
     const finish = () => { if (!done) { done = true; stopTalk(); resolve(); } };
@@ -630,6 +631,14 @@ async function next() {
       await beat(lead, { kind: 'cue', mood: 'alert', anim: 'wave', line: r.cue.line, clip: r.cue.clip }, r.muted);
       rest(lead);
     }
+    // A calming word first (Bates, when something rough lands or things pile up).
+    if (r.pre) {
+      const p = actorFor(r.pre.character);
+      await enter(p);
+      await beat(p, { kind: r.pre.kind || 'calm', mood: 'happy', anim: 'wave', line: r.pre.line, clip: r.pre.clip }, r.muted);
+      rest(p);
+      if (p !== a) { hideBubble(); await leave(p, r); }
+    }
     await enter(a);
     await beat(a, r, r.muted);
     if (r.banter) {
@@ -668,7 +677,8 @@ if (api.onConfig) api.onConfig(applyConfig);
 
 // ---------- notification links ----------
 const feedEl = document.getElementById('feed');
-const NO_LINK = new Set(['hello', 'click', 'sleep', 'wake', 'lock', 'unlock', 'recap', 'briefing']);
+const NO_LINK = new Set(['hello', 'click', 'sleep', 'wake', 'lock', 'unlock', 'recap', 'briefing',
+  'onWatch', 'debrief', 'allClear', 'missionStart', 'missionEnd', 'wins', 'calm']);
 const localFeed = !api.onFeed;
 let localId = 1;
 function ago(t) {
@@ -695,7 +705,8 @@ function renderFeed() {
     head.className = 'head';
     const name = document.createElement('b'); name.className = 'who'; name.textContent = def.name;
     const count = document.createElement('span');
-    count.textContent = `${items.length} notification${items.length === 1 ? '' : 's'}`;
+    const urgent = items.filter((it) => it.triage === 'now').length;
+    count.textContent = `${items.length} notification${items.length === 1 ? '' : 's'}` + (urgent ? ` · ${urgent} need${urgent === 1 ? 's' : ''} you` : '');
     const clear = document.createElement('button');
     clear.type = 'button'; clear.textContent = 'Clear';
     clear.title = `Dismiss all of ${def.name}'s notifications`;
@@ -707,7 +718,8 @@ function renderFeed() {
     list.className = 'list';
     for (const it of [...items].reverse()) {
       const card = document.createElement('div');
-      card.className = 'card ' + (it.mood || '') + (it.kind === 'phishing' || it.kind === 'marketing' ? ' ' + it.kind : '');
+      card.className = 'card ' + (it.mood || '') + (it.kind === 'phishing' || it.kind === 'marketing' ? ' ' + it.kind : '')
+        + (it.triage === 'now' ? ' now' : it.triage === 'later' ? ' later' : '');
       const txt = document.createElement('div');
       txt.className = 'txt' + (it.canOpen ? '' : ' static');
       if (it.canOpen) { txt.setAttribute('role', 'link'); txt.tabIndex = 0; txt.title = it.title + ' (open)'; }

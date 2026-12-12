@@ -345,7 +345,9 @@ function renderFeed() {
     const title = document.createElement('span'); title.className = 'title'; title.textContent = (it.kind === 'phishing' ? '\u26a0\ufe0f ' : it.kind === 'marketing' ? '\ud83d\udecd\ufe0f ' : '') + it.title;
     const meta = document.createElement('span'); meta.className = 'meta';
     meta.textContent = [it.source, ago(it.time)].filter(Boolean).join(' \u00b7 ');
-    txt.append(title, meta);
+    const body = document.createElement('span'); body.className = 'body'; body.textContent = it.body || '';
+    if (it.body) txt.title = (it.canOpen ? 'Open: ' : '') + it.title + '\n' + it.body;
+    txt.append(title, ...(it.body ? [body] : []), meta);
     const x = document.createElement('button');
     x.type = 'button'; x.className = 'x'; x.textContent = '\u00d7'; x.title = 'Dismiss';
     x.setAttribute('aria-label', 'Dismiss');

@@ -1,5 +1,5 @@
 // Each character's notification queue (shown above that character until dismissed).
-// Each item: { id, kind, mood, title, source, time, character, action }
+// Each item: { id, kind, mood, title, body, source, time, character, action }
 // Items are saved to a file, so they survive a restart until dismissed.
 // `action` stays in the main process; the window only learns whether an item can be opened.
 
@@ -66,7 +66,8 @@ class Feed {
       id: this.nextId++,
       kind: r.kind,
       mood: r.mood || 'happy',
-      title: r.bubble || r.line || r.kind,
+      title: r.cardTitle || r.bubble || r.line || r.kind,
+      body: String(r.body || '').slice(0, 1200),
       source,
       time: Date.now(),
       character: character || r.character || 'jinxie',
@@ -102,18 +103,22 @@ class Feed {
 
   // What the window gets: no URLs or paths, just text and whether it opens something.
   list() {
-    return this.items.map(({ id, kind, mood, title, source, time, character, action }) =>
-      ({ id, kind, mood, title, source, time, character, canOpen: !!action }));
+    return this.items.map(({ id, kind, mood, title, body, source, time, character, action }) =>
+      ({ id, kind, mood, title, body: body || '', source, time, character, canOpen: !!action }));
   }
 }
 
-// Turn a toast from another app into an action: its own deep link when it has a safe one,
-// otherwise open the app that sent it.
+// Turn a toast from another app into an action: its own deep link when it has a safe one;
+// otherwise hand the toast's launch argument back to the app that sent it, the way clicking
+// the toast would (see win-apps.js), so it can open that message; otherwise just open the app.
+// A launch value that is a link with an unsafe scheme is never passed on.
 function toastAction(n) {
   const url = safeUrl(n.launch);
   if (url) return { type: 'url', url };
-  if (n.handler) return { type: 'app', handler: String(n.handler) };
-  return null;
+  if (!n.handler) return null;
+  const args = typeof n.args === 'string' ? n.args : '';
+  if (args && !n.launch) return { type: 'toast', handler: String(n.handler), launch: args.slice(0, 4000) };
+  return { type: 'app', handler: String(n.handler) };
 }
 
 module.exports = { Feed, toastAction, safeUrl, NO_LINK };

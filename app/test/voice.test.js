@@ -57,4 +57,9 @@ const fill = P.fillLines();
 const names = new Set(fill.map((x) => x[0]));
 assert.equal(names.size, fill.length);
 for (const [, , text] of fill) assert(text && !/\{/.test(text));
+// 7. Clip identifiers must resolve to actual recordings in the source tree.
+for (const clip of new Set([...all.map((line) => line.clip), ...names])) {
+  const file = path.join(__dirname, '..', 'voice', clip + '.mp3');
+  assert(fs.existsSync(file) && fs.statSync(file).size > 0, `missing or empty recording: ${clip}`);
+}
 console.log(`voice tests passed (${all.length} fixed lines, ${fill.length} fill-in pieces)`);

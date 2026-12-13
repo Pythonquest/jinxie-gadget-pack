@@ -1,0 +1,103 @@
+name: Windows installer smoke test
+on:
+  pull_request:
+    paths:
+      - 'app/**'
+      - 'hooks/**'
+      - '.github/workflows/windows-installer.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  installer:
+    strategy:
+      fail-fast: false
+      matrix:
+        source: [build, published]
+    runs-on: windows-2025
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Prepare NSIS
+        if: matrix.source == 'build'
+        run: |
+          if (!(Test-Path "${env:ProgramFiles(x86)}\NSIS\makensis.exe")) {
+            choco install nsis -y --no-progress
+          }
+          "${env:ProgramFiles(x86)}\NSIS" >> $env:GITHUB_PATH
+      - run: npm ci
+        if: matrix.source == 'build'
+        working-directory: app
+      - run: npm test
+        if: matrix.source == 'build'
+        working-directory: app
+      - run: npm run dist
+        if: matrix.source == 'build'
+        working-directory: app
+      - name: Fetch the published reference installer
+        if: matrix.source == 'published'
+        run: |
+          $file = 'Jinxie-Setup-1.5.0.exe'
+          New-Item -ItemType Directory -Path app/dist | Out-Null
+          Invoke-WebRequest "https://github.com/Pythonquest/jinxie-gadget-pack/releases/download/v1.5.0/$file" -OutFile "app/dist/$file"
+          if ((Get-FileHash "app/dist/$file").Hash -ne 'f80e45a8c290cc0daacf29f0fca54db3008327ab3c747e406b3df7551ff58e67') {
+            throw 'Published installer checksum mismatch'
+          }
+      - name: Check installation, local hooks and removal on a clean runner
+        shell: pwsh
+        run: |
+          $version = if ('${{ matrix.source }}' -eq 'published') {
+            '1.5.0'
+          } else {
+            (Get-Content app/package.json -Raw | ConvertFrom-Json).version
+          }
+          $setup = Resolve-Path "app/dist/Jinxie-Setup-$version.exe"
+          $dir = "$env:LOCALAPPDATA\Programs\Jinxie"
+          $data = "$env:APPDATA\jinxie-desktop-pet"
+          $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Jinxie'
+          $claude = "$env:USERPROFILE\.claude"
+          if ((Test-Path $dir) -or (Test-Path $key) -or (Test-Path $data) -or (Test-Path $claude)) {
+            throw 'Expected a clean runner'
+          }
+          Get-FileHash $setup | Format-List
+          $install = Start-Process $setup -ArgumentList '/S' -Wait -PassThru
+          if ($install.ExitCode -ne 0 -or (Get-ItemProperty $key).DisplayVersion -ne $version) {
+            throw 'Installation failed'
+          }
+          New-Item -ItemType Directory -Path $claude | Out-Null
+          '{"model":"preserve-me"}' | Set-Content "$claude\settings.json"
+          node hooks/merge-hooks.js
+          $settings = Get-Content "$claude\settings.json" -Raw | ConvertFrom-Json
+          Start-Process "$dir\Jinxie.exe" -ArgumentList '--no-splash'
+          $url = 'http://127.0.0.1:47800'
+          for ($i=0; $i -lt 30; $i++) {
+            try { if ((Invoke-RestMethod "$url/health" -TimeoutSec 2).ok) { break } } catch {}
+            Start-Sleep 1
+          }
+          if ($i -eq 30) { throw 'Listener unavailable' }
+          foreach ($event in 'Notification','Stop','StopFailure','PostToolUseFailure') {
+            $hook = $settings.hooks.$event[0].hooks[0].url
+            if ($hook -ne "$url/hook") { throw "Missing $event hook" }
+            $body = @{hook_event_name=$event; notification_type='permission_prompt'; tool_name='Bash'} | ConvertTo-Json
+            Invoke-RestMethod $hook -Method Post -Body $body -ContentType 'application/json'
+          }
+          Start-Sleep 3
+          $events = Get-Content "$data\pack-log\*.jsonl" | ConvertFrom-Json
+          foreach ($kind in 'permission','done','error','toolError') {
+            if ($kind -notin $events.kind) { throw "Missing $kind reaction" }
+          }
+          $uninstall = Start-Process "$dir\Uninstall Jinxie.exe" -ArgumentList '/S' -Wait -PassThru
+          if ($uninstall.ExitCode -ne 0 -or (Test-Path $key) -or (Test-Path "$dir\Jinxie.exe")) {
+            throw 'Uninstallation failed'
+          }
+          $after = Get-Content "$claude\settings.json" -Raw | ConvertFrom-Json
+          if ($after.hooks -or $after.model -ne 'preserve-me' -or !(Test-Path "$data\jinxie-settings.json")) {
+            throw 'Unexpected Claude or Jinxie settings after removal'
+          }

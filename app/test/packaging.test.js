@@ -7,6 +7,12 @@ const { detectBee, hasBeeServer } = require('../src/bee-detect');
 const hooks = require('../src/claude-hooks');
 const { usable, setPersonalLines, LINES } = require('../src/lines');
 
+// Release metadata must agree before packaging.
+const manifest = require('../package.json');
+const lock = require('../package-lock.json');
+assert.strictEqual(lock.version, manifest.version);
+assert.strictEqual(lock.packages[''].version, manifest.version);
+
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'jinxie-test-'));
 const put = (f, txt) => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, txt); };
 

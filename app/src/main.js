@@ -191,6 +191,7 @@ function sayStatus() {
 }
 // A made-up-on-the-spot summary: the member says their recorded opener (plus any recorded
 // fill-in pieces in `then`), and the bubble carries the details. Nothing is read by a generic voice.
+// Debriefs and wins play only the opener: their details are shown as text, never read aloud.
 function sayWithText(r, text, then = []) {
   sendReaction({ ...r, bubble: text, then: then.filter(Boolean) });
 }
@@ -201,7 +202,7 @@ function sayDebrief({ auto = false, since = 0, when = 'Since the last debrief' }
   settings.lastDebrief = Date.now(); saveSettings();
   if (!text) { if (!auto) sayAllClear('Nothing new since the last debrief, and nothing needs you.'); return; }
   const r = watchReaction('debrief', watcher());
-  sayWithText(r, text, [waitingClip(r.character, feed.needsYou().length)]);
+  sayWithText(r, text);
 }
 // Neuro's wins log: what got done today.
 function sayWins() {

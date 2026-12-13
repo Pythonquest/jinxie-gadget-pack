@@ -1,0 +1,116 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Play with the Pack</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' blob: data:">
+  <link rel="stylesheet" href="games.css">
+</head>
+<body>
+  <header id="topbar">
+    <div class="brand"><span class="delta">&#9650;</span> <span id="title">Play with the Pack</span></div>
+    <div id="held" class="held" title="Notifications wait here while you play. They come back when you close the game.">
+      <span class="bell">&#128276;</span> <span id="heldText">Notifications paused</span>
+    </div>
+    <div class="controls">
+      <button id="btnHome" class="tb" title="Game room">&#8962; Game room</button>
+      <button id="btnMusic" class="tb toggle" title="Music">&#9835; Music</button>
+      <button id="btnVoices" class="tb toggle" title="The Pack's voices">&#128483; Voices</button>
+      <button id="btnSfx" class="tb toggle" title="Sound effects">&#10022; Sounds</button>
+      <input id="volume" type="range" min="0" max="1" step="0.05" title="Volume">
+      <button id="btnMin" class="wb" title="Minimize">&#8211;</button>
+      <button id="btnMax" class="wb" title="Maximize">&#9633;</button>
+      <button id="btnClose" class="wb close" title="Quit the game (notifications resume)">&#10005;</button>
+    </div>
+  </header>
+
+  <main id="screen">
+    <div id="bg"></div>
+    <div id="fx"></div>
+
+    <!-- game room -->
+    <section id="hub" class="view">
+      <h1 class="neon">Play with the Pack</h1>
+      <p class="tag">The gang's off the clock. Pick a game and they'll hang out with you.</p>
+      <div class="cards">
+        <button class="gamecard" id="cardCase" data-game="casefile">
+          <div class="art art-case"></div>
+          <div class="info">
+            <h2>Robotown Case File</h2>
+            <p>Bates brings the case, the gang brings the clues. You name the culprit.</p>
+            <span class="progress" id="caseProgress"></span>
+          </div>
+        </button>
+        <button class="gamecard" id="cardHack" data-game="deltahack">
+          <div class="art art-hack"></div>
+          <div class="info">
+            <h2>Delta Hack</h2>
+            <p>Spin the circuits until every node lights up. Jinxie's cheering you on.</p>
+            <span class="progress" id="hackProgress"></span>
+          </div>
+        </button>
+      </div>
+    </section>
+
+    <!-- case files -->
+    <section id="caselist" class="view">
+      <h1 class="neon">Robotown Case Files</h1>
+      <div id="folders" class="folders"></div>
+    </section>
+
+    <section id="case" class="view">
+      <div class="casehead"><span class="fileno" id="caseNo"></span><h2 id="caseName"></h2></div>
+      <div class="casebody">
+        <div class="lineup" id="lineup"></div>
+        <div class="board">
+          <h3>Clue board</h3>
+          <ol id="clues"></ol>
+          <div class="caseactions">
+            <button id="btnNextClue" class="cta">Next clue &#9654;</button>
+            <button id="btnAccuse" class="cta hot" disabled>Accuse!</button>
+            <button id="btnNextCase" class="cta hidden">Next case &#9654;</button>
+            <button id="btnCaseList" class="cta ghost hidden">All case files</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- delta hack -->
+    <section id="hack" class="view">
+      <div class="hackside">
+        <h2 class="neon small">Delta Hack</h2>
+        <div class="stat"><span>Network</span><b id="hackLevel"></b></div>
+        <div class="stat"><span>Nodes lit</span><b id="hackLit"></b></div>
+        <div class="litbar"><i id="hackBar"></i></div>
+        <div class="stat"><span>Spins</span><b id="hackMoves"></b></div>
+        <div class="stat"><span>Time</span><b id="hackTime"></b></div>
+        <div class="stat"><span>Best</span><b id="hackBest"></b></div>
+        <p class="help">Click a tile to spin it. Right-click spins it back. Link every node to the Delta core.</p>
+        <div class="hackbtns">
+          <button id="btnHackReset" class="cta ghost">Scramble again</button>
+          <button id="btnHackPrev" class="cta ghost">&#9664; Prev</button>
+          <button id="btnHackNext" class="cta">Next &#9654;</button>
+        </div>
+      </div>
+      <canvas id="board"></canvas>
+    </section>
+  </main>
+
+  <footer id="gang">
+    <canvas id="stage"></canvas>
+    <div id="say" class="hidden"><b id="sayWho"></b><span id="sayText"></span></div>
+  </footer>
+
+  <script src="../cast/cast.js"></script>
+  <script src="../portraits/portraits.js"></script>
+  <script src="../cast/bates/portraits.js"></script>
+  <script src="../cast/hexie/portraits.js"></script>
+  <script src="../cast/gideon/portraits.js"></script>
+  <script src="../cast/neuro/portraits.js"></script>
+  <script src="game-data.js"></script>
+  <script src="stage.js"></script>
+  <script src="casefile.js"></script>
+  <script src="deltahack.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

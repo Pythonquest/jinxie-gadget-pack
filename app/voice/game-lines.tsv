@@ -1,0 +1,64 @@
+# clip	character	voice_id	text   (mini-games, 2026-12-13: Robotown Case File + Delta Hack; recorded in flow WMDUSqPPicZHxaaaC5pl, eleven_v4, 1 take each)
+cf0001_intro	bates	m611MbZ1ZKOJLp6kUzbE	Robotown Case File zero zero zero one. The Stopped Clocktower. The town clock froze at three fourteen this morning, and its brass mainspring is gone.
+cf0001_clue_jinxie	jinxie	uqwuw340aD4uQaVSQoKd	Jinxie hacked the tower's door log. Nobody used the door all night, so our thief climbed right up the wall, neh?
+cf0001_clue_hexie	hexie	EViUrf9JbPqVDukrgDLV	Golly! There are little round scuff marks all around the clock face. Like magnet feet, willikers!
+cf0001_clue_gideon	gideon	4jC8EryvH2LMrsMQlqHJ	Um, that mainspring weighs forty kilos. I lifted the spare. A tiny drone could never carry it.
+cf0001_clue_neuro	neuro	jQikEnfkKoyqgZKSoFB8	Dude, my mics caught somebody humming up there at three fourteen. Perfect rhythm, not one beat off, brah.
+cf0001_solved	jinxie	uqwuw340aD4uQaVSQoKd	Tickwell did it! He stopped the clock so folks would finally notice it needed a tune-up. Now he's fixin' it, sure as sure!
+cf0002_intro	bates	m611MbZ1ZKOJLp6kUzbE	Robotown Case File zero zero zero two. The Neon Nabbing. The Glowworm Diner's famous neon sign vanished last night, right off the roof.
+cf0002_clue_hexie	hexie	EViUrf9JbPqVDukrgDLV	Golly, I checked the junkyard gate. Scrapjaw was crushin' cans from ten 'til two. Never left!
+cf0002_clue_gideon	gideon	4jC8EryvH2LMrsMQlqHJ	The sign's bolts were undone from the inside. Um, from the kitchen window. Nobody on the sidewalk could reach.
+cf0002_clue_neuro	neuro	jQikEnfkKoyqgZKSoFB8	Brah, I recorded the sign coming down. Listen close: there's grill sizzle in the background!
+cf0002_clue_jinxie	jinxie	uqwuw340aD4uQaVSQoKd	Jinxie found a repair order! One neon sign, make it extra glowy, paid with diner tip money. Hmm, neh?
+cf0002_solved	jinxie	uqwuw340aD4uQaVSQoKd	Patty Flip! She sneaked the sign out for a surprise upgrade. Now the Glowworm glows twice as bright, really truly!
+cf0003_intro	bates	m611MbZ1ZKOJLp6kUzbE	Robotown Case File zero zero zero three. The Jukebox Ghost. Every midnight, the jukebox at the Static Lounge plays nothing but slow songs, all by itself.
+cf0003_clue_hexie	hexie	EViUrf9JbPqVDukrgDLV	I run the door, and golly, DJ Wobble left at ten sharp. Those songs don't start 'til midnight.
+cf0003_clue_neuro	neuro	jQikEnfkKoyqgZKSoFB8	Dude, the songs were punched in on the jukebox's own keypad. Somebody was standing right there.
+cf0003_clue_gideon	gideon	4jC8EryvH2LMrsMQlqHJ	Ampere is bolted to the stage. Um, I checked the bolts. He can't get across the room to the jukebox.
+cf0003_clue_jinxie	jinxie	uqwuw340aD4uQaVSQoKd	Whoa! Jinxie found soap bubbles stuck in the keypad. Squeaky clean fingerprints, neh?
+cf0003_solved	jinxie	uqwuw340aD4uQaVSQoKd	It was Mopsy! She plays slow songs so she can dance with her mop. So now the whole Pack dances with her on Fridays!
+cf0004_intro	bates	m611MbZ1ZKOJLp6kUzbE	Robotown Case File zero zero zero four. The Midnight Chorus. At midnight, every streetlamp in Robotown started singing the same song.
+cf0004_clue_jinxie	jinxie	uqwuw340aD4uQaVSQoKd	Jinxie dug into the lamp firmware. That song arrived in a wireless update, version four oh four!
+cf0004_clue_gideon	gideon	4jC8EryvH2LMrsMQlqHJ	Volt was at the power plant all night. I was there too, um, fixing a turbine. He never left.
+cf0004_clue_hexie	hexie	EViUrf9JbPqVDukrgDLV	Willikers! The update was signed P.N., and it was spelled all wrong. Singging, with two g's!
+cf0004_clue_neuro	neuro	jQikEnfkKoyqgZKSoFB8	Bro, I know this song. It's Cantata's demo! She mailed the tape to somebody who delivers stuff.
+cf0004_solved	jinxie	uqwuw340aD4uQaVSQoKd	Patch Notes! He bundled Cantata's demo into the lamp update by mistake. Now Robotown has a midnight concert every week, oh poopie, it's catchy!
+cf0005_intro	bates	m611MbZ1ZKOJLp6kUzbE	Robotown Case File zero zero zero five. The Power Cell Pinch. Gideon's spare power cell has disappeared from Pack headquarters.
+cf0005_clue_hexie	hexie	EViUrf9JbPqVDukrgDLV	Golly, the front door never opened last night. Only the little pet flap at the bottom!
+cf0005_clue_neuro	neuro	jQikEnfkKoyqgZKSoFB8	Dude, Gail's workshop cam shows her building a toaster all night. A really good toaster, honestly.
+cf0005_clue_gideon	gideon	4jC8EryvH2LMrsMQlqHJ	Sir Wattsworth is taller than me. Um, he'd never fit through a pet flap.
+cf0005_clue_jinxie	jinxie	uqwuw340aD4uQaVSQoKd	Jinxie tracked the cell's signal. It's buried in the park, with teeny paw prints all the way there, neh?
+cf0005_solved	jinxie	uqwuw340aD4uQaVSQoKd	Sparky buried it like a bone! Gideon traded him a squeaky toy, and now Sparky's an honorary Pack pup!
+games_hello_jinxie	jinxie	uqwuw340aD4uQaVSQoKd	Game time! [giggles] Pick a game and the whole Pack'll hang out with y'all!
+games_hello_neuro	neuro	jQikEnfkKoyqgZKSoFB8	Bros! Game night! I'll handle the tunes.
+games_paused_bates	bates	m611MbZ1ZKOJLp6kUzbE	I'll hold your notifications while you play. They'll be waiting when you're done.
+games_bye_jinxie	jinxie	uqwuw340aD4uQaVSQoKd	Back to work, neh? Jinxie saved up all yer notifications!
+games_bye_gideon	gideon	4jC8EryvH2LMrsMQlqHJ	That was fun. Um, see you next time.
+cf_pick_bates	bates	m611MbZ1ZKOJLp6kUzbE	Pick a case file, detective. The Pack is ready when you are.
+cf_accuse_jinxie	jinxie	uqwuw340aD4uQaVSQoKd	That's all the clues! Who did it? Point yer finger, detective!
+cf_wrong_jinxie	jinxie	uqwuw340aD4uQaVSQoKd	Oopsie, not that one, pally walley! Check the clues again, neh?
+cf_wrong_hexie	hexie	EViUrf9JbPqVDukrgDLV	Willikers, they've got an alibi! Try again!
+cf_wrong_gideon	gideon	4jC8EryvH2LMrsMQlqHJ	Um, I don't think it was them. It's okay, try again.
+cf_wrong_neuro	neuro	jQikEnfkKoyqgZKSoFB8	Nah, brah, my logs say no. Run it back!
+cf_right_hexie	hexie	EViUrf9JbPqVDukrgDLV	Case closed! Golly, you're good!
+cf_right_gideon	gideon	4jC8EryvH2LMrsMQlqHJ	You got it! Um, that was really cool.
+cf_right_neuro	neuro	jQikEnfkKoyqgZKSoFB8	Duuude, nailed it! Logging that one forever.
+cf_close_bates	bates	m611MbZ1ZKOJLp6kUzbE	Case closed. I'll file the report with the Council. Lovely work, detective.
+cf_all_bates	bates	m611MbZ1ZKOJLp6kUzbE	Every case in the file is closed. Robotown sleeps easy tonight, thanks to you.
+dh_intro_jinxie	jinxie	uqwuw340aD4uQaVSQoKd	Welcome to Delta Hack! [giggles] Spin the circuits 'til every node lights up, neh? Jinxie believes in y'all!
+dh_start_jinxie_1	jinxie	uqwuw340aD4uQaVSQoKd	Firewall's up! Uno momento... okay, let's crack it!
+dh_start_jinxie_2	jinxie	uqwuw340aD4uQaVSQoKd	Ooh, this grid's a tricky one. Jinxie loves tricky!
+dh_start_jinxie_3	jinxie	uqwuw340aD4uQaVSQoKd	Next node network, pally walley! Light 'em all up!
+dh_half_jinxie_1	jinxie	uqwuw340aD4uQaVSQoKd	Halfway lit! Keep spinnin', really truly!
+dh_half_jinxie_2	jinxie	uqwuw340aD4uQaVSQoKd	Sparks are flyin'! Y'all are on a roll, neh?
+dh_hint_jinxie_1	jinxie	uqwuw340aD4uQaVSQoKd	Psst! Start at the edges. A piece on the edge can only face inward, neh?
+dh_hint_jinxie_2	jinxie	uqwuw340aD4uQaVSQoKd	Psst! Dead-end nodes only have one way out. Point 'em at their neighbor!
+dh_hint_neuro	neuro	jQikEnfkKoyqgZKSoFB8	Pro tip, bro: right-click spins it the other way.
+dh_clear_jinxie_1	jinxie	uqwuw340aD4uQaVSQoKd	Hacked it! [laughs] Sure as sure, y'all are a natural!
+dh_clear_jinxie_2	jinxie	uqwuw340aD4uQaVSQoKd	Every node's glowin'! Thankies, partner!
+dh_clear_neuro	neuro	jQikEnfkKoyqgZKSoFB8	Duuude, that was clean. Saving the replay.
+dh_clear_gideon	gideon	4jC8EryvH2LMrsMQlqHJ	Wow. You did it. Um, great job.
+dh_clear_hexie	hexie	EViUrf9JbPqVDukrgDLV	Golly! That firewall got bounced!
+dh_clear_bates	bates	m611MbZ1ZKOJLp6kUzbE	Delta network secure. Beautifully done.
+dh_fast_jinxie	jinxie	uqwuw340aD4uQaVSQoKd	Whoa, speedy! Really truly? Jinxie barely blinked!
+dh_all_jinxie	jinxie	uqwuw340aD4uQaVSQoKd	All twelve networks hacked! [giggles] Y'all are a real Gadget Pack hacker now!

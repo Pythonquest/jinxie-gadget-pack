@@ -1,14 +1,14 @@
 // Jinxie and the Gadget Pack desktop pet: Electron main process.
 // - Transparent, frameless, always-on-top window that floats on the desktop.
 // - Local HTTP server on 127.0.0.1 that Claude Code HTTP hooks POST to.
-// - Tray icon with Mute / Tool-error chatter / Quit.
+// - Tray icon with Voice (always / critical only / never) / Tool-error chatter / Quit.
 
 const { app, BrowserWindow, ipcMain, screen, Tray, Menu, nativeImage, shell, dialog } = require('electron');
 const http = require('http');
 const path = require('path');
 const fs = require('fs');
 const { spawn } = require('child_process');
-const { mapHook, react: plainReact } = require('./events');
+const { mapHook, react: plainReact, greeting } = require('./events');
 const { CAST, GROUPS, PACK_ORDER, whoHandles } = require('../cast/cast');
 const { PackLog, recapText, briefingText, dayKey } = require('./pack-log');
 const { startSystemEvents } = require('./system-events');
@@ -21,6 +21,7 @@ const { detectBee } = require('./bee-detect');
 const claudeHooks = require('./claude-hooks');
 const { Banners } = require('./banners');
 const { setPersonalLines } = require('./lines');
+const { SPEECH_MODES, isCritical, speaks, migrateSpeech } = require('./speech');
 const { triage, needsCalm, debriefDue, debriefText, winsText, watchReaction, DEBRIEF_SCHEDULES, FOCUS_LENGTHS } = require('./watch');
 const { waitingClip, notificationTail } = require('./phrases');
 const { heldSummary } = require('./game-mode');
@@ -96,7 +97,8 @@ function fitWindow() {
   ensureOnScreen();
 }
 let settings = {
-  muted: false, toolErrors: false, systemEvents: true, appNotifications: true, claudeAppToasts: true, spamWarnings: true,
+  // How often the Pack speaks out loud: 'always', 'critical' or 'never' (src/speech.js). Replaces "Mute voice".
+  speech: 'always', toolErrors: false, systemEvents: true, appNotifications: true, claudeAppToasts: true, spamWarnings: true,
   // Show what other apps' notifications say (title and message), not just which app sent them.
   // (Replaces the old notificationTitles setting, which was off by default.)
   notificationText: true, x: null, y: null,
@@ -154,6 +156,7 @@ const recentNow = [];
 let lastCalm = 0;
 function deliver(r, action = null, source = '', ctx = {}) {
   if (!r) return null;
+  if (isCritical(r.kind, ctx.text)) r = { ...r, critical: true }; // e.g. an urgent notification: spoken even on "critical only"
   const card = ctx.card || r; // what the queue shows (may carry the notification's own title and text)
   if (!watchOn()) { feedAdd(card, action, source, ctx); sendReaction(r); return 'now'; }
   const t = triage(r.kind, { focus: focusActive(), doneCanWait: settings.doneCanWait, text: ctx.text });
@@ -324,6 +327,7 @@ function loadSettings() {
   const defaults = settings.games;
   try { settings = { ...settings, ...JSON.parse(fs.readFileSync(SETTINGS_FILE, 'utf8')) }; } catch {}
   settings.games = { ...defaults, ...(settings.games || {}) };
+  migrateSpeech(settings); // the old Mute voice checkbox becomes Never speak
 }
 function saveSettings() {
   try { fs.writeFileSync(SETTINGS_FILE, JSON.stringify(settings, null, 2)); } catch {}
@@ -381,9 +385,8 @@ function createWindow() {
   win.loadFile(path.join(__dirname, '..', 'renderer', MODE === '2d' ? 'index2d.html' : 'index.html'));
   win.webContents.on('did-finish-load', () => {
     sendConfig();
-    // after the splash Jinxie has already said hello, so the Pack just floats in quietly
-    if (!greetedBySplash) sendReaction(react('hello'));
-    greetedBySplash = false;
+    // the lead floats in and says their signature greeting (after the splash, if it played)
+    sendReaction(greeting(castSettings()));
     announceWatch();
   });
 }
@@ -391,7 +394,7 @@ function createWindow() {
 // ---------- start-up splash ----------
 // A short neon title card with a music intro, then Jinxie: "The Gadget Pack has got your back!" and a giggle.
 // Resolves when it ends (or is skipped); the Pack's window opens after that.
-let splashWin = null, greetedBySplash = false, startingUp = true;
+let splashWin = null, startingUp = true;
 function showSplash() {
   return new Promise((resolve) => {
     if (splashWin && !splashWin.isDestroyed()) { splashWin.focus(); return resolve(false); }
@@ -409,7 +412,7 @@ function showSplash() {
         autoplayPolicy: 'no-user-gesture-required',
       },
     });
-    const sound = !(settings.muted || inQuietHours());
+    const sound = !splashSilent();
     const end = () => {
       if (splashWin && !splashWin.isDestroyed()) splashWin.destroy();
       splashWin = null;
@@ -424,12 +427,15 @@ function showSplash() {
     splashWin.loadFile(path.join(__dirname, '..', 'splash', 'splash.html'));
   });
 }
-ipcMain.handle('splash:config', () => ({ silent: !!(settings.muted || inQuietHours()) }));
+// Never speak or quiet hours: the card with no sound. Only for critical events: the music, but Jinxie's line is shown, not spoken.
+const splashSilent = () => settings.speech === 'never' || inQuietHours();
+ipcMain.handle('splash:config', () => ({ silent: splashSilent(), voice: settings.speech === 'always' }));
 
 function sendReaction(r) {
   if (!r || !win || win.isDestroyed()) return;
   if (playing()) return; // game time: nothing speaks; the cards wait in the queues (see src/game-mode.js)
-  win.webContents.send('jinxie:react', { ...r, muted: settings.muted || inQuietHours() });
+  // not spoken (Voice setting or quiet hours): still shows, with the bubble and a silent lip-sync
+  win.webContents.send('jinxie:react', { ...r, muted: !speaks(settings.speech, r) || inQuietHours() });
 }
 
 // The window's view of the cast settings (who is lead, display mode, who is hidden).
@@ -622,7 +628,8 @@ function buildMenu() {
       { type: 'separator' },
       { label: 'Play the intro now', click: () => { if (!playing()) showSplash(); } },
     ] },
-    { label: 'Mute voice', type: 'checkbox', checked: settings.muted, click: toggle('muted') },
+    { label: 'Voice', submenu: Object.entries(SPEECH_MODES).map(([v, label]) => ({ label, type: 'radio',
+      checked: settings.speech === v, click: () => { settings.speech = v; saveSettings(); refreshMenu(); } })) },
     { label: 'React to tool errors', type: 'checkbox', checked: settings.toolErrors, click: toggle('toolErrors') },
     { label: 'React to Windows events', type: 'checkbox', checked: settings.systemEvents, click: toggle('systemEvents') },
     { label: 'Daily briefing from Bates', type: 'checkbox', checked: settings.dailyBriefing, click: toggle('dailyBriefing') },
@@ -923,7 +930,7 @@ function openGame(which = 'hub') {
   });
   refreshMenu();
 }
-const gameSettings = () => ({ ...settings.games, muted: !!settings.muted });
+const gameSettings = () => ({ ...settings.games, muted: settings.speech === 'never' });
 ipcMain.handle('game:state', () => ({ settings: gameSettings(), held: heldCount() }));
 ipcMain.on('game:save', (_e, patch) => {
   if (!patch || typeof patch !== 'object') return;
@@ -1000,7 +1007,7 @@ if (CLI_ONLY || !app.requestSingleInstanceLock()) {
     loadSettings();
     startServer();
     // the splash first (if it's on), then the Pack floats in
-    if (splashWanted(settings.splash, process.argv)) greetedBySplash = await showSplash();
+    if (splashWanted(settings.splash, process.argv)) await showSplash();
     createWindow();
     startingUp = false;
     buildTray();

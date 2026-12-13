@@ -64,7 +64,7 @@
   function paintToggles() {
     for (const [id, key] of [['btnMusic', 'music'], ['btnVoices', 'voices'], ['btnSfx', 'sfx']]) $(id).classList.toggle('off', !Stage.prefs[key]);
     $('volume').value = String(Stage.prefs.volume);
-    $('btnVoices').title = Stage.prefs.muted ? 'Voices are muted in the tray menu (Mute voice)' : 'The Pack\'s voices';
+    $('btnVoices').title = Stage.prefs.muted ? 'Voices are off in the tray menu (Voice: Never speak)' : 'The Pack\'s voices';
   }
   function toggle(key) {
     Stage.setPrefs({ [key]: !Stage.prefs[key] });

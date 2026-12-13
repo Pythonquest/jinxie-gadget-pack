@@ -57,6 +57,13 @@ function plan(kind, extra = {}, cast = {}, rnd = Math.random) {
   return r;
 }
 
+// The lead's signature greeting when the Pack first appears after start-up: always the lead's own hello,
+// whoever normally handles greetings.
+function greeting(cast = {}, rnd = Math.random) {
+  const lead = CAST[cast.lead] ? cast.lead : 'jinxie';
+  return plan('hello', { character: lead, ...lineFor(lead, 'hello'), startup: true }, cast, rnd);
+}
+
 // Old name, used across the app: react(kind, extra, cast)
 const react = (kind, extra = {}, cast = {}) => plan(kind, extra, cast);
 
@@ -121,4 +128,4 @@ function mapHook(payload, opts = {}) {
   }
 }
 
-module.exports = { mapHook, react, plan, firstSentence, LINES, MOODS };
+module.exports = { mapHook, react, plan, greeting, firstSentence, LINES, MOODS };

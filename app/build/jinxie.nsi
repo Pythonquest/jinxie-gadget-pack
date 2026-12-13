@@ -1,4 +1,4 @@
-; Jinxie and the Gadget Pack: Windows installer (per user, no admin rights needed).
+; Jinxie and the Gadget Pack: Windows installer (per user, no admin rights needed), in Gadget Pack colors.
 ; Built by build/make-installer.js (npm run dist) from the files electron-builder puts in dist/win-unpacked.
 Unicode true
 SetCompressor /SOLID lzma
@@ -33,20 +33,151 @@ VIAddVersionKey "LegalCopyright" "Jinxie and the Gadget Pack characters (c) thei
 !define MUI_ICON "${ICON}"
 !define MUI_UNICON "${ICON}"
 !define MUI_ABORTWARNING
-!define MUI_WELCOMEPAGE_TITLE "Install Jinxie and the Gadget Pack"
-!define MUI_WELCOMEPAGE_TEXT "Jinxie and her friends float on your desktop and speak up when Claude Code asks a question, finishes a job or hits an error.$\r$\n$\r$\nThey can also react to Windows events and other apps' notifications. Everything stays on this PC.$\r$\n$\r$\nClick Next to continue."
+
+; ---------- Gadget Pack skin: post-cyberpunk neon instead of the stock Windows look ----------
+; Bitmaps come from build/art/make-installer-art.py (made from the app's own art).
+; Colors match the app's splash and mini-games: ink #0B0618, pink #FF4FD8, cyan #3CF0FF.
+!define INK "0B0618"
+!define PANEL "140A2A"
+!define FG "F4EAFF"
+SetFont "Bahnschrift" 9
+!define MUI_BGCOLOR "${INK}"
+!define MUI_TEXTCOLOR "${FG}"
+!define MUI_WELCOMEFINISHPAGE_BITMAP "${ART}\welcome.bmp"
+!define MUI_UNWELCOMEFINISHPAGE_BITMAP "${ART}\uninstall.bmp"
+!define MUI_HEADERIMAGE
+!define MUI_HEADERIMAGE_RIGHT
+!define MUI_HEADERIMAGE_BITMAP "${ART}\header.bmp"
+!define MUI_HEADERIMAGE_UNBITMAP "${ART}\header.bmp"
+!define MUI_HEADER_TRANSPARENT_TEXT
+!define MUI_CUSTOMFUNCTION_GUIINIT SkinWindow
+!define MUI_CUSTOMFUNCTION_UNGUIINIT un.SkinWindow
+!define MUI_INSTFILESPAGE_COLORS "${FG} ${PANEL}"
+!define MUI_INSTFILESPAGE_PROGRESSBAR "smooth"
+
+!define MUI_WELCOMEPAGE_TITLE "The Gadget Pack is moving in!"
+!define MUI_WELCOMEPAGE_TITLE_3LINES
+!define MUI_WELCOMEPAGE_TEXT "Howdy, pally! Jinxie and the Gadget Pack float on your desktop and speak up when Claude Code asks a question, finishes a job or hits an error.$\r$\n$\r$\nThey can also keep watch over Windows events and other apps' notifications, and they bring a couple of mini-games along. Everything stays on this PC.$\r$\n$\r$\nClick Next to set up base."
+!define MUI_PAGE_CUSTOMFUNCTION_SHOW SkinWelcome
+!insertmacro MUI_PAGE_WELCOME
+
+!define MUI_PAGE_HEADER_TEXT "Pick the Pack's hideout"
+!define MUI_PAGE_HEADER_SUBTEXT "Where should the Gadget Pack set up base?"
+!define MUI_DIRECTORYPAGE_TEXT_TOP "Jinxie and the Gadget Pack will move into this folder. It's just for you, so no admin rights are needed. To pick another folder, click Browse."
+!define MUI_DIRECTORYPAGE_TEXT_DESTINATION "Hideout folder"
+!define MUI_PAGE_CUSTOMFUNCTION_SHOW SkinInner
+!insertmacro MUI_PAGE_DIRECTORY
+
+!define MUI_PAGE_HEADER_TEXT "Booting the Gadget Pack..."
+!define MUI_PAGE_HEADER_SUBTEXT "Hang tight while the Pack unpacks its gadgets."
+!define MUI_INSTFILESPAGE_FINISHHEADER_TEXT "All gadgets unpacked!"
+!define MUI_INSTFILESPAGE_FINISHHEADER_SUBTEXT "The Gadget Pack is ready to roll."
+!define MUI_PAGE_CUSTOMFUNCTION_SHOW SkinInner
+!insertmacro MUI_PAGE_INSTFILES
+
+!define MUI_FINISHPAGE_TITLE "The Gadget Pack has got your back!"
+!define MUI_FINISHPAGE_TITLE_3LINES
+!define MUI_FINISHPAGE_TEXT "Jinxie and the Gadget Pack are all set up. You'll find them in the Start menu and on your desktop.$\r$\n$\r$\nEach time they start, they say hello with a short intro. You can change that under Start-up intro in Jinxie's tray menu."
 !define MUI_FINISHPAGE_RUN "$INSTDIR\${EXE}"
 !define MUI_FINISHPAGE_RUN_TEXT "Start Jinxie now"
-
-!insertmacro MUI_PAGE_WELCOME
-!insertmacro MUI_PAGE_DIRECTORY
-!insertmacro MUI_PAGE_INSTFILES
+!define MUI_PAGE_CUSTOMFUNCTION_SHOW SkinFinish
 !insertmacro MUI_PAGE_FINISH
+
+!define MUI_PAGE_HEADER_TEXT "Pack up the Gadget Pack?"
+!define MUI_PAGE_HEADER_SUBTEXT "Jinxie and the Gadget Pack will leave this PC."
+!define MUI_PAGE_CUSTOMFUNCTION_SHOW un.SkinInner
 !insertmacro MUI_UNPAGE_CONFIRM
+!define MUI_PAGE_HEADER_TEXT "Packing up..."
+!define MUI_PAGE_HEADER_SUBTEXT "The Pack is gathering its gadgets."
+!define MUI_UNINSTFILESPAGE_FINISHHEADER_TEXT "See ya, pally!"
+!define MUI_UNINSTFILESPAGE_FINISHHEADER_SUBTEXT "Jinxie and the Gadget Pack are packed up. Your settings were kept, in case they come back."
+!define MUI_PAGE_CUSTOMFUNCTION_SHOW un.SkinInner
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "English"
 
+; The skin's functions, for the installer and (with an "un." prefix) the uninstaller.
+!macro SKIN_FUNCTIONS UN
+  ; the outer window: dark background and branding line
+  Function ${UN}SkinWindow
+    SetCtlColors $HWNDPARENT "${FG}" "${INK}"
+    GetDlgItem $0 $HWNDPARENT 1028
+    SetCtlColors $0 /BRANDING "B07CFF" "${INK}"
+    GetDlgItem $0 $HWNDPARENT 1256
+    SetCtlColors $0 /BRANDING "B07CFF" "${INK}"
+  FunctionEnd
+
+  ; colors every control on the inner page ($0 = its window); push buttons keep the Windows look
+  Function ${UN}SkinChildren
+    Push $1
+    Push $2
+    Push $3
+    StrCpy $1 0
+    loop:
+      FindWindow $1 "" "" $0 $1
+      IntCmp $1 0 done
+      System::Call 'user32::GetClassNameW(p r1, w .r2, i 64)'
+      StrCmp $2 "Button" button
+      StrCmp $2 "msctls_progress32" progress
+      StrCmp $2 "SysListView32" list
+      SetCtlColors $1 "${FG}" "${PANEL}"
+      Goto loop
+    button:
+      System::Call 'user32::GetWindowLongW(p r1, i -16) i .r3'
+      IntOp $3 $3 & 0xF
+      IntCmp $3 1 loop loop ; BS_PUSHBUTTON / BS_DEFPUSHBUTTON
+      ; check boxes and group boxes: drop the theme so they take the Pack's colors
+      System::Call 'uxtheme::SetWindowTheme(p r1, w " ", w " ")'
+      SetCtlColors $1 "${FG}" "${PANEL}"
+      Goto loop
+    progress:
+      ; a neon bar: pink on deep violet (COLORREF is 0xBBGGRR)
+      System::Call 'uxtheme::SetWindowTheme(p r1, w " ", w " ")'
+      SendMessage $1 0x409 0 0xD84FFF  ; PBM_SETBARCOLOR
+      SendMessage $1 0x2001 0 0x1F0610 ; PBM_SETBKCOLOR
+      Goto loop
+    list:
+      SendMessage $1 0x1001 0 0x2A0A14 ; LVM_SETBKCOLOR
+      SendMessage $1 0x1026 0 0x2A0A14 ; LVM_SETTEXTBKCOLOR
+      SendMessage $1 0x1024 0 0xFFEAF4 ; LVM_SETTEXTCOLOR
+      Goto loop
+    done:
+    Pop $3
+    Pop $2
+    Pop $1
+  FunctionEnd
+
+  Function ${UN}SkinInner
+    FindWindow $0 "#32770" "" $HWNDPARENT
+    SetCtlColors $0 "${FG}" "${PANEL}"
+    Call ${UN}SkinChildren
+  FunctionEnd
+!macroend
+!insertmacro SKIN_FUNCTIONS ""
+!insertmacro SKIN_FUNCTIONS "un."
+
+Function SkinWelcome
+  SetCtlColors $mui.WelcomePage "${FG}" "${INK}"
+  CreateFont $1 "Bahnschrift SemiBold" 15 600
+  SendMessage $mui.WelcomePage.Title ${WM_SETFONT} $1 1
+  SetCtlColors $mui.WelcomePage.Title "FF4FD8" "${INK}"
+FunctionEnd
+
+Var FinishArt
+Function SkinFinish
+  SetCtlColors $mui.FinishPage "${FG}" "${INK}"
+  CreateFont $1 "Bahnschrift SemiBold" 15 600
+  SendMessage $mui.FinishPage.Title ${WM_SETFONT} $1 1
+  SetCtlColors $mui.FinishPage.Title "3CF0FF" "${INK}"
+  ; the finish page gets its own picture ("Got your back!")
+  ${NSD_SetStretchedImage} $mui.FinishPage.Image "$PLUGINSDIR\finish.bmp" $FinishArt
+  ; a themed check box ignores text colors, so drop its theme to keep the text readable on the dark page
+  System::Call 'uxtheme::SetWindowTheme(p $mui.FinishPage.Run, w " ", w " ")'
+  SetCtlColors $mui.FinishPage.Run "${FG}" "${INK}"
+FunctionEnd
+
 Function .onInit
+  InitPluginsDir
+  File "/oname=$PLUGINSDIR\finish.bmp" "${ART}\finish.bmp"
   ${IfNot} ${RunningX64}
     MessageBox MB_ICONSTOP "Jinxie needs 64-bit Windows 10 or later."
     Abort

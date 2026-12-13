@@ -12,31 +12,52 @@ permissions:
 
 jobs:
   installer:
+    strategy:
+      fail-fast: false
+      matrix:
+        source: [build, published]
     runs-on: windows-2025
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
       - name: Prepare NSIS
+        if: matrix.source == 'build'
         run: |
           if (!(Test-Path "${env:ProgramFiles(x86)}\NSIS\makensis.exe")) {
             choco install nsis -y --no-progress
           }
           "${env:ProgramFiles(x86)}\NSIS" >> $env:GITHUB_PATH
       - run: npm ci
+        if: matrix.source == 'build'
         working-directory: app
       - run: npm test
+        if: matrix.source == 'build'
         working-directory: app
       - run: npm run dist
+        if: matrix.source == 'build'
         working-directory: app
+      - name: Fetch the published reference installer
+        if: matrix.source == 'published'
+        run: |
+          $file = 'Jinxie-Setup-1.5.0.exe'
+          New-Item -ItemType Directory -Path app/dist | Out-Null
+          Invoke-WebRequest "https://github.com/Pythonquest/jinxie-gadget-pack/releases/download/v1.5.0/$file" -OutFile "app/dist/$file"
+          if ((Get-FileHash "app/dist/$file").Hash -ne 'f80e45a8c290cc0daacf29f0fca54db3008327ab3c747e406b3df7551ff58e67') {
+            throw 'Published installer checksum mismatch'
+          }
       - name: Check installation, local hooks and removal on a clean runner
         shell: pwsh
         run: |
-          $version = (Get-Content app/package.json -Raw | ConvertFrom-Json).version
+          $version = if ('${{ matrix.source }}' -eq 'published') {
+            '1.5.0'
+          } else {
+            (Get-Content app/package.json -Raw | ConvertFrom-Json).version
+          }
           $setup = Resolve-Path "app/dist/Jinxie-Setup-$version.exe"
           $dir = "$env:LOCALAPPDATA\Programs\Jinxie"
           $data = "$env:APPDATA\jinxie-desktop-pet"

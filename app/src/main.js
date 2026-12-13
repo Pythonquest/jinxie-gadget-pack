@@ -24,6 +24,7 @@ const { setPersonalLines } = require('./lines');
 const { triage, needsCalm, debriefDue, debriefText, winsText, watchReaction, DEBRIEF_SCHEDULES, FOCUS_LENGTHS } = require('./watch');
 const { waitingClip, notificationTail } = require('./phrases');
 const { heldSummary } = require('./game-mode');
+const { SPLASH_MODES, splashWanted } = require('./splash');
 
 // Same settings folder whether Jinxie runs from source (npm start) or from the installer.
 app.setPath('userData', path.join(app.getPath('appData'), 'jinxie-desktop-pet'));
@@ -111,6 +112,8 @@ let settings = {
   watchOn: true, watcher: 'gideon', debriefEvery: '2h', lastDebrief: 0, doneCanWait: false,
   calmFriend: true, winsAtSignOff: true, lastWins: 0,
   focusStart: 0, focusUntil: 0,
+  // Start-up splash (splash/): 'always', 'manual' (not when starting with Windows) or 'off'. See src/splash.js.
+  splash: 'always',
   // Mini-games (games/): sound switches and progress. Notifications are held while a game is open.
   games: { music: true, voices: true, sfx: true, volume: 0.8, solved: {}, hackLevel: 1, hackBest: {} },
 };
@@ -378,10 +381,50 @@ function createWindow() {
   win.loadFile(path.join(__dirname, '..', 'renderer', MODE === '2d' ? 'index2d.html' : 'index.html'));
   win.webContents.on('did-finish-load', () => {
     sendConfig();
-    sendReaction(react('hello'));
+    // after the splash Jinxie has already said hello, so the Pack just floats in quietly
+    if (!greetedBySplash) sendReaction(react('hello'));
+    greetedBySplash = false;
     announceWatch();
   });
 }
+
+// ---------- start-up splash ----------
+// A short neon title card with a music intro, then Jinxie: "The Gadget Pack has got your back!" and a giggle.
+// Resolves when it ends (or is skipped); the Pack's window opens after that.
+let splashWin = null, greetedBySplash = false, startingUp = true;
+function showSplash() {
+  return new Promise((resolve) => {
+    if (splashWin && !splashWin.isDestroyed()) { splashWin.focus(); return resolve(false); }
+    const wa = screen.getPrimaryDisplay().workArea;
+    const w = Math.min(980, wa.width - 40), h = Math.round((w - 20) / 3) + 64 + 20;
+    splashWin = new BrowserWindow({
+      width: w, height: h,
+      x: Math.round(wa.x + (wa.width - w) / 2), y: Math.round(wa.y + (wa.height - h) / 2),
+      frame: false, transparent: true, resizable: false, movable: false, hasShadow: false,
+      skipTaskbar: false, alwaysOnTop: true, show: false, title: 'Jinxie and the Gadget Pack',
+      backgroundColor: '#00000000', icon: path.join(__dirname, '..', 'assets', 'jinxie.ico'),
+      webPreferences: {
+        preload: path.join(__dirname, 'splash-preload.js'),
+        contextIsolation: true, nodeIntegration: false,
+        autoplayPolicy: 'no-user-gesture-required',
+      },
+    });
+    const sound = !(settings.muted || inQuietHours());
+    const end = () => {
+      if (splashWin && !splashWin.isDestroyed()) splashWin.destroy();
+      splashWin = null;
+      resolve(sound);
+    };
+    splashWin.once('ready-to-show', () => { splashWin.show(); splashWin.focus(); });
+    splashWin.on('closed', () => { if (splashWin) { splashWin = null; resolve(sound); } });
+    splashWin.webContents.once('render-process-gone', end);
+    splashWin.webContents.once('did-fail-load', end);
+    ipcMain.removeAllListeners('splash:done');
+    ipcMain.once('splash:done', end);
+    splashWin.loadFile(path.join(__dirname, '..', 'splash', 'splash.html'));
+  });
+}
+ipcMain.handle('splash:config', () => ({ silent: !!(settings.muted || inQuietHours()) }));
 
 function sendReaction(r) {
   if (!r || !win || win.isDestroyed()) return;
@@ -573,6 +616,12 @@ function buildMenu() {
       visible: process.platform === 'win32', click: (m) => setBannersHidden(m.checked) },
     { label: 'Start with Windows', type: 'checkbox', checked: startsWithWindows(),
       click: (m) => { setStartWithWindows(m.checked); refreshMenu(); } },
+    { label: 'Start-up intro', submenu: [
+      ...Object.entries(SPLASH_MODES).map(([v, label]) => ({ label, type: 'radio', checked: settings.splash === v,
+        click: () => { settings.splash = v; saveSettings(); refreshMenu(); } })),
+      { type: 'separator' },
+      { label: 'Play the intro now', click: () => { if (!playing()) showSplash(); } },
+    ] },
     { label: 'Mute voice', type: 'checkbox', checked: settings.muted, click: toggle('muted') },
     { label: 'React to tool errors', type: 'checkbox', checked: settings.toolErrors, click: toggle('toolErrors') },
     { label: 'React to Windows events', type: 'checkbox', checked: settings.systemEvents, click: toggle('systemEvents') },
@@ -947,10 +996,13 @@ if (CLI_ONLY || !app.requestSingleInstanceLock()) {
     win.moveTop();
     sendReaction(react('hello'));
   });
-  app.whenReady().then(() => {
+  app.whenReady().then(async () => {
     loadSettings();
-    createWindow();
     startServer();
+    // the splash first (if it's on), then the Pack floats in
+    if (splashWanted(settings.splash, process.argv)) greetedBySplash = await showSplash();
+    createWindow();
+    startingUp = false;
     buildTray();
     startSystemEvents((kind, bubble) => {
       deliver(react(kind, { bubble }), null, 'Windows');
@@ -969,6 +1021,7 @@ if (CLI_ONLY || !app.requestSingleInstanceLock()) {
     setInterval(checkBee, 30 * 60 * 1000).unref?.();
     setTimeout(offerClaudeHooks, 4000);
   });
-  app.on('window-all-closed', () => app.quit());
+  // (not while the splash hands over to the Pack's window at start-up)
+  app.on('window-all-closed', () => { if (!startingUp) app.quit(); });
   app.on('will-quit', () => { if (notifyProc) stopNotifyProc(); });
 }

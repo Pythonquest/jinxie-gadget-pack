@@ -9,15 +9,15 @@ Jinxie and the rest of the Gadget Pack (Bates, Hexie, Gideon, Neuro) as floating
 https://github.com/user-attachments/assets/1c90d2a8-e3eb-4f27-a882-65f5966347b8
 
 ## Install (Windows 10 or 11, 64-bit)
-1. Download **Jinxie-Setup-1.1.0.exe** (from the Releases page) and run it. No admin rights are needed; it installs for your Windows account only.
+1. Download **Jinxie-Setup-1.5.0.exe** (from the Releases page) and run it. No admin rights are needed; it installs for your Windows account only.
    Windows SmartScreen may say the app is from an unknown publisher (it isn't code-signed yet): click **More info**, then **Run anyway**.
-2. Jinxie starts and asks once whether to **connect to Claude Code**. Say yes and she'll speak up when Claude Code asks a question, finishes a job or hits an error. You can change this later from the tray menu (**Connected to Claude Code**).
+2. Jinxie starts with a short intro (neon title card, a music sting, then Jinxie: "The Gadget Pack has got your back!"). Click or press Esc to skip it; turn it off or skip it at Windows sign-in from the tray menu (**Start-up intro**). Then he asks once whether to **connect to Claude Code**. Say yes and he'll speak up when Claude Code asks a question, finishes a job or hits an error. You can change this later from the tray menu (**Connected to Claude Code**).
 3. The installer also asks whether to **hide other apps' pop-up banners**, so the Gadget Pack announces new notifications instead of Windows popping them up. It's off unless you say yes. Notifications stay on and still collect in the notification center, Do Not Disturb isn't touched, and your settings are backed up first (`%APPDATA%\jinxie-desktop-pet\banner-backup-*.reg`). Turn banners back on from the tray menu (**Hide other apps' pop-up banners**) or when you uninstall. The change shows fully after you sign out and back in.
 4. Right-click Jinxie or the tray icon for everything else: **Start with Windows**, Mute, the Gadget Pack options, Quit.
 
 Uninstall from Windows Settings > Apps. The uninstaller also takes Jinxie's hooks back out of Claude Code's settings and offers to turn pop-up banners back on. Your Jinxie settings in `%APPDATA%\jinxie-desktop-pet` are kept in case you reinstall.
 
-Nothing leaves your PC: no account, no API keys, no tracking. The voices are recordings bundled with the app; lines without a recording use Windows' built-in speech voice.
+Nothing leaves your PC: no account, no API keys, no tracking. The voices are recordings bundled with the app; when no recording fits, a character plays their own chime instead (never a generic computer voice).
 
 ### Bee AI sync
 If you use a [Bee](https://bee.computer) wearable, the Pack can react to your Bee sync runs. The feature turns itself on only when Bee AI is found on your PC, and stays off otherwise. Jinxie looks for any of these:
@@ -81,7 +81,7 @@ The Pack has your back so you don't have to keep checking. One member is **on wa
 ## Build the installer
     cd app
     npm run dist
-This makes `app\dist\Jinxie-Setup-<version>.exe`. It needs [NSIS](https://nsis.sourceforge.io) (on Windows install NSIS; on Linux `apt install nsis`). electron-builder packs the app into `dist\win-unpacked`, then `build\make-installer.js` wraps it with `build\jinxie.nsi`.
+This makes `app\dist\Jinxie-Setup-<version>.exe`. It needs [NSIS](https://nsis.sourceforge.io) (on Windows install NSIS; on Linux `apt install nsis`). electron-builder packs the app into `dist\win-unpacked`, then `build\make-installer.js` wraps it with `build\jinxie.nsi`, skinned in Gadget Pack colors with the bitmaps in `build\art` (remake them with `python3 build/art/make-installer-art.py`).
 Voice clips with a name in them (`voice\unlock_1.mp3`, `voice\bates_unlock_1.mp3`) are left out of the installer; everyone else hears the general welcome-back line.
 
 Right-click the tray icon for Mute, React to tool errors, Reset position and Quit. Drag Jinxie to move him.

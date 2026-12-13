@@ -14,6 +14,6 @@ const makensis = candidates.find((c) => !c.includes('\\') || fs.existsSync(c));
 const out = path.join(root, 'dist', `Jinxie-Setup-${version}.exe`);
 const flag = process.platform === 'win32' ? '/' : '-';
 execFileSync(makensis, [`${flag}V2`, `${flag}DVERSION=${version}`, `${flag}DAPPDIR=${appDir}`,
-  `${flag}DICON=${path.join(root, 'assets', 'jinxie.ico')}`, `${flag}DOUTFILE=${out}`, `${flag}DSIZEKB=${sizeKb}`,
+  `${flag}DICON=${path.join(root, 'assets', 'jinxie.ico')}`, `${flag}DOUTFILE=${out}`, `${flag}DSIZEKB=${sizeKb}`, `${flag}DART=${path.join(__dirname, 'art')}`,
   path.join(__dirname, 'jinxie.nsi')], { stdio: 'inherit' });
 console.log('Installer:', out);

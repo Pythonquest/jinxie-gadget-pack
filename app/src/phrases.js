@@ -25,7 +25,7 @@ function appSlug(name) {
 const NUM = { 1: 'One', 2: 'Two', 3: 'Three', 4: 'Four', 5: 'Five' };
 const countKey = (n) => (n > 5 ? 'many' : String(n));
 
-// What each character says for each piece. {N} = number word, {App} = app name.
+// What each character says for each piece. {N} or {n} = number word, {App} = app name.
 const FILL = {
   jinxie: {
     count: { n: "{N} new ones, pally wally!", many: "A whole heap of 'em, really truly!" },
@@ -49,8 +49,8 @@ const FILL = {
     buildFailed: 'Willikers, the build failed.',
   },
   gideon: {
-    count: { n: 'Um, {N} new ones.', many: 'Um, a lot of new ones.' },
-    waiting: { one: 'Um, one thing needs you.', n: 'Um, {N} things need you.', many: 'Um, quite a few things need you.' },
+    count: { n: 'Um, {n} new ones.', many: 'Um, a lot of new ones.' },
+    waiting: { one: 'Um, one thing needs you.', n: 'Um, {n} things need you.', many: 'Um, quite a few things need you.' },
     from: "It's from {App}.",
     buildPassed: 'The build passed. Phew.',
     buildFailed: 'The build failed. Sorry.',
@@ -92,14 +92,16 @@ function notificationTail(id, apps = []) {
   return out.filter(Boolean);
 }
 
+const fillNum = (s, n) => s.replace('{N}', NUM[n]).replace('{n}', NUM[n].toLowerCase());
+
 // Every fill-in clip with its text, for recording (voice/fill-lines.tsv).
 function fillLines() {
   const out = [];
   for (const [id, t] of Object.entries(FILL)) {
-    for (let n = 2; n <= 5; n++) out.push([`${id}_count_${n}`, id, t.count.n.replace('{N}', NUM[n])]);
+    for (let n = 2; n <= 5; n++) out.push([`${id}_count_${n}`, id, fillNum(t.count.n, n)]);
     out.push([`${id}_count_many`, id, t.count.many]);
     out.push([`${id}_waiting_1`, id, t.waiting.one]);
-    for (let n = 2; n <= 5; n++) out.push([`${id}_waiting_${n}`, id, t.waiting.n.replace('{N}', NUM[n])]);
+    for (let n = 2; n <= 5; n++) out.push([`${id}_waiting_${n}`, id, fillNum(t.waiting.n, n)]);
     out.push([`${id}_waiting_many`, id, t.waiting.many]);
     for (const a of APPS) out.push([`${id}_from_${a.slug}`, id, t.from.replace('{App}', a.name)]);
     out.push([`${id}_buildpassed`, id, t.buildPassed]);

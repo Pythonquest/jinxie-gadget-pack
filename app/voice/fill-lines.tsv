@@ -1,4 +1,4 @@
-# clip	character	text   (recorded-voice-only switch, 2026-12-13: 3 lines that had no recording + fill-in pieces from src/phrases.js; NOT RECORDED YET)
+# clip	character	text   (recorded-voice-only switch, 2026-12-13: 3 lines that had no recording + fill-in pieces from src/phrases.js; recorded in flow 29z4TGz05mslLNxiknpF, eleven_v4, 1 take each; TTS text for Jinxie spells "pally walley")
 bates_unlock_2	bates	Welcome back.
 jinxie_recap_1	jinxie	Jinxie's case file fer today, neh?
 jinxie_briefing_1	jinxie	Jinxie's got the daily briefin', y'all!
@@ -71,16 +71,16 @@ hexie_from_phonelink	hexie	It's Phone Link knockin'!
 hexie_from_zoom	hexie	It's Zoom knockin'!
 hexie_buildpassed	hexie	Build passed! Golly!
 hexie_buildfailed	hexie	Willikers, the build failed.
-gideon_count_2	gideon	Um, Two new ones.
-gideon_count_3	gideon	Um, Three new ones.
-gideon_count_4	gideon	Um, Four new ones.
-gideon_count_5	gideon	Um, Five new ones.
+gideon_count_2	gideon	Um, two new ones.
+gideon_count_3	gideon	Um, three new ones.
+gideon_count_4	gideon	Um, four new ones.
+gideon_count_5	gideon	Um, five new ones.
 gideon_count_many	gideon	Um, a lot of new ones.
 gideon_waiting_1	gideon	Um, one thing needs you.
-gideon_waiting_2	gideon	Um, Two things need you.
-gideon_waiting_3	gideon	Um, Three things need you.
-gideon_waiting_4	gideon	Um, Four things need you.
-gideon_waiting_5	gideon	Um, Five things need you.
+gideon_waiting_2	gideon	Um, two things need you.
+gideon_waiting_3	gideon	Um, three things need you.
+gideon_waiting_4	gideon	Um, four things need you.
+gideon_waiting_5	gideon	Um, five things need you.
 gideon_waiting_many	gideon	Um, quite a few things need you.
 gideon_from_outlook	gideon	It's from Outlook.
 gideon_from_teams	gideon	It's from Teams.

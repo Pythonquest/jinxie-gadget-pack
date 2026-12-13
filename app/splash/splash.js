@@ -1,5 +1,6 @@
 // Start-up splash: a short music intro, then Jinxie: "The Gadget Pack has got your back!" and his giggle.
-// Click, Esc, Space or Enter skips it. Muted or quiet hours: the card shows for a moment with no sound.
+// Click, Esc, Space or Enter skips it. Voice set to Never speak, or quiet hours: the card shows for a moment with no sound.
+// Voice set to Only for critical events: the music plays and the tagline is shown, but Jinxie doesn't say it.
 (() => {
   const TAGLINE = 'The Gadget Pack Has Got Your Back!';
   const LINE_AT = 4.5;       // the intro lands its last big hit at about 4.3 s; Jinxie jumps in while it rings out
@@ -31,11 +32,13 @@
   const music = new Audio('intro.mp3');
   const line = new Audio('../voice/splash_jinxie.mp3');
   let lineStarted = false;
+  let voice = true;
   function startLine() {
     if (lineStarted || finished) return;
     lineStarted = true;
     hit();
     typeTagline(2100);
+    if (!voice) { setTimeout(finish, 2600); return; }
     setTimeout(() => tag.classList.add('giggle'), GIGGLE_AT * 1000);
     line.onended = () => setTimeout(finish, 500);
     line.onerror = () => setTimeout(finish, 2600);
@@ -49,7 +52,9 @@
   }, 120);
 
   window.splash.config().then((cfg) => {
-    if (cfg.silent) { // muted or quiet hours: no sound, just the card
+    voice = cfg.voice !== false;
+    if (!voice) silentTotal = LINE_AT + 2.6;
+    if (cfg.silent) { // Never speak or quiet hours: no sound, just the card
       silentTotal = 3.2;
       setTimeout(() => { hit(); typeTagline(1200); }, 400);
       setTimeout(() => tag.classList.add('giggle'), 1800);

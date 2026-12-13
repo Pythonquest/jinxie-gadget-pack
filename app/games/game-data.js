@@ -1,0 +1,195 @@
+// Mini-game content: the Robotown Case Files and every recorded line the gang says while you play.
+// Plain data, loaded by the game window (<script>) and by Node (tests, the recording list).
+// Every spoken line has its own recorded clip in voice/<clip>.mp3, in that member's own voice.
+// `tts` (when present) is what was sent to the voice model; `text` is what the bubble shows.
+(function (root) {
+  // ---------- Robotown Case Files ----------
+  // Each case: Bates brings it, each member finds one clue, you accuse one of three suspects.
+  // The clues together rule out two suspects and point at the third.
+  const CASES = [
+    {
+      no: '0001', name: 'The Stopped Clocktower', culprit: 'tickwell',
+      intro: { clip: 'cf0001_intro', who: 'bates', face: 'explaining',
+        text: 'Robotown Case File 0001: The Stopped Clocktower. The town clock froze at 3:14 this morning, and its brass mainspring is gone.',
+        tts: 'Robotown Case File zero zero zero one. The Stopped Clocktower. The town clock froze at three fourteen this morning, and its brass mainspring is gone.' },
+      suspects: [
+        { id: 'tickwell', name: 'Tickwell', art: 'suspect_tickwell', bio: 'Retired clock-repair bot. Climbs on magnet feet and hums in perfect time.' },
+        { id: 'vendra', name: 'Vendra', art: 'suspect_vendra', bio: 'Vending-machine bot who runs the all-night noodle stand. Rolls on four squeaky wheels.' },
+        { id: 'zip7', name: 'Zip-7', art: 'suspect_zip7', bio: 'Pocket-sized courier drone. Zips parcels across the rooftops all night.' },
+      ],
+      clues: [
+        { clip: 'cf0001_clue_jinxie', who: 'jinxie', face: 'hologram', short: 'Nobody used the tower door. The thief climbed the wall.',
+          text: 'Jinxie hacked the tower\'s door log. Nobody used the door all night, so our thief climbed right up the wall, neh?' },
+        { clip: 'cf0001_clue_hexie', who: 'hexie', face: 'surprised', short: 'Magnet-feet scuffs by the clock face.',
+          text: 'Golly! There are little round scuff marks all around the clock face. Like magnet feet, willikers!' },
+        { clip: 'cf0001_clue_gideon', who: 'gideon', face: 'thinking', short: 'The spring weighs 40 kg. Too heavy for a tiny drone.',
+          text: 'Um, that mainspring weighs forty kilos. I lifted the spare. A tiny drone could never carry it.' },
+        { clip: 'cf0001_clue_neuro', who: 'neuro', face: 'talking', short: 'Someone was humming in perfect time at 3:14.',
+          text: 'Dude, my mics caught somebody humming up there at 3:14. Perfect rhythm, not one beat off, brah.',
+          tts: 'Dude, my mics caught somebody humming up there at three fourteen. Perfect rhythm, not one beat off, brah.' },
+      ],
+      solved: { clip: 'cf0001_solved', who: 'jinxie', face: 'cheering',
+        text: 'Tickwell did it! He stopped the clock so folks would finally notice it needed a tune-up. Now he\'s fixin\' it, sure as sure!' },
+    },
+    {
+      no: '0002', name: 'The Neon Nabbing', culprit: 'patty',
+      intro: { clip: 'cf0002_intro', who: 'bates', face: 'explaining',
+        text: 'Robotown Case File 0002: The Neon Nabbing. The Glowworm Diner\'s famous neon sign vanished last night, right off the roof.',
+        tts: 'Robotown Case File zero zero zero two. The Neon Nabbing. The Glowworm Diner\'s famous neon sign vanished last night, right off the roof.' },
+      suspects: [
+        { id: 'lumen', name: 'Lumen', art: 'suspect_lumen', bio: 'Streetlamp bot bolted to the sidewalk outside. Grumbles that the sign outshines him.' },
+        { id: 'patty', name: 'Patty Flip', art: 'suspect_patty', bio: 'The diner\'s grill bot. Works the kitchen, saves her tips, dreams big.' },
+        { id: 'scrapjaw', name: 'Scrapjaw', art: 'suspect_scrapjaw', bio: 'Junkyard crane bot with a giant magnet claw. Collects anything shiny.' },
+      ],
+      clues: [
+        { clip: 'cf0002_clue_hexie', who: 'hexie', face: 'serious', short: 'Scrapjaw crushed cans at the junkyard all night.',
+          text: 'Golly, I checked the junkyard gate. Scrapjaw was crushin\' cans from ten \'til two. Never left!' },
+        { clip: 'cf0002_clue_gideon', who: 'gideon', face: 'pondering', short: 'The bolts were undone from the kitchen window.',
+          text: 'The sign\'s bolts were undone from the inside. Um, from the kitchen window. Nobody on the sidewalk could reach.' },
+        { clip: 'cf0002_clue_neuro', who: 'neuro', face: 'adjust', short: 'Grill sizzle in the background of the recording.',
+          text: 'Brah, I recorded the sign coming down. Listen close: there\'s grill sizzle in the background!' },
+        { clip: 'cf0002_clue_jinxie', who: 'jinxie', face: 'smug', short: 'A repair order paid for with diner tip money.',
+          text: 'Jinxie found a repair order! One neon sign, make it extra glowy, paid with diner tip money. Hmm, neh?' },
+      ],
+      solved: { clip: 'cf0002_solved', who: 'jinxie', face: 'laughing',
+        text: 'Patty Flip! She sneaked the sign out for a surprise upgrade. Now the Glowworm glows twice as bright, really truly!' },
+    },
+    {
+      no: '0003', name: 'The Jukebox Ghost', culprit: 'mopsy',
+      intro: { clip: 'cf0003_intro', who: 'bates', face: 'pondering',
+        text: 'Robotown Case File 0003: The Jukebox Ghost. Every midnight, the jukebox at the Static Lounge plays nothing but slow songs, all by itself.',
+        tts: 'Robotown Case File zero zero zero three. The Jukebox Ghost. Every midnight, the jukebox at the Static Lounge plays nothing but slow songs, all by itself.' },
+      suspects: [
+        { id: 'wobble', name: 'DJ Wobble', art: 'suspect_wobble', bio: 'A rival DJ bot with a bass-speaker belly. Wants the Lounge\'s Friday slot.' },
+        { id: 'mopsy', name: 'Mopsy', art: 'suspect_mopsy', bio: 'Night-shift cleaning bot. Mops the floor after closing, all alone.' },
+        { id: 'ampere', name: 'Ampere', art: 'suspect_ampere', bio: 'The Lounge\'s speaker-tower bot. Bolted to the stage, loves a crowd.' },
+      ],
+      clues: [
+        { clip: 'cf0003_clue_hexie', who: 'hexie', face: 'determined', short: 'DJ Wobble left at ten. The songs start at midnight.',
+          text: 'I run the door, and golly, DJ Wobble left at ten sharp. Those songs don\'t start \'til midnight.' },
+        { clip: 'cf0003_clue_neuro', who: 'neuro', face: 'thinking', short: 'The songs were picked on the jukebox\'s own keypad.',
+          text: 'Dude, the songs were punched in on the jukebox\'s own keypad. Somebody was standing right there.' },
+        { clip: 'cf0003_clue_gideon', who: 'gideon', face: 'focused', short: 'Ampere is bolted to the stage, far from the jukebox.',
+          text: 'Ampere is bolted to the stage. Um, I checked the bolts. He can\'t get across the room to the jukebox.' },
+        { clip: 'cf0003_clue_jinxie', who: 'jinxie', face: 'surprised', short: 'Soap bubbles stuck in the keypad.',
+          text: 'Whoa! Jinxie found soap bubbles stuck in the keypad. Squeaky clean fingerprints, neh?' },
+      ],
+      solved: { clip: 'cf0003_solved', who: 'jinxie', face: 'wink_thumbsup',
+        text: 'It was Mopsy! She plays slow songs so she can dance with her mop. So now the whole Pack dances with her on Fridays!' },
+    },
+    {
+      no: '0004', name: 'The Midnight Chorus', culprit: 'patchnotes',
+      intro: { clip: 'cf0004_intro', who: 'bates', face: 'wonder',
+        text: 'Robotown Case File 0004: The Midnight Chorus. At midnight, every streetlamp in Robotown started singing the same song.',
+        tts: 'Robotown Case File zero zero zero four. The Midnight Chorus. At midnight, every streetlamp in Robotown started singing the same song.' },
+      suspects: [
+        { id: 'cantata', name: 'Cantata', art: 'suspect_cantata', bio: 'Old analog choir bot with a big voice. No wireless at all, only a tape deck.' },
+        { id: 'volt', name: 'Grid Boss Volt', art: 'suspect_volt', bio: 'Runs the power plant. Controls every lamp\'s power switch.' },
+        { id: 'patchnotes', name: 'Patch Notes', art: 'suspect_patchnotes', bio: 'Update-delivery bot. Fast, friendly, and famous for typos.' },
+      ],
+      clues: [
+        { clip: 'cf0004_clue_jinxie', who: 'jinxie', face: 'hologram', short: 'The song came in a wireless firmware update.',
+          text: 'Jinxie dug into the lamp firmware. That song arrived in a wireless update, version four oh four!' },
+        { clip: 'cf0004_clue_gideon', who: 'gideon', face: 'content', short: 'Volt was at the power plant all night, with Gideon.',
+          text: 'Volt was at the power plant all night. I was there too, um, fixing a turbine. He never left.' },
+        { clip: 'cf0004_clue_hexie', who: 'hexie', face: 'smug', short: 'The update was signed P.N. and full of typos.',
+          text: 'Willikers! The update was signed P.N., and it was spelled all wrong. Singging, with two g\'s!' },
+        { clip: 'cf0004_clue_neuro', who: 'neuro', face: 'oh', short: 'It\'s Cantata\'s demo song. She mailed the tape out.',
+          text: 'Bro, I know this song. It\'s Cantata\'s demo! She mailed the tape to somebody who delivers stuff.' },
+      ],
+      solved: { clip: 'cf0004_solved', who: 'jinxie', face: 'laughing',
+        text: 'Patch Notes! He bundled Cantata\'s demo into the lamp update by mistake. Now Robotown has a midnight concert every week, oh poopie, it\'s catchy!' },
+    },
+    {
+      no: '0005', name: 'The Power Cell Pinch', culprit: 'sparky',
+      intro: { clip: 'cf0005_intro', who: 'bates', face: 'attentive',
+        text: 'Robotown Case File 0005: The Power Cell Pinch. Gideon\'s spare power cell has disappeared from Pack headquarters.',
+        tts: 'Robotown Case File zero zero zero five. The Power Cell Pinch. Gideon\'s spare power cell has disappeared from Pack headquarters.' },
+      suspects: [
+        { id: 'wattsworth', name: 'Sir Wattsworth', art: 'suspect_wattsworth', bio: 'A very proper butler bot who serves tea next door. Tall and stately.' },
+        { id: 'gail', name: 'Gizmo Gail', art: 'suspect_gail', bio: 'Tinkerer from the workshop next door. Always borrowing parts.' },
+        { id: 'sparky', name: 'Sparky', art: 'suspect_sparky', bio: 'A tiny robo-pup who loves shiny things and digging in the park.' },
+      ],
+      clues: [
+        { clip: 'cf0005_clue_hexie', who: 'hexie', face: 'oh', short: 'Only the little pet flap opened, never the front door.',
+          text: 'Golly, the front door never opened last night. Only the little pet flap at the bottom!' },
+        { clip: 'cf0005_clue_neuro', who: 'neuro', face: 'cool', short: 'Gail was on camera building a toaster all night.',
+          text: 'Dude, Gail\'s workshop cam shows her building a toaster all night. A really good toaster, honestly.' },
+        { clip: 'cf0005_clue_gideon', who: 'gideon', face: 'shy', short: 'Wattsworth is far too tall for the pet flap.',
+          text: 'Sir Wattsworth is taller than me. Um, he\'d never fit through a pet flap.' },
+        { clip: 'cf0005_clue_jinxie', who: 'jinxie', face: 'determined', short: 'The cell\'s signal is buried in the park. Paw prints!',
+          text: 'Jinxie tracked the cell\'s signal. It\'s buried in the park, with teeny paw prints all the way there, neh?' },
+      ],
+      solved: { clip: 'cf0005_solved', who: 'jinxie', face: 'cheering',
+        text: 'Sparky buried it like a bone! Gideon traded him a squeaky toy, and now Sparky\'s an honorary Pack pup!' },
+    },
+  ];
+
+  // ---------- everything else the gang says ----------
+  const LINES = {
+    // the game room
+    hubHello: [
+      { clip: 'games_hello_jinxie', who: 'jinxie', face: 'cheering', text: 'Game time! Pick a game and the whole Pack\'ll hang out with y\'all!', tts: 'Game time! [giggles] Pick a game and the whole Pack\'ll hang out with y\'all!' },
+      { clip: 'games_hello_neuro', who: 'neuro', face: 'wave', text: 'Bros! Game night! I\'ll handle the tunes.' },
+    ],
+    hubPaused: { clip: 'games_paused_bates', who: 'bates', face: 'gentle', text: 'I\'ll hold your notifications while you play. They\'ll be waiting when you\'re done.' },
+    hubBye: [
+      { clip: 'games_bye_jinxie', who: 'jinxie', face: 'wink_thumbsup', text: 'Back to work, neh? Jinxie saved up all yer notifications!' },
+      { clip: 'games_bye_gideon', who: 'gideon', face: 'wave', text: 'That was fun. Um, see you next time.' },
+    ],
+    // Case Files
+    cfPick: { clip: 'cf_pick_bates', who: 'bates', face: 'smile', text: 'Pick a case file, detective. The Pack is ready when you are.' },
+    cfAccuse: { clip: 'cf_accuse_jinxie', who: 'jinxie', face: 'determined', text: 'That\'s all the clues! Who did it? Point yer finger, detective!' },
+    cfWrong: [
+      { clip: 'cf_wrong_jinxie', who: 'jinxie', face: 'sheepish', text: 'Oopsie, not that one, pally wally! Check the clues again, neh?', tts: 'Oopsie, not that one, pally walley! Check the clues again, neh?' },
+      { clip: 'cf_wrong_hexie', who: 'hexie', face: 'sheepish', text: 'Willikers, they\'ve got an alibi! Try again!' },
+      { clip: 'cf_wrong_gideon', who: 'gideon', face: 'worried', text: 'Um, I don\'t think it was them. It\'s okay, try again.' },
+      { clip: 'cf_wrong_neuro', who: 'neuro', face: 'sheepish', text: 'Nah, brah, my logs say no. Run it back!' },
+    ],
+    cfRight: [
+      { clip: 'cf_right_hexie', who: 'hexie', face: 'proud', text: 'Case closed! Golly, you\'re good!' },
+      { clip: 'cf_right_gideon', who: 'gideon', face: 'grin', text: 'You got it! Um, that was really cool.' },
+      { clip: 'cf_right_neuro', who: 'neuro', face: 'cool', text: 'Duuude, nailed it! Logging that one forever.' },
+    ],
+    cfClose: { clip: 'cf_close_bates', who: 'bates', face: 'pleased', text: 'Case closed. I\'ll file the report with the Council. Lovely work, detective.' },
+    cfAll: { clip: 'cf_all_bates', who: 'bates', face: 'wonder', text: 'Every case in the file is closed. Robotown sleeps easy tonight, thanks to you.' },
+    // Delta Hack
+    dhIntro: { clip: 'dh_intro_jinxie', who: 'jinxie', face: 'hologram', text: 'Welcome to Delta Hack! Spin the circuits \'til every node lights up, neh? Jinxie believes in y\'all!', tts: 'Welcome to Delta Hack! [giggles] Spin the circuits \'til every node lights up, neh? Jinxie believes in y\'all!' },
+    dhStart: [
+      { clip: 'dh_start_jinxie_1', who: 'jinxie', face: 'determined', text: 'Firewall\'s up! Uno momento... okay, let\'s crack it!' },
+      { clip: 'dh_start_jinxie_2', who: 'jinxie', face: 'sly', text: 'Ooh, this grid\'s a tricky one. Jinxie loves tricky!' },
+      { clip: 'dh_start_jinxie_3', who: 'jinxie', face: 'grin', text: 'Next node network, pally wally! Light \'em all up!', tts: 'Next node network, pally walley! Light \'em all up!' },
+    ],
+    dhHalf: [
+      { clip: 'dh_half_jinxie_1', who: 'jinxie', face: 'laughing', text: 'Halfway lit! Keep spinnin\', really truly!' },
+      { clip: 'dh_half_jinxie_2', who: 'jinxie', face: 'wink_thumbsup', text: 'Sparks are flyin\'! Y\'all are on a roll, neh?' },
+    ],
+    dhHint: [
+      { clip: 'dh_hint_jinxie_1', who: 'jinxie', face: 'thinking', text: 'Psst! Start at the edges. A piece on the edge can only face inward, neh?' },
+      { clip: 'dh_hint_jinxie_2', who: 'jinxie', face: 'hologram', text: 'Psst! Dead-end nodes only have one way out. Point \'em at their neighbor!' },
+      { clip: 'dh_hint_neuro', who: 'neuro', face: 'thinking', text: 'Pro tip, bro: right-click spins it the other way.' },
+    ],
+    dhClear: [
+      { clip: 'dh_clear_jinxie_1', who: 'jinxie', face: 'cheering', text: 'Hacked it! Sure as sure, y\'all are a natural!', tts: 'Hacked it! [laughs] Sure as sure, y\'all are a natural!' },
+      { clip: 'dh_clear_jinxie_2', who: 'jinxie', face: 'laughing', text: 'Every node\'s glowin\'! Thankies, partner!' },
+      { clip: 'dh_clear_neuro', who: 'neuro', face: 'cool', text: 'Duuude, that was clean. Saving the replay.' },
+      { clip: 'dh_clear_gideon', who: 'gideon', face: 'grin', text: 'Wow. You did it. Um, great job.' },
+      { clip: 'dh_clear_hexie', who: 'hexie', face: 'excited', text: 'Golly! That firewall got bounced!' },
+      { clip: 'dh_clear_bates', who: 'bates', face: 'pleased', text: 'Delta network secure. Beautifully done.' },
+    ],
+    dhFast: { clip: 'dh_fast_jinxie', who: 'jinxie', face: 'surprised', text: 'Whoa, speedy! Really truly? Jinxie barely blinked!' },
+    dhAll: { clip: 'dh_all_jinxie', who: 'jinxie', face: 'cheering', text: 'All twelve networks hacked! Y\'all are a real Gadget Pack hacker now!', tts: 'All twelve networks hacked! [giggles] Y\'all are a real Gadget Pack hacker now!' },
+  };
+
+  // Every recorded line in one list (for the recording sheet and the tests).
+  function allLines() {
+    const out = [];
+    for (const c of CASES) out.push(c.intro, ...c.clues, c.solved);
+    for (const v of Object.values(LINES)) out.push(...(Array.isArray(v) ? v : [v]));
+    return out;
+  }
+
+  const api = { CASES, LINES, allLines };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.GAME_DATA = api;
+})(typeof window !== 'undefined' ? window : this);

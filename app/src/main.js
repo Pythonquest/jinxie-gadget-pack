@@ -23,6 +23,7 @@ const { Banners } = require('./banners');
 const { setPersonalLines } = require('./lines');
 const { triage, needsCalm, debriefDue, debriefText, winsText, watchReaction, DEBRIEF_SCHEDULES, FOCUS_LENGTHS } = require('./watch');
 const { waitingClip, notificationTail } = require('./phrases');
+const { heldSummary } = require('./game-mode');
 
 // Same settings folder whether Jinxie runs from source (npm start) or from the installer.
 app.setPath('userData', path.join(app.getPath('appData'), 'jinxie-desktop-pet'));
@@ -78,6 +79,7 @@ const SETTINGS_FILE = path.join(app.getPath('userData'), 'jinxie-settings.json')
 let win = null;
 let tray = null;
 const feed = new Feed((list) => {
+  sendHeldCount();
   checkAllClear();
   if (!win || win.isDestroyed()) return;
   fitWindow();
@@ -109,6 +111,8 @@ let settings = {
   watchOn: true, watcher: 'gideon', debriefEvery: '2h', lastDebrief: 0, doneCanWait: false,
   calmFriend: true, winsAtSignOff: true, lastWins: 0,
   focusStart: 0, focusUntil: 0,
+  // Mini-games (games/): sound switches and progress. Notifications are held while a game is open.
+  games: { music: true, voices: true, sfx: true, volume: 0.8, solved: {}, hackLevel: 1, hackBest: {} },
 };
 const packLog = new PackLog(path.join(app.getPath('userData'), 'pack-log'));
 
@@ -173,7 +177,7 @@ function deliver(r, action = null, source = '', ctx = {}) {
 let lastNeeds = 0;
 function checkAllClear() {
   const n = feed.needsYou().length;
-  if (lastNeeds > 0 && n === 0 && watchOn()) {
+  if (lastNeeds > 0 && n === 0 && watchOn() && !playing()) {
     setTimeout(() => { if (!feed.needsYou().length) sayAllClear(); }, 1500);
   }
   lastNeeds = n;
@@ -191,6 +195,7 @@ function sayStatus() {
 }
 // A made-up-on-the-spot summary: the member says their recorded opener (plus any recorded
 // fill-in pieces in `then`), and the bubble carries the details. Nothing is read by a generic voice.
+// Debriefs and wins play only the opener: their details are shown as text, never read aloud.
 function sayWithText(r, text, then = []) {
   sendReaction({ ...r, bubble: text, then: then.filter(Boolean) });
 }
@@ -201,7 +206,7 @@ function sayDebrief({ auto = false, since = 0, when = 'Since the last debrief' }
   settings.lastDebrief = Date.now(); saveSettings();
   if (!text) { if (!auto) sayAllClear('Nothing new since the last debrief, and nothing needs you.'); return; }
   const r = watchReaction('debrief', watcher());
-  sayWithText(r, text, [waitingClip(r.character, feed.needsYou().length)]);
+  sayWithText(r, text);
 }
 // Neuro's wins log: what got done today.
 function sayWins() {
@@ -242,6 +247,7 @@ function updateTooltip() {
 }
 // Once a minute: end a finished mission, give a scheduled debrief, keep the tooltip current.
 function watchTick() {
+  if (playing()) return; // debriefs and mission ends wait until the game is closed
   if (settings.focusUntil && Date.now() >= settings.focusUntil) endMission(false);
   if (settings.watchOn && !focusActive() && debriefDue(settings.debriefEvery, settings.lastDebrief)) sayDebrief({ auto: true });
   updateTooltip();
@@ -312,7 +318,9 @@ function setStartWithWindows(on) {
 }
 
 function loadSettings() {
+  const defaults = settings.games;
   try { settings = { ...settings, ...JSON.parse(fs.readFileSync(SETTINGS_FILE, 'utf8')) }; } catch {}
+  settings.games = { ...defaults, ...(settings.games || {}) };
 }
 function saveSettings() {
   try { fs.writeFileSync(SETTINGS_FILE, JSON.stringify(settings, null, 2)); } catch {}
@@ -377,6 +385,7 @@ function createWindow() {
 
 function sendReaction(r) {
   if (!r || !win || win.isDestroyed()) return;
+  if (playing()) return; // game time: nothing speaks; the cards wait in the queues (see src/game-mode.js)
   win.webContents.send('jinxie:react', { ...r, muted: settings.muted || inQuietHours() });
 }
 
@@ -414,7 +423,7 @@ function sayBriefing(auto = false) {
 }
 // First wake or unlock of the day (after 6 AM): Bates gives the briefing on her own.
 function maybeDailyBriefing() {
-  if (settings.watchOn) return; // the watch's debriefs take over from the daily briefing
+  if (settings.watchOn || playing()) return; // the watch's debriefs take over from the daily briefing
   if (!settings.dailyBriefing || new Date().getHours() < 6) return;
   if (settings.lastBriefing && dayKey(settings.lastBriefing) === dayKey()) return;
   setTimeout(() => sayBriefing(true), 9000);
@@ -551,6 +560,8 @@ function buildMenu() {
     { label: 'Debrief now', click: () => sayDebrief() },
     { label: focusActive() ? 'Focus mission (on)' : 'Start a focus mission', submenu: missionMenu() },
     { label: 'Neuro’s wins today', click: () => sayWins() },
+    { type: 'separator' },
+    { label: playing() ? 'Play with the Pack (playing)' : 'Play with the Pack', submenu: gamesMenu() },
     { label: 'Pack on watch', submenu: watchMenu() },
     { type: 'separator' },
     { label: 'Open the Pack’s log folder', click: () => shell.openPath(packLog.dir) },
@@ -800,6 +811,88 @@ function startNotifyWatcher() {
   notifyProc.on('exit', () => { notifyProc = null; });
 }
 
+// ---------- mini-games ----------
+// Robotown Case File and Delta Hack open in their own window with the whole Pack beside you.
+// While it is open, every notification is held: it still goes in its character's queue and the
+// Pack's log, but nobody speaks and the desktop Pack steps out of the way. Closing the game brings
+// the Pack back, and whoever is on watch sums up what came in while you played.
+const GAMES = { casefile: 'Robotown Case File', deltahack: 'Delta Hack' };
+let gameWin = null;
+let gameStart = 0;
+const playing = () => !!(gameWin && !gameWin.isDestroyed());
+function heldCount() {
+  if (!playing()) return 0;
+  return heldSummary(packLog.since(gameStart)).count;
+}
+function sendHeldCount() {
+  if (playing()) gameWin.webContents.send('game:held', heldCount());
+}
+function gamesMenu() {
+  return [
+    ...Object.entries(GAMES).map(([id, label]) => ({ label, click: () => openGame(id) })),
+    { type: 'separator' },
+    { label: 'Game room', click: () => openGame('hub') },
+  ];
+}
+function openGame(which = 'hub') {
+  if (playing()) {
+    gameWin.webContents.send('game:goto', which);
+    if (gameWin.isMinimized()) gameWin.restore();
+    gameWin.show(); gameWin.focus();
+    return;
+  }
+  const wa = screen.getPrimaryDisplay().workArea;
+  const w = Math.min(1280, wa.width), h = Math.min(860, wa.height);
+  gameWin = new BrowserWindow({
+    width: w, height: h, minWidth: Math.min(1100, w), minHeight: Math.min(720, h),
+    x: Math.round(wa.x + (wa.width - w) / 2), y: Math.round(wa.y + (wa.height - h) / 2),
+    frame: false, backgroundColor: '#0b0618', title: 'Play with the Pack', show: false,
+    icon: path.join(__dirname, '..', 'assets', 'jinxie.ico'),
+    webPreferences: {
+      preload: path.join(__dirname, 'game-preload.js'),
+      contextIsolation: true, nodeIntegration: false,
+      autoplayPolicy: 'no-user-gesture-required',
+    },
+  });
+  gameStart = Date.now();
+  gameWin.loadFile(path.join(__dirname, '..', 'games', 'index.html'), { query: { game: GAMES[which] ? which : 'hub' } });
+  gameWin.once('ready-to-show', () => { gameWin.show(); gameWin.focus(); });
+  // The desktop Pack steps aside while you play (it would only sit there quietly anyway).
+  if (win && !win.isDestroyed()) win.hide();
+  gameWin.on('closed', () => {
+    gameWin = null;
+    const held = heldSummary(packLog.since(gameStart), feed.needsYou().length);
+    gameStart = 0;
+    if (win && !win.isDestroyed()) { ensureOnScreen(); win.showInactive(); win.webContents.send('jinxie:feed', feed.list()); }
+    refreshMenu(); updateTooltip();
+    // Back from the game: a short sum-up of what waited, from whoever is on watch.
+    if (held.text) {
+      settings.lastDebrief = Date.now(); saveSettings(); // the recap counts as a debrief, so no second one right after
+      setTimeout(() => sendReaction(watchReaction('debrief', watcher(), { bubble: held.text })), 1500);
+    }
+    setTimeout(watchTick, 5000);
+  });
+  refreshMenu();
+}
+const gameSettings = () => ({ ...settings.games, muted: !!settings.muted });
+ipcMain.handle('game:state', () => ({ settings: gameSettings(), held: heldCount() }));
+ipcMain.on('game:save', (_e, patch) => {
+  if (!patch || typeof patch !== 'object') return;
+  const g = { ...settings.games };
+  for (const k of ['music', 'voices', 'sfx']) if (typeof patch[k] === 'boolean') g[k] = patch[k];
+  if (typeof patch.volume === 'number') g.volume = Math.min(1, Math.max(0, patch.volume));
+  if (patch.solved && typeof patch.solved === 'object') g.solved = { ...g.solved, ...patch.solved };
+  if (Number.isInteger(patch.hackLevel)) g.hackLevel = Math.max(1, Math.min(99, patch.hackLevel));
+  if (patch.hackBest && typeof patch.hackBest === 'object') g.hackBest = { ...g.hackBest, ...patch.hackBest };
+  settings.games = g; saveSettings();
+});
+ipcMain.on('game:window', (e, what) => {
+  if (!playing() || e.sender !== gameWin.webContents) return;
+  if (what === 'close') gameWin.close();
+  else if (what === 'minimize') gameWin.minimize();
+  else if (what === 'maximize') { if (gameWin.isMaximized()) gameWin.unmaximize(); else gameWin.maximize(); }
+});
+
 // ---------- notification links ----------
 function openAction(a) {
   if (!a) return;
@@ -847,6 +940,7 @@ if (CLI_ONLY || !app.requestSingleInstanceLock()) {
   // Opening Jinxie again (e.g. from the desktop shortcut) while he's already running:
   // bring him back on screen and have him say hi instead of silently doing nothing.
   app.on('second-instance', () => {
+    if (playing()) { gameWin.show(); gameWin.focus(); return; }
     if (!win || win.isDestroyed()) return;
     ensureOnScreen();
     win.showInactive();

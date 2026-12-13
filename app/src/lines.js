@@ -59,9 +59,9 @@ const JINXIE = {
     { clip: 'notify_2', line: "Uno momento! Somethin' just popped up fer y'all!" },
   ],
   // ---- Pack extras ----
-  recap: [{ line: "Jinxie's case file fer today, neh?" }],
-  briefing: [{ line: "Jinxie's got the daily briefin', y'all!" }],
-  // ---- Bee AI sync (no recordings yet: the stand-in voice reads these) ----
+  recap: [{ clip: 'jinxie_recap_1', line: "Jinxie's case file fer today, neh?" }],
+  briefing: [{ clip: 'jinxie_briefing_1', line: "Jinxie's got the daily briefin', y'all!" }],
+  // ---- Bee AI sync ----
   beeSync: [{ clip: 'jinxie_beesync_1', line: "Bzzzt! Yer Bee just synced up some fresh memories, pally wally!" }],
   beeSyncError: [{ clip: 'jinxie_beesyncerror_1', line: "Oh poopie, the Bee sync done flopped. Take a looksie, neh?" }],
 };
@@ -75,7 +75,6 @@ const CUES = {
     neuro: [{ clip: 'cue_neuro_1', line: "Neuro-kun, take a looksie!" }],
   },
 };
-function genericCue(leadName, guestName) { return { line: `${guestName}, you're up.` }; }
 
 // Banter: a guest's quip after a finished job (about one in ten).
 const BANTER = {
@@ -86,7 +85,7 @@ const BANTER = {
 };
 
 // Lines for the rest of the gang. Clip names are <id>_<kind>_<n>; a clip that isn't on disk yet
-// falls back to the stand-in voice (or silent lip-sync when that is off).
+// is never read by a generic voice: the character plays their own chime and the bubble shows the line.
 const BATES = {
   notification: ['New transmission received.', 'Incoming message. I have logged it for you.'],
   briefing: ['Here is your briefing.'],
@@ -212,4 +211,4 @@ function usable(list) {
   return list.filter((l) => !(l && (l.personal || l.general))).concat(list.filter((l) => l && l.general));
 }
 
-module.exports = { LINES, CUES, BANTER, genericCue, setPersonalLines, usable };
+module.exports = { LINES, CUES, BANTER, setPersonalLines, usable };

@@ -117,8 +117,7 @@ function winsText(entries) {
   return text;
 }
 
-// Lines for the watch, per member. Fixed lines get clip names <id>_<kind>_<n> so recordings can be added later;
-// until then the stand-in voice reads them. {who} is the member on watch.
+// Lines for the watch, per member. Fixed lines get clip names <id>_<kind>_<n> (all recorded).
 const WATCH_LINES = {
   jinxie: {
     onWatch: ["Jinxie's on watch, pally wally! Y'all focus, I got the door."],

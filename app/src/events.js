@@ -8,7 +8,8 @@
 //   banter    - optional quip from a guest afterwards: { character, line, clip }
 
 const { CAST, whoHandles } = require('../cast/cast');
-const { LINES, CUES, BANTER, genericCue, usable } = require('./lines');
+const { LINES, CUES, BANTER, usable } = require('./lines');
+const { buildClip } = require('./phrases');
 
 const MOODS = {
   question: ['alert', 'wave'], permission: ['alert', 'wave'], done: ['happy', 'celebrate'], idle: ['sleepy', 'sleepy'],
@@ -44,8 +45,8 @@ function plan(kind, extra = {}, cast = {}, rnd = Math.random) {
   const guestsShown = cast.display !== 'lead';
   // Hand-off: about a third of the time the lead cues the guest in.
   if (guestsShown && character !== lead && cast.handoffs !== false && !NO_CUE.has(kind) && rnd() < 0.35) {
-    const c = (CUES[lead] && CUES[lead][character]) ? pick(CUES[lead][character]) : genericCue(CAST[lead].name, CAST[character].name);
-    r.cue = { character: lead, ...c };
+    // Only recorded hand-offs: a lead without one for this guest just lets them step in.
+    if (CUES[lead] && CUES[lead][character]) r.cue = { character: lead, ...pick(CUES[lead][character]) };
   }
   // Banter: about one finished job in ten gets a quip from a visible guest.
   if (guestsShown && kind === 'done' && cast.banter !== false && rnd() < 0.1) {
@@ -97,12 +98,19 @@ function mapHook(payload, opts = {}) {
     }
     case 'Stop': {
       if (payload.stop_hook_active) return null;
-      return react('done', { bubble: tag + firstSentence(payload.last_assistant_message) });
+      const r = react('done', { bubble: tag + firstSentence(payload.last_assistant_message) });
+      // "...and the build passed" in their own voice, when the last message says so
+      const b = buildClip(r.character, payload.last_assistant_message);
+      if (b) r.then = [b];
+      return r;
     }
     case 'StopFailure': {
       const err = String(payload.error_type || payload.error || payload.matcher || '');
       if (/rate/i.test(err)) return react('rateLimit', { bubble: tag + err });
-      return react('error', { bubble: tag + (err ? `Error: ${err}` : 'The turn ended with an error.') });
+      const r = react('error', { bubble: tag + (err ? `Error: ${err}` : 'The turn ended with an error.') });
+      const b = buildClip(r.character, err);
+      if (b) r.then = [b];
+      return r;
     }
     case 'PostToolUseFailure': {
       if (!opts.toolErrors) return null;

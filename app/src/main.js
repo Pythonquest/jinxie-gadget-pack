@@ -22,6 +22,7 @@ const claudeHooks = require('./claude-hooks');
 const { Banners } = require('./banners');
 const { setPersonalLines } = require('./lines');
 const { triage, needsCalm, debriefDue, debriefText, winsText, watchReaction, DEBRIEF_SCHEDULES, FOCUS_LENGTHS } = require('./watch');
+const { waitingClip, notificationTail } = require('./phrases');
 
 // Same settings folder whether Jinxie runs from source (npm start) or from the installer.
 app.setPath('userData', path.join(app.getPath('appData'), 'jinxie-desktop-pet'));
@@ -97,7 +98,7 @@ let settings = {
   // (Replaces the old notificationTitles setting, which was off by default.)
   notificationText: true, x: null, y: null,
   // Gadget Pack
-  lead: 'jinxie', display: 'cameo', hidden: [], roles: {}, handoffs: true, banter: true, robotVoice: true,
+  lead: 'jinxie', display: 'cameo', hidden: [], roles: {}, handoffs: true, banter: true,
   quietHours: 'off', dailyBriefing: true, lastBriefing: 0,
   // Bee AI sync: 'auto' = on only when Bee AI is found on this PC (see src/bee-detect.js)
   beeSyncMode: 'auto', beeSyncDir: null, beeQuietRuns: true, beeToastSeen: false,
@@ -186,13 +187,12 @@ function sayStatus() {
   if (!items.length) return sayAllClear();
   const r = watchReaction('debrief', watcher());
   const text = `${items.length} thing${items.length === 1 ? ' needs' : 's need'} you: ${items.slice(0, 3).map((x) => x.title).join(' · ')}`;
-  sendReaction({ ...r, kind: 'debrief', mood: 'alert', bubble: text });
+  sendReaction({ ...r, kind: 'debrief', mood: 'alert', bubble: text, then: [waitingClip(r.character, items.length)].filter(Boolean) });
 }
-// Speak a made-up-on-the-spot summary: members with a stand-in voice read all of it,
-// Jinxie (recorded voice only) says his opener and the bubble carries the rest.
-function sayWithText(r, text) {
-  if (CAST[r.character] && CAST[r.character].robotVoice) sendReaction({ ...r, line: `${r.line} ${text}`, clip: null, bubble: text });
-  else sendReaction({ ...r, bubble: text });
+// A made-up-on-the-spot summary: the member says their recorded opener (plus any recorded
+// fill-in pieces in `then`), and the bubble carries the details. Nothing is read by a generic voice.
+function sayWithText(r, text, then = []) {
+  sendReaction({ ...r, bubble: text, then: then.filter(Boolean) });
 }
 // A debrief of what came in since the last one (or since `since`).
 function sayDebrief({ auto = false, since = 0, when = 'Since the last debrief' } = {}) {
@@ -200,7 +200,8 @@ function sayDebrief({ auto = false, since = 0, when = 'Since the last debrief' }
   const text = debriefText(packLog.since(from), feed.needsYou().length, when);
   settings.lastDebrief = Date.now(); saveSettings();
   if (!text) { if (!auto) sayAllClear('Nothing new since the last debrief, and nothing needs you.'); return; }
-  sayWithText(watchReaction('debrief', watcher()), text);
+  const r = watchReaction('debrief', watcher());
+  sayWithText(r, text, [waitingClip(r.character, feed.needsYou().length)]);
 }
 // Neuro's wins log: what got done today.
 function sayWins() {
@@ -379,11 +380,11 @@ function sendReaction(r) {
   win.webContents.send('jinxie:react', { ...r, muted: settings.muted || inQuietHours() });
 }
 
-// The window's view of the cast settings (who is lead, display mode, who is hidden, stand-in voice).
+// The window's view of the cast settings (who is lead, display mode, who is hidden).
 function sendConfig() {
   if (!win || win.isDestroyed()) return;
   fitWindow();
-  win.webContents.send('pack:config', { lead: settings.lead, display: settings.display, hidden: settings.hidden, robotVoice: settings.robotVoice });
+  win.webContents.send('pack:config', { lead: settings.lead, display: settings.display, hidden: settings.hidden });
 }
 
 // Switch display mode: resize the window, keeping its bottom-right corner where it was.
@@ -533,7 +534,6 @@ function packMenu() {
     })) },
     { label: 'Hand-offs between members', type: 'checkbox', checked: settings.handoffs, click: toggle('handoffs') },
     { label: 'Banter after finished jobs', type: 'checkbox', checked: settings.banter, click: toggle('banter') },
-    { label: 'Stand-in voice for lines without a recording', type: 'checkbox', checked: settings.robotVoice, click: toggle('robotVoice', sendConfig) },
     { label: 'Quiet hours (no voice)', submenu: [
       ['off', 'Off'], ['21-6', '9 PM to 6 AM'], ['22-7', '10 PM to 7 AM'], ['23-8', '11 PM to 8 AM'],
     ].map(([v, label]) => ({ label, type: 'radio', checked: settings.quietHours === v,
@@ -672,7 +672,9 @@ function flushNotifications() {
   } else {
     bubble = `${batch.length} new notifications from ${apps.join(', ')}`;
   }
-  sendReaction(react('notification', { bubble }));
+  const r = react('notification', { bubble });
+  r.then = notificationTail(r.character, batch.map((n) => n.app)); // "Two new ones!" "From Outlook!"
+  sendReaction(r);
 }
 
 // Toasts from the Claude apps (desktop app, Claude Code desktop, the claude.ai web app in a browser)
@@ -722,6 +724,7 @@ function onNotification(n) {
   // On watch: Bates's queue gets it quietly, unless it says it's urgent.
   if (watchOn()) {
     const r = react('notification', { bubble: shownOne });
+    r.then = notificationTail(r.character, [n.app]);
     return deliver(r, toastAction(n), toastSource(n),
       { card: toastCard(r, n), logSource: n.app, text: [n.title, n.body].filter(Boolean).join(' ') });
   }

@@ -13,7 +13,8 @@
       entrance: 'float',
       hologram: false,
       voiceId: 'uqwuw340aD4uQaVSQoKd',     // approved ElevenLabs voice "Jinxie"
-      robotVoice: null,                    // Jinxie never uses the stand-in voice
+      // When no recorded line fits, a character plays their own chime instead (never a generic voice).
+      chime: { wave: 'triangle', notes: [988, 1319, 1976], step: 0.07, len: 0.22 },   // bright sparkle
       expressions: {
         hello: ['grin', 'wink_thumbsup'], question: ['thinking', 'surprised'], permission: ['oh', 'hologram'],
         done: ['wink_thumbsup', 'laughing', 'cheering'], idle: ['calm'], error: ['worried', 'sheepish'],
@@ -39,7 +40,7 @@
       entrance: 'project',
       hologram: true,
       voiceId: 'm611MbZ1ZKOJLp6kUzbE',     // ElevenLabs voice "Bates"
-      robotVoice: { gender: 'female', pitch: 1.15, rate: 0.95 },
+      chime: { wave: 'sine', notes: [1568, 1568, 2093], step: 0.09, len: 0.12 },     // digital blips
       expressions: {
         hello: ['gentle', 'smile'], question: ['curious', 'attentive'], permission: ['attentive', 'explaining'],
         done: ['pleased', 'smile'], idle: ['serene'], error: ['pondering', 'curious'], toolError: ['pondering'],
@@ -63,7 +64,7 @@
       entrance: 'hop',
       hologram: false,
       voiceId: 'EViUrf9JbPqVDukrgDLV',     // ElevenLabs voice "Hexie"
-      robotVoice: { gender: 'female', pitch: 1.45, rate: 1.12 },
+      chime: { wave: 'sine', notes: [1319, 1047], step: 0.18, len: 0.5 },           // doorbell ding-dong
       expressions: {
         hello: ['wink_wave', 'grin'], question: ['thinking', 'oh'], permission: ['serious', 'determined'],
         done: ['proud', 'laughing', 'wink_point'], idle: ['smug'], error: ['surprised', 'oh'], toolError: ['determined'],
@@ -86,7 +87,7 @@
       entrance: 'stomp',
       hologram: false,
       voiceId: '4jC8EryvH2LMrsMQlqHJ',     // ElevenLabs voice "Gideon"
-      robotVoice: { gender: 'male', pitch: 0.65, rate: 0.9 },
+      chime: { wave: 'square', notes: [196, 262], step: 0.12, len: 0.25, gain: 0.08 }, // low armor clank
       expressions: {
         hello: ['wave', 'content'], question: ['pondering', 'thinking'], permission: ['serious'],
         done: ['grin', 'laughing'], idle: ['calm'], error: ['worried', 'startled'], toolError: ['worried'],
@@ -110,7 +111,7 @@
       entrance: 'slide',
       hologram: false,
       voiceId: 'jQikEnfkKoyqgZKSoFB8',     // ElevenLabs voice "Neuro"
-      robotVoice: { gender: 'male', pitch: 1.05, rate: 1.12 },
+      chime: { wave: 'sawtooth', notes: [523, 659, 784, 1047], step: 0.06, len: 0.16, gain: 0.07 }, // synth riff
       expressions: {
         hello: ['wave', 'grin'], question: ['thinking', 'oh'], permission: ['serious'], done: ['cool', 'laughing'],
         idle: ['calm'], error: ['surprised', 'adjust', 'sheepish'], toolError: ['adjust', 'oh', 'sheepish'],

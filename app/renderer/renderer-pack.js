@@ -2,7 +2,7 @@
 // Built from Jinxie's original renderer (renderer2d.js, kept for reference): floating bob, breathing,
 // ear sway (shear warp above the hair line), chest-core glow, expression cross-fades, anime mouth flaps,
 // sparkles and error glitch. New here: a cast of actors, entrances and exits, hand-off cues, banter,
-// Full Pack mode, a hologram look for Bates, and a stand-in voice for lines that have no recording yet.
+// Full Pack mode, a hologram look for Bates. Only recorded clips are spoken; otherwise a character chimes.
 
 const api = window.jinxie || { onReact() {}, hover() {}, drag() {}, dragEnd() {} };
 const PACK = window.GADGET_PACK;
@@ -10,7 +10,7 @@ const { CAST, PACK_ORDER } = PACK;
 const PORTRAITS = window.CAST_PORTRAITS || {};
 if (window.JINXIE_PORTRAITS) PORTRAITS.jinxie = window.JINXIE_PORTRAITS;
 
-let config = { lead: 'jinxie', display: 'cameo', hidden: [], robotVoice: true, ...(window.PACK_CONFIG || {}) };
+let config = { lead: 'jinxie', display: 'cameo', hidden: [], ...(window.PACK_CONFIG || {}) };
 const MOOD_GLOW = { alert: [60, 240, 255], error: [255, 50, 50], sleepy: [150, 120, 255] };
 const SLOT = 420; // width of one character's space in lead / cameo modes
 
@@ -479,7 +479,7 @@ const audioCtx = AudioCtx ? new AudioCtx() : null;
 const analyser = audioCtx ? audioCtx.createAnalyser() : null;
 if (analyser) { analyser.fftSize = 512; analyser.connect(audioCtx.destination); }
 const ampBuf = new Uint8Array(512);
-// Who is talking and how: 'audio' (recorded clip), 'fake' (silent lip-sync, or the stand-in voice)
+// Who is talking and how: 'audio' (recorded clip), 'fake' (silent lip-sync when muted)
 const talk = { actor: null, active: false, mode: null, fake: null };
 
 function readAmp() {
@@ -515,56 +515,60 @@ function mouthText(a, text) {
   });
 }
 
-// Stand-in voice: Windows' built-in speech, pitched per character, until real recordings exist.
-let voices = [];
-function loadVoices() { try { voices = window.speechSynthesis ? speechSynthesis.getVoices() : []; } catch { voices = []; } }
-if (window.speechSynthesis) { loadVoices(); speechSynthesis.addEventListener('voiceschanged', loadVoices); }
-function pickVoice(gender) {
-  const en = voices.filter((v) => /^en/i.test(v.lang));
-  const pool = en.length ? en : voices;
-  const re = gender === 'female' ? /zira|aria|jenny|hazel|susan|eva|michelle|female/i : /david|mark|guy|george|ryan|male/i;
-  return pool.find((v) => re.test(v.name) && !(gender === 'male' && /female/i.test(v.name))) || pool[0] || null;
-}
-function synthSay(a, text) {
-  return new Promise((resolve) => {
-    const rv = a.def.robotVoice;
-    let done = false;
-    const finish = () => { if (!done) { done = true; stopTalk(); resolve(); } };
-    try {
-      const u = new SpeechSynthesisUtterance(text);
-      const v = pickVoice(rv.gender);
-      if (v) u.voice = v;
-      u.pitch = rv.pitch; u.rate = rv.rate; u.volume = 1;
-      u.onend = finish; u.onerror = finish;
-      fakeTalk(a, text, true);
-      speechSynthesis.cancel();
-      speechSynthesis.speak(u);
-      setTimeout(finish, 20000);
-    } catch { finish(); }
-  });
+// Only recorded clips are ever spoken, in each character's own voice. There is no generic or
+// text-to-speech voice anywhere. When no clip fits (or a clip isn't on disk yet), the character
+// plays their own short chime with a gesture, and the bubble carries the words.
+function chime(a) {
+  const c = a.def.chime;
+  if (!audioCtx || !c) return Promise.resolve();
+  try {
+    audioCtx.resume();
+    const t0 = audioCtx.currentTime + 0.02;
+    const peak = c.gain || 0.12;
+    c.notes.forEach((f, i) => {
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.type = c.wave || 'sine';
+      o.frequency.value = f;
+      const t = t0 + i * c.step;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(peak, t + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + c.len);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(t); o.stop(t + c.len + 0.05);
+    });
+    return wait(Math.round((c.notes.length - 1) * c.step * 1000 + c.len * 1000));
+  } catch { return Promise.resolve(); }
 }
 
-function speak(a, clip, muted, text) {
+// Play one recorded clip; resolves true when it played, false when it isn't on disk.
+function playClip(a, clip) {
   return new Promise((resolve) => {
-    const fallback = () => {
-      if (!muted && config.robotVoice && a.def.robotVoice && window.speechSynthesis) return synthSay(a, text).then(resolve);
-      return mouthText(a, text).then(resolve);
-    };
-    if (muted) return mouthText(a, text).then(resolve);
-    if (!clip) return fallback(); // lines made up on the spot (debriefs) have no recording
     const audio = new Audio(`../voice/${clip}.mp3`);
     let done = false;
-    const finish = () => { if (!done) { done = true; stopTalk(); resolve(); } };
-    audio.addEventListener('error', () => { if (!done) { done = true; fallback(); } });
-    audio.addEventListener('ended', finish);
+    const finish = (ok) => { if (!done) { done = true; stopTalk(); resolve(ok); } };
+    audio.addEventListener('error', () => finish(false));
+    audio.addEventListener('ended', () => finish(true));
     audio.addEventListener('canplaythrough', () => {
       try { if (audioCtx) audioCtx.createMediaElementSource(audio).connect(analyser); } catch {}
       if (audioCtx) audioCtx.resume();
       talk.actor = a; talk.active = true; talk.mode = 'audio';
-      audio.play().catch(finish);
+      audio.play().catch(() => finish(false));
     }, { once: true });
-    setTimeout(finish, 15000);
+    setTimeout(() => finish(true), 15000);
   });
+}
+
+// clips = the main line's clip plus any recorded fill-in pieces ("Two new ones!", "From Outlook!").
+async function speak(a, clips, muted, text) {
+  const list = (Array.isArray(clips) ? clips : [clips]).filter(Boolean);
+  if (muted) return mouthText(a, text);
+  let played = false;
+  for (const clip of list) {
+    if (await playClip(a, clip)) played = true;
+    else if (clip === list[0]) break; // main line missing: don't play the pieces on their own
+  }
+  if (!played) await chime(a);
 }
 
 function showBubble(a, mood, line, sub) {
@@ -585,14 +589,14 @@ function hideBubble() { bubble.className = 'hidden'; }
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
 // One spoken beat: expression, effects, bubble, voice, then a short hold.
-async function beat(a, { kind, mood, anim, line, clip, bubble: sub }, muted) {
+async function beat(a, { kind, mood, anim, line, clip, then, bubble: sub }, muted) {
   a.mood = mood || 'happy'; a.anim = anim || 'wave'; a.animT = 0;
   express(a, kind);
   burstAt(a, a.id === 'neuro' && mood !== 'error' ? 'notes' : mood, mood === 'sleepy' ? 8 : 45);
   if (mood === 'error') glitch = 1.0;
   showBubble(a, mood, line, sub);
   const start = performance.now();
-  await speak(a, clip, muted, line);
+  await speak(a, [clip, ...(then || [])], muted, line);
   const minShow = 2200 + ((line || '').length + (sub || '').length) * 30;
   const left = minShow - (performance.now() - start);
   if (left > 0) await wait(left);

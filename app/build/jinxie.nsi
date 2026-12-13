@@ -30,6 +30,11 @@ VIAddVersionKey "FileVersion" "${VERSION}"
 VIAddVersionKey "ProductVersion" "${VERSION}"
 VIAddVersionKey "LegalCopyright" "Jinxie and the Gadget Pack characters (c) their creator"
 
+; uninstall: the "clear game progress and position" choice (see un.ForgetPage)
+Var ForgetBox
+Var ForgetProgress ; ${BST_CHECKED} when the person ticked the box (never in a silent uninstall)
+Var KeptText
+
 !define MUI_ICON "${ICON}"
 !define MUI_UNICON "${ICON}"
 !define MUI_ABORTWARNING
@@ -87,13 +92,54 @@ SetFont "Bahnschrift" 9
 !define MUI_PAGE_HEADER_SUBTEXT "Jinxie and the Gadget Pack will leave this PC."
 !define MUI_PAGE_CUSTOMFUNCTION_SHOW un.SkinInner
 !insertmacro MUI_UNPAGE_CONFIRM
+; Optional: clear saved mini-game progress and where the lead stood on screen (off by default).
+UninstPage custom un.ForgetPage un.ForgetLeave
 !define MUI_PAGE_HEADER_TEXT "Packing up..."
 !define MUI_PAGE_HEADER_SUBTEXT "The Pack is gathering its gadgets."
 !define MUI_UNINSTFILESPAGE_FINISHHEADER_TEXT "See ya, pally!"
-!define MUI_UNINSTFILESPAGE_FINISHHEADER_SUBTEXT "Jinxie and the Gadget Pack are packed up. Your settings were kept, in case they come back."
+!define MUI_UNINSTFILESPAGE_FINISHHEADER_SUBTEXT "$KeptText"
 !define MUI_PAGE_CUSTOMFUNCTION_SHOW un.SkinInner
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "English"
+
+; ---------- uninstall: offer to clear saved game progress and the lead's screen position ----------
+
+Function un.onInit
+  StrCpy $ForgetProgress ${BST_UNCHECKED}
+  StrCpy $KeptText "Jinxie and the Gadget Pack are packed up. Your settings were kept, in case they come back."
+FunctionEnd
+
+Function un.ForgetPage
+  !insertmacro MUI_HEADER_TEXT "Leave a trail behind?" "Choose what the Pack remembers if it ever comes back."
+  nsDialogs::Create 1018
+  Pop $0
+  ${If} $0 == error
+    Abort
+  ${EndIf}
+  ${NSD_CreateLabel} 0 0 100% 40u "Jinxie keeps your settings on this PC after an uninstall, so a reinstall picks up right where you left off.$\r$\n$\r$\nYou can wipe the slate clean for these instead:"
+  Pop $1
+  ${NSD_CreateCheckbox} 0 48u 100% 12u "Delete mini-game progress and the lead's last screen position"
+  Pop $ForgetBox
+  ${NSD_SetState} $ForgetBox $ForgetProgress
+  ${NSD_CreateLabel} 12u 64u -12u 44u "Clears solved Robotown Case Files, your Delta Hack level and best times, and where the lead stood on your screen. Your other settings (voice, lead, game sounds and the rest) are kept."
+  Pop $2
+  ; the Pack's colors (the same as un.SkinInner, done here because nsDialogs makes the page after the show callback)
+  SetCtlColors $0 "${FG}" "${PANEL}"
+  SetCtlColors $1 "${FG}" "${PANEL}"
+  SetCtlColors $2 "B07CFF" "${PANEL}"
+  System::Call 'uxtheme::SetWindowTheme(p $ForgetBox, w " ", w " ")'
+  SetCtlColors $ForgetBox "3CF0FF" "${PANEL}"
+  nsDialogs::Show
+FunctionEnd
+
+Function un.ForgetLeave
+  ${NSD_GetState} $ForgetBox $ForgetProgress
+  ${If} $ForgetProgress == ${BST_CHECKED}
+    StrCpy $KeptText "Jinxie and the Gadget Pack are packed up. Game progress and the lead's spot are cleared; your other settings were kept."
+  ${Else}
+    StrCpy $KeptText "Jinxie and the Gadget Pack are packed up. Your settings were kept, in case they come back."
+  ${EndIf}
+FunctionEnd
 
 ; The skin's functions, for the installer and (with an "un." prefix) the uninstaller.
 !macro SKIN_FUNCTIONS UN
@@ -230,10 +276,14 @@ Section "Uninstall"
     ExecWait '"$INSTDIR\${EXE}" --banners-on'
     keep_banners:
   ${EndIf}
+  ; only if the person ticked the box: clear mini-game progress and the lead's last screen position
+  ${If} $ForgetProgress == ${BST_CHECKED}
+    ExecWait '"$INSTDIR\${EXE}" --forget-progress'
+  ${EndIf}
   DeleteRegValue HKCU "${RUNKEY}" "Jinxie"
   Delete "$SMPROGRAMS\Jinxie.lnk"
   Delete "$DESKTOP\Jinxie.lnk"
   RMDir /r "$INSTDIR"
   DeleteRegKey HKCU "${UNINSTKEY}"
-  ; settings in %APPDATA%\jinxie-desktop-pet are kept, so a reinstall remembers them
+  ; other settings in %APPDATA%\jinxie-desktop-pet are kept, so a reinstall remembers them
 SectionEnd

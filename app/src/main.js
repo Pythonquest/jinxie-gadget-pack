@@ -26,6 +26,7 @@ const { triage, needsCalm, debriefDue, debriefText, winsText, watchReaction, DEB
 const { waitingClip, notificationTail } = require('./phrases');
 const { heldSummary } = require('./game-mode');
 const { SPLASH_MODES, splashWanted } = require('./splash');
+const { forgetProgressFile } = require('./forget');
 const RING = require('../renderer/ring');
 
 // Same settings folder whether Jinxie runs from source (npm start) or from the installer.
@@ -42,10 +43,14 @@ const banners = new Banners(app.getPath('userData'));
 //   --disconnect-claude  take the hooks back out of Claude Code's settings
 //   --banners-off        hide other apps' pop-up banners (the installer asks first)
 //   --banners-on         put them back the way they were (the uninstaller asks first)
-const CLI_ONLY = ['--disconnect-claude', '--banners-off', '--banners-on'].some((f) => process.argv.includes(f));
+//   --forget-progress    clear mini-game progress and the lead's last screen position (the uninstaller asks first)
+const CLI_ONLY = ['--disconnect-claude', '--banners-off', '--banners-on', '--forget-progress'].some((f) => process.argv.includes(f));
 if (process.argv.includes('--disconnect-claude')) { try { claudeHooks.disconnect(); } catch {} }
 if (process.argv.includes('--banners-off')) { try { banners.hide(); } catch (e) { console.error(e.message); } }
 if (process.argv.includes('--banners-on')) { try { banners.show(); } catch (e) { console.error(e.message); } }
+if (process.argv.includes('--forget-progress')) {
+  try { forgetProgressFile(path.join(app.getPath('userData'), 'jinxie-settings.json')); } catch (e) { console.error(e.message); }
+}
 
 // Let Jinxie speak without needing a click first.
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');

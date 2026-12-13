@@ -612,7 +612,7 @@ api.onReact((r) => { queue.push(r); if (!busy) next(); });
 
 function actorFor(id) { const a = actors[id]; return ready(a) ? a : actors[leadId()]; }
 async function enter(a) {
-  if (a.id === leadId()) return;
+  if (a.id === leadId()) { await until(a, 'on'); return; } // a new lead finishes their entrance first
   a.performing = true;
   await until(a, 'on');
 }
@@ -674,6 +674,7 @@ let loaded = false;
 function applyConfig(c) {
   const before = config.display;
   config = { ...config, ...c };
+  ringConfig();
   if (loaded && before !== 'pack' && config.display === 'pack') staggerPack();
   layoutUi();
 }
@@ -761,7 +762,7 @@ function localFeedAdd(r) {
   feedItems.unshift({ id: localId++, kind: r.kind, mood: r.mood, title: r.bubble || r.line, source: r.source || '', time: Date.now(), character: r.character || leadId(), canOpen: true });
   renderFeed();
 }
-const overUi = (el) => !!(el && el.closest && el.closest('#feed .card, #feed .head'));
+const overUi = (el) => !!(el && el.closest && el.closest('#feed .card, #feed .head, #ring .hot'));
 
 // ---------- hit test, hover, drag, click ----------
 function hitActor(mx, my) {
@@ -785,6 +786,7 @@ window.addEventListener('mousemove', (e) => {
   }
   const rc = canvas.getBoundingClientRect();
   overActor = hitActor(e.clientX - rc.left, e.clientY - rc.top);
+  ringHover(overActor, e.target);
   const hit = overUi(e.target) || !!overActor;
   if (hit !== over) { over = hit; api.hover(over); document.body.style.cursor = over ? 'grab' : 'default'; }
 });
@@ -810,6 +812,244 @@ window.addEventListener('mouseup', () => {
   }
 });
 
+
+// ---------- quick-start gadget ring ----------
+// Hover over the lead (or press the hotkey) and four neon gadgets fan out in an arc beside them,
+// like gadgets popping out of a utility belt. They fold away when the mouse leaves, unless pinned.
+// Hovering a gadget brings its owner peeking in; the lead picker opens a wheel of the Pack's faces.
+const RING = window.GADGET_RING;
+const ringEl = document.getElementById('ring');
+const ICONS = {
+  // game cartridge
+  cartridge: '<svg viewBox="0 0 24 24"><path d="M4 3.5h16v13h-2v4H6v-4H4z"/><rect x="7" y="6" width="10" height="6.5" rx="1"/><path d="M9.5 9.2h1.6M10.3 8.4v1.6M14.2 9.2h.01M8 18.5h1M11.5 18.5h1M15 18.5h1"/></svg>',
+  // a ring of faces
+  wheel: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5" stroke-dasharray="3 2.2"/><circle cx="12" cy="4.5" r="2.2"/><circle cx="19.1" cy="9.7" r="2.2"/><circle cx="16.4" cy="18.1" r="2.2"/><circle cx="7.6" cy="18.1" r="2.2"/><circle cx="4.9" cy="9.7" r="2.2"/></svg>',
+  // Bates's notepad
+  notepad: '<svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="1.5"/><path d="M8 2.5v3M12 2.5v3M16 2.5v3M8 10h8M8 13.5h8M8 17h5"/></svg>',
+  // Neuro's headphones
+  headphones: '<svg viewBox="0 0 24 24"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4.5" height="7" rx="1.6"/><rect x="16.5" y="14" width="4.5" height="7" rx="1.6"/></svg>',
+  pin: '<svg viewBox="0 0 24 24"><path d="M9 3h6l-1 6 3 3H7l3-3z"/><path d="M12 12v9"/></svg>',
+};
+let ring = null; // { buttons: [{ g, el }], pin, peek, wheel }
+let ringOpen = false, ringTimer = null, hotUntil = 0, wheelOpen = false;
+const faces = {}; // id -> data URL of a face crop, for peeks and the wheel
+
+function faceOf(a) {
+  if (faces[a.id]) return faces[a.id];
+  const name = (a.def.expressions.hello || []).find((n) => a.portraits[n]) || a.current;
+  const p = a.portraits[name];
+  if (!p) return '';
+  const mo = p.m.mouth || { x: p.w / 2, y: p.h * 0.55 };
+  const size = Math.round(Math.min(p.w, p.h) * 0.5);
+  const sx = Math.round(Math.min(Math.max(mo.x - size / 2, 0), p.w - size));
+  const sy = Math.round(Math.min(Math.max(mo.y - size * 0.62, 0), p.h - size));
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  c.getContext('2d').drawImage(p.img, sx, sy, size, size, 0, 0, 128, 128);
+  faces[a.id] = c.toDataURL('image/png');
+  return faces[a.id];
+}
+
+function buildRing() {
+  if (!ringEl || !RING) return;
+  ringEl.textContent = '';
+  const buttons = RING.GADGETS.map((g, i) => {
+    const el = document.createElement('button');
+    el.type = 'button'; el.className = 'gadget hot'; el.dataset.id = g.id;
+    el.style.setProperty('--i', i);
+    const m = g.member && actors[g.member];
+    if (m) el.style.setProperty('--who', m.def.color);
+    el.innerHTML = ICONS[g.icon];
+    el.setAttribute('aria-label', g.label);
+    el.addEventListener('click', () => useGadget(g));
+    el.addEventListener('mouseenter', () => showPeek(g, el));
+    el.addEventListener('mouseleave', hidePeek);
+    ringEl.append(el);
+    return { g, el };
+  });
+  const pin = document.createElement('button');
+  pin.type = 'button'; pin.className = 'pin hot'; pin.innerHTML = ICONS.pin;
+  pin.addEventListener('click', () => {
+    config.ringPinned = !config.ringPinned;
+    if (api.ringPin) api.ringPin(config.ringPinned);
+    ringConfig();
+  });
+  const peek = document.createElement('div');
+  peek.className = 'peek';
+  peek.innerHTML = '<img alt=""><span class="name"></span><span class="what"></span>';
+  const wheel = document.createElement('div');
+  wheel.className = 'wheel';
+  ringEl.append(pin, peek, wheel);
+  ring = { buttons, pin, peek, wheel };
+  ringConfig();
+}
+
+function ringConfig() {
+  if (!ring) return;
+  ring.pin.classList.toggle('on', !!config.ringPinned);
+  ring.pin.title = config.ringPinned ? 'Unpin: fold the gadgets away when the mouse leaves' : 'Pin: keep the gadgets open';
+  const hk = config.ringHotkey ? ` (${config.ringHotkey} opens the ring)` : '';
+  for (const { g, el } of ring.buttons) {
+    const who = g.id === 'lead' ? `Current lead: ${actors[leadId()].def.name}` : '';
+    el.title = [g.label, who].filter(Boolean).join(' · ') + hk;
+  }
+  if (config.ringPinned) setRing(true);
+  else if (!hotUntil && !overActor && !wheelOpen) scheduleFold(600);
+}
+
+function setRing(open) {
+  if (!ringEl) return;
+  clearTimeout(ringTimer); ringTimer = null;
+  if (open === ringOpen) return;
+  ringOpen = open;
+  ringEl.classList.toggle('folded', !open);
+  if (open) { const lead = actors[leadId()]; burstAt(lead, 'alert', 14); }
+  else { hidePeek(); closeWheel(); }
+}
+function scheduleFold(ms = 900) {
+  if (config.ringPinned || ringTimer || !ringOpen) return;
+  ringTimer = setTimeout(() => { ringTimer = null; if (!config.ringPinned && Date.now() >= hotUntil) setRing(false); }, ms);
+}
+// Called on every mouse move: open over the lead or the ring itself, fold a little after leaving.
+function ringHover(actor, target) {
+  if (!ring) return;
+  const onRing = !!(target && target.closest && target.closest('#ring .hot'));
+  const onLead = actor && actor.id === leadId() && actor.state === 'on';
+  if (onRing || onLead) { hotUntil = 0; setRing(true); return; }
+  if (Date.now() < hotUntil) return;
+  scheduleFold(wheelOpen ? 1600 : 900);
+}
+// The hotkey: open the ring for a few seconds, long enough to reach it with the mouse.
+function hotOpen() {
+  hotUntil = Date.now() + 6000;
+  setRing(true);
+  setTimeout(() => { if (Date.now() >= hotUntil) { hotUntil = 0; ringHover(null, null); } }, 6100);
+}
+if (api.onRingOpen) api.onRingOpen(hotOpen);
+
+function useGadget(g) {
+  hidePeek();
+  if (g.id === 'lead') { if (wheelOpen) closeWheel(); else openWheel(); return; }
+  const a = g.member && actors[g.member];
+  if (a) burstAt(actors[leadId()], 'happy', 18);
+  if (api.ringAction) api.ringAction(g.id);
+  else if (g.id === 'briefing' || g.id === 'recap') window.packTest({ kind: g.id, character: g.member, line: g.label });
+  if (!config.ringPinned) setTimeout(() => setRing(false), 250);
+}
+
+// The owner of a gadget peeks in from behind it, with their name and what the gadget does.
+function showPeek(g, el) {
+  if (!ring || wheelOpen) return;
+  const a = g.member && actors[g.member];
+  const pk = ring.peek;
+  pk.querySelector('img').src = a ? faceOf(a) : faceOf(actors[leadId()]);
+  pk.querySelector('.name').textContent = a ? a.def.name : 'Pick a lead';
+  pk.querySelector('.what').textContent = g.id === 'lead' ? `Now: ${actors[leadId()].def.name}` : g.label;
+  pk.style.setProperty('--who', a ? a.def.color : actors[leadId()].def.color);
+  const bx = parseFloat(el.style.left), by = parseFloat(el.style.top);
+  // on the far side of the gadget from the lead, so the peek never covers the lead's face
+  const head = ringHead(actors[leadId()]);
+  const outLeft = bx <= head.x ? bx - 30 - 150 >= 4 : bx + 30 + 150 > W - 4;
+  pk.classList.toggle('right', !outLeft);
+  pk.style.left = Math.round(outLeft ? bx - 30 - 150 : bx + 30) + 'px';
+  pk.style.top = Math.round(by - 24) + 'px';
+  pk.classList.add('show');
+}
+function hidePeek() { if (ring) ring.peek.classList.remove('show'); }
+
+// The lead picker: the Pack's faces on a wheel; picking one swaps the lead (they make their entrance
+// and say their signature greeting).
+function openWheel() {
+  if (!ring) return;
+  const wh = ring.wheel;
+  wh.textContent = '';
+  const ids = PACK_ORDER.filter((id) => ready(actors[id]));
+  const rc = canvas.getBoundingClientRect();
+  const lead = actors[leadId()];
+  const head = ringHead(lead);
+  const L = RING.wheelLayout({ x: head.x, y: head.y }, ids.length, W, H);
+  const hub = document.createElement('button');
+  hub.type = 'button'; hub.className = 'hub hot'; hub.textContent = '×'; hub.title = 'Close';
+  hub.style.left = L.cx + 'px'; hub.style.top = (L.cy + rc.top) + 'px';
+  hub.addEventListener('click', closeWheel);
+  const halo = document.createElement('div');
+  halo.className = 'halo';
+  halo.style.left = L.cx + 'px'; halo.style.top = (L.cy + rc.top) + 'px';
+  halo.style.width = halo.style.height = (L.r * 2) + 'px';
+  wh.append(halo, hub);
+  ids.forEach((id, i) => {
+    const a = actors[id];
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'face hot' + (id === leadId() ? ' current' : '');
+    b.style.setProperty('--who', a.def.color);
+    b.style.setProperty('--i', i);
+    b.style.left = L.spots[i].x + 'px'; b.style.top = (L.spots[i].y + rc.top) + 'px';
+    b.title = id === leadId() ? `${a.def.name} is the lead` : `Make ${a.def.name} the lead`;
+    const img = document.createElement('img'); img.src = faceOf(a); img.alt = '';
+    const nm = document.createElement('span'); nm.textContent = a.def.name;
+    b.append(img, nm);
+    b.addEventListener('click', () => pickLead(id));
+    wh.append(b);
+  });
+  wheelOpen = true;
+  ringEl.classList.add('picking');
+  requestAnimationFrame(() => wh.classList.add('open'));
+}
+function closeWheel() {
+  if (!ring || !wheelOpen) return;
+  wheelOpen = false;
+  ring.wheel.classList.remove('open');
+  ringEl.classList.remove('picking');
+  setTimeout(() => { if (!wheelOpen) ring.wheel.textContent = ''; }, 260);
+}
+function pickLead(id) {
+  closeWheel();
+  if (!config.ringPinned) setRing(false);
+  if (id === leadId()) { const a = actors[id]; express(a, 'click'); a.anim = 'celebrate'; a.animT = 0; return; }
+  if (api.ringAction) api.ringAction('lead', id);
+  else { // preview without the main process
+    applyConfig({ lead: id });
+    window.packTest({ kind: 'hello', character: id, line: `${actors[id].def.name} here!` });
+  }
+}
+window.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeWheel(); if (!config.ringPinned) setRing(false); } });
+
+// Where the lead's head is on the stage (without the bob, so the ring doesn't wobble).
+function ringHead(a) {
+  const p = a.portraits[a.current];
+  const s = scaleOf(a);
+  const x = a.x ?? slotOf(a).x;
+  const mouthY = p && p.m.mouth ? p.m.mouth.y : 180;
+  return { x, y: H - 10 - ((p ? p.h : 320) - mouthY) * s, s };
+}
+let lastRingKey = '';
+function placeRing() {
+  if (!ring) return;
+  const lead = actors[leadId()];
+  if (!ready(lead)) return;
+  const head = ringHead(lead);
+  const r = Math.round(118 * head.s + 52);
+  const pts = RING.arcLayout(head, r, W, H);
+  const top = canvas.getBoundingClientRect().top;
+  const key = pts.map((q) => q.x + ',' + q.y).join(' ') + '|' + Math.round(head.x) + '|' + top;
+  if (key === lastRingKey) return;
+  lastRingKey = key;
+  ringEl.style.setProperty('--hx', Math.round(head.x) + 'px');
+  ringEl.style.setProperty('--hy', Math.round(head.y + top) + 'px');
+  ring.buttons.forEach(({ el }, i) => {
+    el.style.left = pts[i].x + 'px'; el.style.top = (pts[i].y + top) + 'px';
+    el.style.setProperty('--fx', Math.round(head.x - pts[i].x) + 'px');
+    el.style.setProperty('--fy', Math.round(head.y - pts[i].y) + 'px');
+  });
+  // the pin sits just past the last gadget, along the arc
+  const a = pts[pts.length - 1], b = pts[pts.length - 2] || a;
+  const px = Math.min(Math.max(a.x + (a.x - b.x) * 0.62, 14), W - 14);
+  const py = Math.min(Math.max(a.y + (a.y - b.y) * 0.62, 14), H - 14);
+  ring.pin.style.left = Math.round(px) + 'px'; ring.pin.style.top = Math.round(py + top) + 'px';
+  ring.pin.style.setProperty('--fx', Math.round(head.x - px) + 'px');
+  ring.pin.style.setProperty('--fy', Math.round(head.y - py) + 'px');
+}
+window.packRing = { open: hotOpen, setRing, openWheel, closeWheel };
+
 // ---------- loop ----------
 let lastT = performance.now();
 function frame(now) {
@@ -829,6 +1069,7 @@ function frame(now) {
   ctx.restore();
   if (glitch > 0) { glitch -= dt; if (Math.random() < 0.6) drawGlitch(); }
   drawSparks(dt);
+  placeRing();
   for (const a of Object.values(actors)) if (a.state !== 'off' && a.anim === 'sleepy' && Math.random() < dt * 1.2) burstAt(a, 'sleepy', 1);
   requestAnimationFrame(frame);
 }
@@ -837,6 +1078,7 @@ resize();
 Promise.all(Object.values(actors).map(loadActor)).then(() => {
   for (const a of Object.values(actors)) a.state = a.id === leadId() ? 'on' : 'off';
   loaded = true;
+  buildRing();
   if (config.display === 'pack') staggerPack();
   layoutUi();
   requestAnimationFrame(frame);

@@ -10,9 +10,9 @@ https://github.com/user-attachments/assets/1c90d2a8-e3eb-4f27-a882-65f5966347b8
 
 ## Source and downloads
 
-The [source manifest](app/package.json) is at **1.6.0**. The latest published Windows x64 installer is **1.5.0**. The [release archive](https://github.com/Pythonquest/jinxie-gadget-pack/releases) also has installers for 1.2.0, 1.1.0 and 1.0.0. Versions 1.3.0, 1.3.1 and 1.4.0 appear in source history without separate published installers.
+The [source manifest](app/package.json) is at **1.7.0**. The latest published Windows x64 installer is **1.5.0**. The [release archive](https://github.com/Pythonquest/jinxie-gadget-pack/releases) also has installers for 1.2.0, 1.1.0 and 1.0.0. Versions 1.3.0, 1.3.1 and 1.4.0 appear in source history without separate published installers.
 
-Read the [1.6.0 source notes](docs/releases/1.6.0.md), the [1.5.0 notes](docs/releases/1.5.0.md) or the [historical 1.3.0 notes](docs/releases/1.3.0.md).
+Read the [1.7.0 notes](docs/releases/1.7.0.md), the [1.6.0 notes](docs/releases/1.6.0.md), the [1.5.0 notes](docs/releases/1.5.0.md) or the [historical 1.3.0 notes](docs/releases/1.3.0.md).
 
 ## Install on Windows 10 or 11 (64-bit)
 
@@ -23,7 +23,7 @@ Read the [1.6.0 source notes](docs/releases/1.6.0.md), the [1.5.0 notes](docs/re
 
 3. Run the installer for your Windows account. No admin rights are needed. **Hide other apps’ pop-up banners** is optional and off by default. Windows still collects notifications and keeps your Do Not Disturb setting. Jinxie backs up the banner settings first (`%APPDATA%\jinxie-desktop-pet\banner-backup-*.reg`). Restore them from the tray menu or during uninstall. Sign out and back in for all apps to pick up the change.
 4. Launch Jinxie. Click or press Esc to skip the neon intro. Under **Start-up intro** you can replay it, skip it at Windows sign-in or turn it off. **Voice → Never speak** and quiet hours silence the intro. With **Only for critical events** the music plays but Jinxie's line is shown, not spoken. When the Pack appears, the lead says their signature greeting. Choose whether to [connect Claude Code](#connect-claude-code) when prompted.
-5. Drag Jinxie to move him. Right-click a member or the tray icon for **Start with Windows**, **Voice** (always, only for critical events or never), **React to tool errors**, **Reset position** and **Quit**.
+5. Drag Jinxie to move him. Hover over the lead or press **Ctrl+Alt+J** for the quick-start gadget ring (play, choose the lead, Bates’s briefing, Neuro’s recap). Right-click a member or the tray icon for **Start with Windows**, **Voice** (always, only for critical events or never), **React to tool errors**, **Reset position** and **Quit**.
 
 To uninstall, open **Settings → Apps** and remove **Jinxie and the Gadget Pack**. The uninstaller runs the Claude hook removal command, clears the startup entry and offers to restore hidden banners. It keeps your settings, queues and logs in `%APPDATA%\jinxie-desktop-pet` for reinstallation.
 

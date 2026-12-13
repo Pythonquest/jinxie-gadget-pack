@@ -11,6 +11,10 @@ contextBridge.exposeInMainWorld('jinxie', {
   dismissLink: (id) => ipcRenderer.send('jinxie:feed-dismiss', id),
   clearLinks: (who) => ipcRenderer.send('jinxie:feed-clear', who || null),
   onConfig: (fn) => ipcRenderer.on('pack:config', (_e, c) => fn(c)),
+  // quick-start gadget ring
+  ringAction: (action, id) => ipcRenderer.send('ring:action', { action, id }),
+  ringPin: (on) => ipcRenderer.send('ring:pin', !!on),
+  onRingOpen: (fn) => ipcRenderer.on('ring:open', () => fn()),
 });
 
 // Battery level for low-battery warnings (the main process can't read it on its own).

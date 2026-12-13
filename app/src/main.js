@@ -3,7 +3,7 @@
 // - Local HTTP server on 127.0.0.1 that Claude Code HTTP hooks POST to.
 // - Tray icon with Voice (always / critical only / never) / Tool-error chatter / Quit.
 
-const { app, BrowserWindow, ipcMain, screen, Tray, Menu, nativeImage, shell, dialog } = require('electron');
+const { app, BrowserWindow, ipcMain, screen, Tray, Menu, nativeImage, shell, dialog, globalShortcut } = require('electron');
 const http = require('http');
 const path = require('path');
 const fs = require('fs');
@@ -26,6 +26,7 @@ const { triage, needsCalm, debriefDue, debriefText, winsText, watchReaction, DEB
 const { waitingClip, notificationTail } = require('./phrases');
 const { heldSummary } = require('./game-mode');
 const { SPLASH_MODES, splashWanted } = require('./splash');
+const RING = require('../renderer/ring');
 
 // Same settings folder whether Jinxie runs from source (npm start) or from the installer.
 app.setPath('userData', path.join(app.getPath('appData'), 'jinxie-desktop-pet'));
@@ -118,6 +119,8 @@ let settings = {
   splash: 'always',
   // Mini-games (games/): sound switches and progress. Notifications are held while a game is open.
   games: { music: true, voices: true, sfx: true, volume: 0.8, solved: {}, hackLevel: 1, hackBest: {} },
+  // Quick-start gadget ring beside the lead (renderer/ring.js): kept open when pinned; the hotkey opens it.
+  ringPinned: false, ringHotkey: true,
 };
 const packLog = new PackLog(path.join(app.getPath('userData'), 'pack-log'));
 
@@ -442,7 +445,8 @@ function sendReaction(r) {
 function sendConfig() {
   if (!win || win.isDestroyed()) return;
   fitWindow();
-  win.webContents.send('pack:config', { lead: settings.lead, display: settings.display, hidden: settings.hidden });
+  win.webContents.send('pack:config', { lead: settings.lead, display: settings.display, hidden: settings.hidden,
+    ringPinned: !!settings.ringPinned, ringHotkey: settings.ringHotkey ? RING.HOTKEY_LABEL : '' });
 }
 
 // Switch display mode: resize the window, keeping its bottom-right corner where it was.
@@ -455,6 +459,48 @@ function setDisplay(mode) {
   ensureOnScreen();
   [settings.x, settings.y] = win.getPosition();
   saveSettings(); sendConfig(); refreshMenu();
+}
+
+// A new lead: the old one steps out, the new one makes their entrance and says their signature greeting.
+function setLead(id) {
+  if (!CAST[id]) return;
+  const changed = settings.lead !== id;
+  settings.lead = id;
+  settings.hidden = settings.hidden.filter((h) => h !== id);
+  saveSettings(); sendConfig(); refreshMenu(); updateTooltip();
+  if (changed) sendReaction(greeting(castSettings()));
+}
+
+// ---------- quick-start gadget ring ----------
+// Four icons beside the lead: Play with the Pack, choose the lead, Bates's briefing, Neuro's recap.
+function ringAction(msg) {
+  if (!RING.validAction(msg, Object.keys(CAST))) return;
+  if (msg.action === 'play') return openGame('hub');
+  if (msg.action === 'lead') return setLead(msg.id);
+  if (playing()) return;
+  if (msg.action === 'briefing') return sayBriefing(false);
+  if (msg.action === 'recap') return sayRecap();
+}
+ipcMain.on('ring:action', (_e, msg) => ringAction(msg));
+ipcMain.on('ring:pin', (_e, on) => { settings.ringPinned = !!on; saveSettings(); sendConfig(); refreshMenu(); });
+function openRing() {
+  if (!win || win.isDestroyed() || playing()) return;
+  ensureOnScreen(); win.showInactive(); win.moveTop();
+  win.webContents.send('ring:open');
+}
+function setRingHotkey() {
+  try { globalShortcut.unregister(RING.HOTKEY); } catch {}
+  if (!settings.ringHotkey) return;
+  try { if (!globalShortcut.register(RING.HOTKEY, openRing)) console.error('Ring hotkey is taken by another app:', RING.HOTKEY_LABEL); } catch {}
+}
+function ringMenu() {
+  return [
+    { label: 'Open the ring now', click: openRing },
+    { label: 'Keep the ring open (pin)', type: 'checkbox', checked: !!settings.ringPinned,
+      click: (m) => { settings.ringPinned = m.checked; saveSettings(); sendConfig(); refreshMenu(); } },
+    { label: `Open it with ${RING.HOTKEY_LABEL}`, type: 'checkbox', checked: !!settings.ringHotkey,
+      click: (m) => { settings.ringHotkey = m.checked; saveSettings(); setRingHotkey(); sendConfig(); refreshMenu(); } },
+  ];
 }
 
 // Neuro's recap of today, and Bates's briefing on other apps' notifications.
@@ -574,7 +620,7 @@ function packMenu() {
     ] },
     { label: 'Lead character', submenu: ids.map((id) => ({
       label: CAST[id].name, type: 'radio', checked: settings.lead === id,
-      click: set(() => { settings.lead = id; settings.hidden = settings.hidden.filter((h) => h !== id); }),
+      click: () => setLead(id),
     })) },
     { label: 'Show members', submenu: ids.map((id) => ({
       label: `${CAST[id].name} (${CAST[id].role})`, type: 'checkbox', checked: !settings.hidden.includes(id),
@@ -611,6 +657,7 @@ function buildMenu() {
     { label: 'Neuro’s wins today', click: () => sayWins() },
     { type: 'separator' },
     { label: playing() ? 'Play with the Pack (playing)' : 'Play with the Pack', submenu: gamesMenu() },
+    { label: 'Quick-start ring', submenu: ringMenu() },
     { label: 'Pack on watch', submenu: watchMenu() },
     { type: 'separator' },
     { label: 'Open the Pack’s log folder', click: () => shell.openPath(packLog.dir) },
@@ -1011,6 +1058,7 @@ if (CLI_ONLY || !app.requestSingleInstanceLock()) {
     createWindow();
     startingUp = false;
     buildTray();
+    setRingHotkey();
     startSystemEvents((kind, bubble) => {
       deliver(react(kind, { bubble }), null, 'Windows');
       onAwayBack(kind);
@@ -1030,5 +1078,5 @@ if (CLI_ONLY || !app.requestSingleInstanceLock()) {
   });
   // (not while the splash hands over to the Pack's window at start-up)
   app.on('window-all-closed', () => { if (!startingUp) app.quit(); });
-  app.on('will-quit', () => { if (notifyProc) stopNotifyProc(); });
+  app.on('will-quit', () => { try { globalShortcut.unregisterAll(); } catch {} if (notifyProc) stopNotifyProc(); });
 }

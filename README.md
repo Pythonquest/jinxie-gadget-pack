@@ -37,14 +37,15 @@ She checks at start-up and every 30 minutes. Override it in the tray menu under 
 | Gideon | The muscle | Battery, power, sleep and wake, screens, rate limits |
 | Neuro | Scout | Network up and down, errors and tool failures, session recap |
 
-Right-click any member (or the tray icon) and open **Gadget Pack** to change the display (lead + guests, Full Pack, lead only), the lead, who is shown, who handles what, hand-offs, banter, the stand-in voice and quiet hours.
+Right-click any member (or the tray icon) and open **Gadget Pack** to change the display (lead + guests, Full Pack, lead only), the lead, who is shown, who handles what, hand-offs, banter and quiet hours.
 ### Other apps' notifications
 Each card shows the app's name, the notification's title and its message (turn the text off with **Show what notifications say** in the tray menu). Click a card to open it: Jinxie hands the notification back to the app that sent it, the same way clicking it in Windows would, so apps that support it (Chrome and Edge sites, Teams, Outlook and most modern apps) open that exact message. Apps that don't just open to their main window. A card flagged as phishing or marketing only ever opens the app, never the notification's own link.
 
 The same menu has **Neuro's recap of today**, **Bates's briefing** and **Open the Pack's log folder** (a small daily log of event kinds, no message text).
 
 - `cast/cast.js` holds the cast: looks, entrances, expressions and default roles. Portraits are in `cast/<name>/` (Jinxie's stay in `portraits/`).
-- `src/lines.js` holds everyone's lines. `voice/pack-lines.tsv` lists the lines that still need recordings; until then the stand-in Windows voice reads them (turn it off in the menu for silent lip-sync).
+- `src/lines.js` holds everyone's lines.
+- **Recorded voices only.** The Pack never uses a generic or text-to-speech voice. Each member speaks only recorded clips in their own ElevenLabs voice. Live details (message text, sender, error text, debrief counts) show in the speech bubble. Short recorded fill-in pieces in `src/phrases.js` let a member say a few live details in their own voice: how many came in ("Two new ones!"), which app ("From Outlook!", for Outlook, Teams, Slack, Discord, Gmail, Calendar, Mail, WhatsApp, Phone Link and Zoom), how many things are waiting on you, and whether a build or test run passed or failed. When no clip fits, or a clip isn't on disk yet, the member plays their own chime with a gesture instead. `voice/fill-lines.tsv` lists the pieces to record.
 - Try it: `node app\test\send-pack-demo.js` while the app runs.
 
 ### The Pack on watch

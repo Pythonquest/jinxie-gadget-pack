@@ -8,18 +8,20 @@ Jinxie, Bates, Hexie, Gideon and Neuro are floating Windows desktop companions. 
 
 https://github.com/user-attachments/assets/1c90d2a8-e3eb-4f27-a882-65f5966347b8
 
+This demo shows version 1.0.0.
+
 ## Source and downloads
 
-The [source manifest](app/package.json) is at **1.7.0**. The latest published Windows x64 installer is **1.5.0**. The [release archive](https://github.com/Pythonquest/jinxie-gadget-pack/releases) also has installers for 1.2.0, 1.1.0 and 1.0.0. Versions 1.3.0, 1.3.1 and 1.4.0 appear in source history without separate published installers.
+**[Download the latest Windows installer](https://github.com/Pythonquest/jinxie-gadget-pack/releases/latest)**
+
+The [source manifest](app/package.json) tracks the version on the main branch. Published installers and their checksums are listed separately in [GitHub Releases](https://github.com/Pythonquest/jinxie-gadget-pack/releases). Versions 1.3.0, 1.3.1 and 1.4.0 appear in source history without separate published installers.
 
 Read the [1.7.0 notes](docs/releases/1.7.0.md), the [1.6.0 notes](docs/releases/1.6.0.md), the [1.5.0 notes](docs/releases/1.5.0.md) or the [historical 1.3.0 notes](docs/releases/1.3.0.md).
 
 ## Install on Windows 10 or 11 (64-bit)
 
-1. Download [Jinxie-Setup-1.5.0.exe](https://github.com/Pythonquest/jinxie-gadget-pack/releases/download/v1.5.0/Jinxie-Setup-1.5.0.exe) from the [v1.5.0 release](https://github.com/Pythonquest/jinxie-gadget-pack/releases/tag/v1.5.0). The installer is unsigned. Windows SmartScreen may warn about an unknown publisher.
-2. In PowerShell, open the download folder and run `Get-FileHash .\Jinxie-Setup-1.5.0.exe -Algorithm SHA256`. Compare the result with the published file's SHA-256 below. Stop if it differs. A match confirms file integrity only.
-
-   `f80e45a8c290cc0daacf29f0fca54db3008327ab3c747e406b3df7551ff58e67`
+1. Download the Windows x64 `.exe` from **Assets** on the release page linked in [Source and downloads](#source-and-downloads). The installer is unsigned. Windows SmartScreen may warn about an unknown publisher.
+2. In PowerShell, open your download folder and run `Get-FileHash -Algorithm SHA256 -LiteralPath '.\Jinxie-Setup-<version>.exe'`, replacing `<version>` with the version in your downloaded filename. Compare the result with the SHA-256 shown for that exact `.exe` in the release’s **Assets**. Stop if they differ. A match confirms file integrity only.
 
 3. Run the installer for your Windows account. No admin rights are needed. **Hide other apps’ pop-up banners** is optional and off by default. Windows still collects notifications and keeps your Do Not Disturb setting. Jinxie backs up the banner settings first (`%APPDATA%\jinxie-desktop-pet\banner-backup-*.reg`). Restore them from the tray menu or during uninstall. Sign out and back in for all apps to pick up the change.
 4. Launch Jinxie. Click or press Esc to skip the neon intro. Under **Start-up intro** you can replay it, skip it at Windows sign-in or turn it off. **Voice → Never speak** and quiet hours silence the intro. With **Only for critical events** the music plays but Jinxie's line is shown, not spoken. When the Pack appears, the lead says their signature greeting. Choose whether to [connect Claude Code](#connect-claude-code) when prompted.

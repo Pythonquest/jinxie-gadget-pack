@@ -40,6 +40,8 @@ If you use a [Bee](https://bee.computer) wearable, the Pack can react to your Be
 
 Jinxie checks at start-up and every 30 minutes. Override it in the tray menu under **Bee AI sync** (Automatic, Always on, Off).
 
+Neuro reports Bee syncs by default. To pick someone else, use **Bee AI sync → Who reports the Bee sync** in the tray menu. Every member has their own recorded Bee lines. If you pick a member you'd hidden, they come back on screen; in Lead only display, the lead reports everything.
+
 ## The Pack
 | Member | Role | Handles by default |
 |---|---|---|

@@ -47,3 +47,19 @@ w.stop();
 assert.deepStrictEqual(got, ['Bee sync saved 2 new entries to Notion', "Bee is disconnected. The sync can't reach it."]);
 fs.rmSync(home, { recursive: true, force: true });
 console.log('bee tests passed');
+
+// Anyone can be picked to report the Bee sync, so every member needs a recorded clip for both Bee kinds.
+{
+  const { CAST } = require('../cast/cast');
+  const voiceDir = path.join(__dirname, '..', 'voice');
+  for (const id of Object.keys(CAST)) {
+    assert.equal(whoHandles('beeSync', { roles: { bee: id } }), id);
+    for (const k of ['beesync', 'beesyncerror']) {
+      assert.ok(fs.existsSync(path.join(voiceDir, `${id}_${k}_1.mp3`)), `${id} has a ${k} clip`);
+    }
+  }
+  // a hidden reporter falls back to the lead; the menu un-hides whoever is picked
+  assert.equal(whoHandles('beeSync', { roles: { bee: 'hexie' }, hidden: ['hexie'] }), 'jinxie');
+  assert.equal(whoHandles('beeSync', { roles: { bee: 'hexie' }, display: 'lead', lead: 'bates' }), 'bates');
+}
+console.log('bee reporter ok');

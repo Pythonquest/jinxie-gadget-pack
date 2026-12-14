@@ -1,6 +1,6 @@
 {
   "name": "jinxie-desktop-pet",
-  "version": "1.7.2",
+  "version": "1.7.3",
   "private": true,
   "description": "Jinxie and the Gadget Pack: floating desktop pets that speak Claude Code notifications.",
   "main": "src/main.js",

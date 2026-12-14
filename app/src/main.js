@@ -562,6 +562,27 @@ function startBeeWatcher() {
     deliver(react(ev.kind, { bubble: ev.text }), { type: 'folder', path: d }, 'Bee sync');
   }, { quiet: settings.beeQuietRuns });
 }
+// Pick which member speaks for the Bee AI sync. Same setting as Gadget Pack > Who handles what > Bee AI sync.
+function beeReporterMenu() {
+  const def = GROUPS.bee;
+  const current = settings.roles.bee || def.owner;
+  const pick = (id) => () => {
+    settings.roles = { ...settings.roles, bee: id };
+    if (id === def.owner) delete settings.roles.bee;
+    // Choosing a hidden member brings them back, or the lead would quietly stand in for them.
+    if (settings.hidden.includes(id)) settings.hidden = settings.hidden.filter((h) => h !== id);
+    saveSettings(); sendConfig(); refreshMenu();
+  };
+  const items = Object.keys(CAST).map((id) => ({
+    label: `${CAST[id].name}${def.owner === id ? '  (default)' : ''}`, type: 'radio',
+    checked: current === id, click: pick(id),
+  }));
+  if (settings.display === 'lead' && current !== settings.lead) {
+    items.push({ type: 'separator' },
+      { label: `Lead only display is on, so ${CAST[settings.lead].name} reports for now`, enabled: false });
+  }
+  return items;
+}
 function beeMenu() {
   const dir = beeWatcher ? beeWatcher.dir : null;
   const setMode = (m) => () => { settings.beeSyncMode = m; saveSettings(); startBeeWatcher(); refreshMenu(); };
@@ -572,6 +593,8 @@ function beeMenu() {
     { label: 'Always on', type: 'radio', checked: settings.beeSyncMode === 'on', click: setMode('on') },
     { label: 'Off', type: 'radio', checked: settings.beeSyncMode === 'off', click: setMode('off') },
     { label: 'Look for Bee AI again', click: () => checkBee() },
+    { type: 'separator' },
+    { label: 'Who reports the Bee sync', submenu: beeReporterMenu() },
     { type: 'separator' },
     { label: 'Also tell me when a run finds nothing new', type: 'checkbox', checked: !settings.beeQuietRuns,
       click: (m) => { settings.beeQuietRuns = !m.checked; saveSettings(); startBeeWatcher(); refreshMenu(); } },

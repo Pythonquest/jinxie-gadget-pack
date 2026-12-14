@@ -27,6 +27,15 @@ function speaks(mode, r = {}) {
   return true;
 }
 
+// The Pack on watch sorts what it can hold back ("can wait" and "handled", see src/watch.js) into the
+// queues and the debrief. With "Always speak" those still get said out loud as they land (the watch
+// keeps sorting and debriefing); a focus mission is the one time they wait quietly, because you asked
+// for quiet. "Only for critical events" and "Never speak" keep the watch's quiet as before.
+function speaksOnWatch(mode, triage, focus = false) {
+  if (triage === 'now') return mode !== 'never';
+  return mode === 'always' && !focus;
+}
+
 // Settings from before 1.6.0 had a "Mute voice" checkbox (muted: true/false).
 function migrateSpeech(s) {
   if (!SPEECH_MODES[s.speech]) s.speech = s.muted ? 'never' : 'always';
@@ -34,4 +43,4 @@ function migrateSpeech(s) {
   return s;
 }
 
-module.exports = { SPEECH_MODES, CRITICAL, isCritical, speaks, migrateSpeech };
+module.exports = { SPEECH_MODES, CRITICAL, isCritical, speaks, speaksOnWatch, migrateSpeech };

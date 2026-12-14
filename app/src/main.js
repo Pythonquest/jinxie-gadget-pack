@@ -21,7 +21,7 @@ const { detectBee } = require('./bee-detect');
 const claudeHooks = require('./claude-hooks');
 const { Banners } = require('./banners');
 const { setPersonalLines } = require('./lines');
-const { SPEECH_MODES, isCritical, speaks, migrateSpeech } = require('./speech');
+const { SPEECH_MODES, isCritical, speaks, speaksOnWatch, migrateSpeech } = require('./speech');
 const { triage, needsCalm, debriefDue, debriefText, winsText, watchReaction, DEBRIEF_SCHEDULES, FOCUS_LENGTHS } = require('./watch');
 const { waitingClip, notificationTail } = require('./phrases');
 const { heldSummary } = require('./game-mode');
@@ -158,8 +158,9 @@ const watcher = () => member(settings.watcher);
 const projectOf = (cwd) => (cwd ? String(cwd).split(/[\\/]/).filter(Boolean).pop() : '');
 
 // Every event comes through here. With nobody on watch it goes straight to you, as before.
-// On watch, it is sorted first: only "needs you now" speaks up; "can wait" goes in the queue quietly
-// for the next debrief; "handled" is only logged. ctx = { project, text } (text is only read, never shown).
+// On watch, it is sorted first: "needs you now" speaks up; "can wait" goes in the queue for the next
+// debrief; "handled" is only logged. With Voice on "Always speak" the last two are still said as they
+// land (except during a focus mission); on "Only for critical events" they stay quiet. ctx = { project, text } (text is only read, never shown).
 const recentNow = [];
 let lastCalm = 0;
 function deliver(r, action = null, source = '', ctx = {}) {
@@ -171,7 +172,14 @@ function deliver(r, action = null, source = '', ctx = {}) {
   packLog.add(r, ctx.logSource || source, { triage: t, project: ctx.project });
   // a finished job speaks up, but its card isn't marked as needing you
   if (t !== 'handled') feed.add({ ...card, triage: t === 'now' && r.kind === 'done' ? null : t }, action, source, queueOwner(r));
-  if (t !== 'now') return t;
+  if (t !== 'now') {
+    // "Always speak": what the watch holds back is still said as it lands (it stays in the queue and
+    // the debrief too). Other apps' notifications go through the usual batch (ctx.speakLater).
+    if (speaksOnWatch(settings.speech, t, focusActive())) {
+      if (ctx.speakLater) ctx.speakLater(); else sendReaction(r);
+    }
+    return t;
+  }
   const out = { ...r };
   if (focusActive()) { delete out.cue; delete out.banter; } // no chit-chat during a focus mission
   const now = Date.now();
@@ -282,7 +290,7 @@ function onAwayBack(kind) {
 function watchMenu() {
   const ids = Object.keys(CAST);
   return [
-    { label: 'Keep watch (only what needs you speaks up)', type: 'checkbox', checked: settings.watchOn,
+    { label: 'Keep watch (sort what can wait into queues and debriefs)', type: 'checkbox', checked: settings.watchOn,
       click: (m) => { settings.watchOn = m.checked; saveSettings(); refreshMenu(); updateTooltip(); if (m.checked) announceWatch(); } },
     { label: 'Who’s on watch', submenu: ids.map((id) => ({
       label: CAST[id].name, type: 'radio', checked: settings.watcher === id,
@@ -845,9 +853,14 @@ function onNotification(n) {
     const r = react('notification', { bubble: shownOne });
     r.then = notificationTail(r.character, [n.app]);
     return deliver(r, toastAction(n), toastSource(n),
-      { card: toastCard(r, n), logSource: n.app, text: [n.title, n.body].filter(Boolean).join(' ') });
+      { card: toastCard(r, n), logSource: n.app, text: [n.title, n.body].filter(Boolean).join(' '), speakLater: () => batchNotification(n) });
   }
   feedAdd(toastCard({ kind: 'notification', mood: 'alert', bubble: shownOne }, n), toastAction(n), toastSource(n));
+  batchNotification(n);
+}
+
+// Speak a notification with the ones that arrive around it ("Three new ones! From Outlook!").
+function batchNotification(n) {
   notifyBatch.push(n);
   if (notifyTimer) return;
   // gather toasts that arrive together, and speak at most every 20 seconds

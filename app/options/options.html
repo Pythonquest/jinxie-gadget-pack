@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+  <title>Gadget Pack Options</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <header id="topbar">
+    <div class="brand"><span class="mark">GADGET PACK</span><span class="slash">//</span><span class="sub">OPTIONS</span></div>
+    <div class="status" id="status" aria-live="polite"></div>
+    <div class="controls">
+      <button class="wb" id="min" title="Minimize" aria-label="Minimize">&#x2013;</button>
+      <button class="wb close" id="close" title="Close" aria-label="Close">&#x2715;</button>
+    </div>
+  </header>
+  <div id="shell">
+    <nav id="tabs" role="tablist" aria-orientation="vertical" aria-label="Settings categories"></nav>
+    <main id="panels"></main>
+  </div>
+  <footer id="footer">
+    <span class="note">Every change saves as you make it and shows in the tray menu too.</span>
+    <span class="ver" id="ver"></span>
+    <button class="btn primary" id="done">Done</button>
+  </footer>
+  <div class="scan" aria-hidden="true"></div>
+  <script src="options.js"></script>
+</body>
+</html>

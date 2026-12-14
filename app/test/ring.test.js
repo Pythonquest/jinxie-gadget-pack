@@ -7,7 +7,7 @@ const { CAST, PACK_ORDER } = require('../cast/cast');
 const root = path.join(__dirname, '..');
 const ids = Object.keys(CAST);
 
-assert.deepStrictEqual(RING.ACTIONS, ['play', 'lead', 'briefing', 'recap']);
+assert.deepStrictEqual(RING.ACTIONS, ['play', 'lead', 'briefing', 'recap', 'options']);
 assert.strictEqual(RING.GADGETS.find((g) => g.id === 'briefing').member, 'bates');
 assert.strictEqual(RING.GADGETS.find((g) => g.id === 'recap').member, 'neuro');
 for (const g of RING.GADGETS) if (g.member) assert(CAST[g.member], g.member);
@@ -15,6 +15,7 @@ for (const g of RING.GADGETS) if (g.member) assert(CAST[g.member], g.member);
 // only known actions, and a lead swap only to a real member
 assert(RING.validAction({ action: 'play' }, ids));
 assert(RING.validAction({ action: 'recap' }, ids));
+assert(RING.validAction({ action: 'options' }, ids));
 assert(RING.validAction({ action: 'lead', id: 'gideon' }, ids));
 assert(!RING.validAction({ action: 'lead', id: 'nobody' }, ids));
 assert(!RING.validAction({ action: 'lead' }, ids));
@@ -25,12 +26,12 @@ assert(!RING.validAction(null, ids));
 for (const [W, hx] of [[420, 210], [780, 570], [1400, 1190], [1400, 120], [420, 380]]) {
   const head = { x: hx, y: 300 };
   const pts = RING.arcLayout(head, 170, W, 560);
-  assert.strictEqual(pts.length, 4);
+  assert.strictEqual(pts.length, RING.GADGETS.length);
   for (const p of pts) assert(p.x >= 23 && p.x <= W - 23 && p.y >= 23 && p.y <= 537, JSON.stringify({ W, hx, p }));
   if (hx - 170 >= 27) assert(pts.every((p) => p.x <= hx), 'opens to the left when there is room');
   else if (W - hx > hx) assert(pts.every((p) => p.x >= hx), 'opens to the right near the left edge');
   // distinct spots
-  assert.strictEqual(new Set(pts.map((p) => p.x + ',' + p.y)).size, 4);
+  assert.strictEqual(new Set(pts.map((p) => p.x + ',' + p.y)).size, RING.GADGETS.length);
 }
 
 // the lead-picker wheel fits even in the narrow lead-only window

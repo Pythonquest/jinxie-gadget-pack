@@ -1,12 +1,12 @@
 {
   "name": "jinxie-desktop-pet",
-  "version": "1.7.3",
+  "version": "1.8.0",
   "private": true,
   "description": "Jinxie and the Gadget Pack: floating desktop pets that speak Claude Code notifications.",
   "main": "src/main.js",
   "scripts": {
     "start": "electron .",
-    "test": "node test/events.test.js && node test/feed.test.js && node test/spam.test.js && node test/toast.test.js && node test/cast.test.js && node test/bee.test.js && node test/packaging.test.js && node test/banners.test.js && node test/watch.test.js && node test/voice.test.js && node test/games.test.js && node test/splash.test.js && node test/speech.test.js && node test/ring.test.js && node test/forget.test.js",
+    "test": "node test/events.test.js && node test/feed.test.js && node test/spam.test.js && node test/toast.test.js && node test/cast.test.js && node test/bee.test.js && node test/packaging.test.js && node test/banners.test.js && node test/watch.test.js && node test/voice.test.js && node test/games.test.js && node test/splash.test.js && node test/speech.test.js && node test/ring.test.js && node test/forget.test.js && node test/options.test.js",
     "dist": "electron-builder --win dir --x64 && node build/make-installer.js",
     "pack": "electron-builder --win dir --x64"
   },
@@ -38,6 +38,7 @@
       "voice/*.mp3",
       "games/**/*",
       "splash/**/*",
+      "options/**/*",
       "!voice/unlock_1.mp3",
       "!voice/bates_unlock_1.mp3",
       "!**/*.zip",

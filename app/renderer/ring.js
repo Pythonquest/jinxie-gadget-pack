@@ -1,4 +1,4 @@
-// The quick-start gadget ring: four neon icons that fan out in an arc beside the lead.
+// The quick-start gadget ring: five neon icons that fan out in an arc beside the lead.
 // Plain data and layout maths only, so the main process, the window and the tests share it.
 (function (root) {
   // Each gadget: what it does, whose it is (that member peeks out while you hover), and its icon.
@@ -7,6 +7,7 @@
     { id: 'lead', label: 'Choose the lead', member: null, icon: 'wheel' },
     { id: 'briefing', label: 'Bates’s briefing', member: 'bates', icon: 'notepad' },
     { id: 'recap', label: 'Neuro’s recap', member: 'neuro', icon: 'headphones' },
+    { id: 'options', label: 'Options', member: null, icon: 'gear' },
   ];
   const ACTIONS = GADGETS.map((g) => g.id);
   const HOTKEY = 'CommandOrControl+Alt+J';

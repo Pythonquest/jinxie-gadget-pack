@@ -828,6 +828,8 @@ const ICONS = {
   notepad: '<svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="1.5"/><path d="M8 2.5v3M12 2.5v3M16 2.5v3M8 10h8M8 13.5h8M8 17h5"/></svg>',
   // Neuro's headphones
   headphones: '<svg viewBox="0 0 24 24"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4.5" height="7" rx="1.6"/><rect x="16.5" y="14" width="4.5" height="7" rx="1.6"/></svg>',
+  // the Options dialog
+  gear: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v2.8M12 18.7v2.8M2.5 12h2.8M18.7 12h2.8M5.3 5.3l2 2M16.7 16.7l2 2M5.3 18.7l2-2M16.7 7.3l2-2"/><circle cx="12" cy="12" r="6.4"/></svg>',
   pin: '<svg viewBox="0 0 24 24"><path d="M9 3h6l-1 6 3 3H7l3-3z"/><path d="M12 12v9"/></svg>',
 };
 let ring = null; // { buttons: [{ g, el }], pin, peek, wheel }
@@ -942,8 +944,8 @@ function showPeek(g, el) {
   const a = g.member && actors[g.member];
   const pk = ring.peek;
   pk.querySelector('img').src = a ? faceOf(a) : faceOf(actors[leadId()]);
-  pk.querySelector('.name').textContent = a ? a.def.name : 'Pick a lead';
-  pk.querySelector('.what').textContent = g.id === 'lead' ? `Now: ${actors[leadId()].def.name}` : g.label;
+  pk.querySelector('.name').textContent = a ? a.def.name : g.id === 'lead' ? 'Pick a lead' : g.label;
+  pk.querySelector('.what').textContent = g.id === 'lead' ? `Now: ${actors[leadId()].def.name}` : g.id === 'options' ? 'Every setting, one place' : g.label;
   pk.style.setProperty('--who', a ? a.def.color : actors[leadId()].def.color);
   const bx = parseFloat(el.style.left), by = parseFloat(el.style.top);
   // on the far side of the gadget from the lead, so the peek never covers the lead's face

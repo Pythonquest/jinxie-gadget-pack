@@ -2,6 +2,7 @@
 // - Transparent, frameless, always-on-top window that floats on the desktop.
 // - Local HTTP server on 127.0.0.1 that Claude Code HTTP hooks POST to.
 // - Tray icon with Voice (always / critical only / never) / Tool-error chatter / Quit.
+// - Options dialog (options/): every tray setting on themed tabs, kept in step with the tray both ways.
 
 const { app, BrowserWindow, ipcMain, screen, Tray, Menu, nativeImage, shell, dialog, globalShortcut } = require('electron');
 const http = require('http');
@@ -28,6 +29,7 @@ const { heldSummary } = require('./game-mode');
 const { SPLASH_MODES, splashWanted } = require('./splash');
 const { forgetProgressFile } = require('./forget');
 const RING = require('../renderer/ring');
+const OPTIONS = require('./options');
 
 // Same settings folder whether Jinxie runs from source (npm start) or from the installer.
 app.setPath('userData', path.join(app.getPath('appData'), 'jinxie-desktop-pet'));
@@ -317,7 +319,7 @@ function missionMenu() {
 }
 
 // Quiet hours: the Pack still shows up, but nobody speaks out loud.
-const QUIET = { off: null, '21-6': [21, 6], '22-7': [22, 7], '23-8': [23, 8] };
+const QUIET = OPTIONS.QUIET_HOURS;
 function inQuietHours(d = new Date()) {
   const q = QUIET[settings.quietHours];
   if (!q) return false;
@@ -490,6 +492,7 @@ function ringAction(msg) {
   if (!RING.validAction(msg, Object.keys(CAST))) return;
   if (msg.action === 'play') return openGame('hub');
   if (msg.action === 'lead') return setLead(msg.id);
+  if (msg.action === 'options') return openOptions();
   if (playing()) return;
   if (msg.action === 'briefing') return sayBriefing(false);
   if (msg.action === 'recap') return sayRecap();
@@ -566,13 +569,8 @@ function startBeeWatcher() {
 function beeReporterMenu() {
   const def = GROUPS.bee;
   const current = settings.roles.bee || def.owner;
-  const pick = (id) => () => {
-    settings.roles = { ...settings.roles, bee: id };
-    if (id === def.owner) delete settings.roles.bee;
-    // Choosing a hidden member brings them back, or the lead would quietly stand in for them.
-    if (settings.hidden.includes(id)) settings.hidden = settings.hidden.filter((h) => h !== id);
-    saveSettings(); sendConfig(); refreshMenu();
-  };
+  // (choosing a hidden member brings them back: see applyOption)
+  const pick = (id) => () => applyOption('roles.bee', id);
   const items = Object.keys(CAST).map((id) => ({
     label: `${CAST[id].name}${def.owner === id ? '  (default)' : ''}`, type: 'radio',
     checked: current === id, click: pick(id),
@@ -599,18 +597,22 @@ function beeMenu() {
     { label: 'Also tell me when a run finds nothing new', type: 'checkbox', checked: !settings.beeQuietRuns,
       click: (m) => { settings.beeQuietRuns = !m.checked; saveSettings(); startBeeWatcher(); refreshMenu(); } },
     { label: !beeEnabled() ? 'Bee AI sync is off' : dir ? `Watching: ${dir}` : 'No Bee sync run report found yet', enabled: false },
-    { label: 'Choose the Bee sync outputs folder…', click: async () => {
-      const res = await dialog.showOpenDialog({ title: 'Choose the Bee sync outputs folder', properties: ['openDirectory'] });
-      if (res.canceled || !res.filePaths[0]) return;
-      const d = res.filePaths[0];
-      if (!isReportDir(d)) {
-        dialog.showMessageBox({ type: 'warning', message: 'That folder has no bee-capture-last-run.json in it.', detail: 'Pick the outputs folder where the Bee sync saves its run report.' });
-        return;
-      }
-      settings.beeSyncDir = d; saveSettings(); checkBee(); startBeeWatcher(); refreshMenu();
-    } },
+    { label: 'Choose the Bee sync outputs folder…', click: chooseBeeDir },
     { label: 'Open the Bee sync outputs folder', enabled: !!dir, click: () => dir && shell.openPath(dir) },
   ];
+}
+
+async function chooseBeeDir() {
+  const p = dialogParent();
+  const opts = { title: 'Choose the Bee sync outputs folder', properties: ['openDirectory'] };
+  const res = await (p ? dialog.showOpenDialog(p, opts) : dialog.showOpenDialog(opts));
+  if (res.canceled || !res.filePaths[0]) return;
+  const d = res.filePaths[0];
+  if (!isReportDir(d)) {
+    msgBox({ type: 'warning', message: 'That folder has no bee-capture-last-run.json in it.', detail: 'Pick the outputs folder where the Bee sync saves its run report.' });
+    return;
+  }
+  settings.beeSyncDir = d; saveSettings(); checkBee(); startBeeWatcher(); refreshMenu();
 }
 
 function startServer() {
@@ -674,9 +676,7 @@ function packMenu() {
     })) },
     { label: 'Hand-offs between members', type: 'checkbox', checked: settings.handoffs, click: toggle('handoffs') },
     { label: 'Banter after finished jobs', type: 'checkbox', checked: settings.banter, click: toggle('banter') },
-    { label: 'Quiet hours (no voice)', submenu: [
-      ['off', 'Off'], ['21-6', '9 PM to 6 AM'], ['22-7', '10 PM to 7 AM'], ['23-8', '11 PM to 8 AM'],
-    ].map(([v, label]) => ({ label, type: 'radio', checked: settings.quietHours === v,
+    { label: 'Quiet hours (no voice)', submenu: Object.entries(OPTIONS.QUIET_LABELS).map(([v, label]) => ({ label, type: 'radio', checked: settings.quietHours === v,
       click: () => { settings.quietHours = v; saveSettings(); refreshMenu(); } })) },
   ];
 }
@@ -698,6 +698,7 @@ function buildMenu() {
     { type: 'separator' },
     { label: 'Open the Pack’s log folder', click: () => shell.openPath(packLog.dir) },
     { type: 'separator' },
+    { label: 'Options…', click: () => openOptions() },
     { label: 'Gadget Pack', submenu: packMenu() },
     { label: 'Connected to Claude Code', type: 'checkbox', checked: claudeHooks.isConnected(),
       click: (m) => setClaudeHooks(m.checked) },
@@ -723,24 +724,27 @@ function buildMenu() {
       click: toggle('notificationText') },
     { label: beeEnabled() ? 'Bee AI sync' : 'Bee AI sync (off)', submenu: beeMenu() },
     { label: 'Clear notification links', click: () => feed.clear() },
-    { label: 'Reset position', click: () => {
-      const wa = screen.getPrimaryDisplay().workArea;
-      win.setPosition(wa.x + wa.width - winW() - 40, wa.y + wa.height - WIN_H);
-      settings.x = settings.y = null; saveSettings();
-    } },
+    { label: 'Reset position', click: resetPosition },
     { type: 'separator' },
     { label: 'Quit the Gadget Pack', click: () => app.quit() },
   ]);
+}
+
+function resetPosition() {
+  if (!win || win.isDestroyed()) return;
+  const wa = screen.getPrimaryDisplay().workArea;
+  win.setPosition(wa.x + wa.width - winW() - 40, wa.y + wa.height - WIN_H);
+  settings.x = settings.y = null; saveSettings();
 }
 
 // Claude Code sends its questions, finished jobs and errors to the Pack through hooks.
 function setClaudeHooks(on) {
   try {
     const file = on ? claudeHooks.connect(PORT) : claudeHooks.disconnect();
-    if (on) dialog.showMessageBox({ type: 'info', message: 'Connected to Claude Code.',
+    if (on) msgBox({ type: 'info', message: 'Connected to Claude Code.',
       detail: `The Gadget Pack will speak up when Claude Code asks a question, finishes or hits an error. Claude Code sessions that are already open pick this up the next time they start.\n\nSettings file: ${file}` });
   } catch (e) {
-    dialog.showMessageBox({ type: 'warning', message: 'Could not change Claude Code\'s settings.',
+    msgBox({ type: 'warning', message: 'Could not change Claude Code\'s settings.',
       detail: `${e.message}\n\nIf settings.json has a typo in it, fix it and try again.` });
   }
   refreshMenu();
@@ -749,22 +753,22 @@ function setClaudeHooks(on) {
 async function setBannersHidden(on) {
   try {
     if (on) {
-      const res = await dialog.showMessageBox({
+      const res = await msgBox({
         type: 'question', buttons: ['Hide banners', 'Cancel'], defaultId: 0, cancelId: 1,
         message: 'Hide other apps’ pop-up banners?',
         detail: 'Windows will stop popping up banners for your apps, and the Gadget Pack will tell you about them instead. Notifications stay on and still collect in the notification center. Do Not Disturb is not changed.\n\nYour current settings are backed up first, and you can turn banners back on from this menu or when you uninstall Jinxie. The change shows fully after you sign out and back in.',
       });
       if (res.response !== 0) return refreshMenu();
       const r = banners.hide();
-      dialog.showMessageBox({ type: 'info', message: `Pop-up banners hidden for ${r.changed} app${r.changed === 1 ? '' : 's'}.`,
+      msgBox({ type: 'info', message: `Pop-up banners hidden for ${r.changed} app${r.changed === 1 ? '' : 's'}.`,
         detail: `Backup: ${r.regBackup}\n\nSign out and back in for every app to pick it up.` });
     } else {
       const n = banners.show();
-      dialog.showMessageBox({ type: 'info', message: 'Pop-up banners are back the way they were.',
+      msgBox({ type: 'info', message: 'Pop-up banners are back the way they were.',
         detail: `${n} app${n === 1 ? '' : 's'} restored. Sign out and back in for every app to pick it up.` });
     }
   } catch (e) {
-    dialog.showMessageBox({ type: 'warning', message: 'Could not change the banner settings.', detail: e.message });
+    msgBox({ type: 'warning', message: 'Could not change the banner settings.', detail: e.message });
   }
   refreshMenu();
 }
@@ -774,7 +778,7 @@ async function offerClaudeHooks() {
   if (settings.offeredClaudeHooks) return;
   settings.offeredClaudeHooks = true; saveSettings();
   if (claudeHooks.isConnected()) return;
-  const res = await dialog.showMessageBox({
+  const res = await msgBox({
     type: 'question', buttons: ['Connect', 'Not now'], defaultId: 0, cancelId: 1,
     message: 'Connect Jinxie to Claude Code?',
     detail: 'Jinxie and the Gadget Pack can tell you when Claude Code needs an answer, finishes a job or hits an error. This adds a few hooks to Claude Code\'s settings (a backup is kept). You can change this any time from the tray menu.',
@@ -785,6 +789,7 @@ async function offerClaudeHooks() {
 // Keeps the tray's menu in step with the settings (checkmarks), whichever menu changed them.
 function refreshMenu() {
   if (tray) tray.setContextMenu(buildMenu());
+  pushOptions();
 }
 
 function buildTray() {
@@ -1028,13 +1033,145 @@ ipcMain.on('game:save', (_e, patch) => {
   if (patch.solved && typeof patch.solved === 'object') g.solved = { ...g.solved, ...patch.solved };
   if (Number.isInteger(patch.hackLevel)) g.hackLevel = Math.max(1, Math.min(99, patch.hackLevel));
   if (patch.hackBest && typeof patch.hackBest === 'object') g.hackBest = { ...g.hackBest, ...patch.hackBest };
-  settings.games = g; saveSettings();
+  settings.games = g; saveSettings(); pushOptions();
 });
 ipcMain.on('game:window', (e, what) => {
   if (!playing() || e.sender !== gameWin.webContents) return;
   if (what === 'close') gameWin.close();
   else if (what === 'minimize') gameWin.minimize();
   else if (what === 'maximize') { if (gameWin.isMaximized()) gameWin.unmaximize(); else gameWin.maximize(); }
+});
+
+// ---------- Options dialog ----------
+// Every tray setting on themed tabs (options/, src/options.js). A change from the dialog goes through
+// applyOption, which does what the tray item does; every refreshMenu() then sends the dialog the new
+// state, so the tray and the dialog agree whichever one changed a setting.
+let optionsWin = null;
+const optionsOpen = () => !!(optionsWin && !optionsWin.isDestroyed());
+// Dialogs and folder pickers sit on top of the Options window when it has the focus.
+function dialogParent() { return optionsOpen() && optionsWin.isFocused() ? optionsWin : null; }
+function msgBox(opts) { const p = dialogParent(); return p ? dialog.showMessageBox(p, opts) : dialog.showMessageBox(opts); }
+
+// A face for each member's tile: their first portrait (paths relative to options/options.html).
+let faces = null;
+function faceFiles() {
+  if (faces) return faces;
+  faces = {};
+  for (const id of Object.keys(CAST)) {
+    const dir = id === 'jinxie' ? 'portraits' : path.join('cast', id);
+    try {
+      const f = fs.readdirSync(path.join(__dirname, '..', dir)).filter((n) => /^\d+_.+\.png$/.test(n) && !n.endsWith('_mouth.png')).sort()[0];
+      if (f) faces[id] = `../${dir.replace(/\\/g, '/')}/${f}`;
+    } catch {}
+  }
+  return faces;
+}
+function currentOptions() {
+  return OPTIONS.optionsState(settings, {
+    startWithWindows: startsWithWindows(), claudeConnected: claudeHooks.isConnected(), bannersHidden: banners.isHidden(),
+    bee: { found: bee.found, reasons: bee.reasons, enabled: beeEnabled(), watching: beeWatcher ? beeWatcher.dir : null },
+    focus: { active: focusActive(), minutesLeft: focusActive() ? Math.ceil((settings.focusUntil - Date.now()) / 60e3) : 0 },
+    faces: faceFiles(), version: app.getVersion(), platform: process.platform, hotkey: RING.HOTKEY_LABEL, playing: playing(),
+  });
+}
+let pushTimer = null;
+function pushOptions() {
+  if (!optionsOpen() || pushTimer) return;
+  // a few changes in a row (a setting, then the tray refresh) send one update
+  pushTimer = setTimeout(() => { pushTimer = null; if (optionsOpen()) optionsWin.webContents.send('options:state', currentOptions()); }, 40);
+}
+
+// One setting from the dialog, applied the same way its tray item applies it.
+function applyOption(key, value) {
+  const c = OPTIONS.cleanOption(key, value, Object.keys(CAST));
+  if (!c) return refreshMenu();
+  const v = c.value;
+  switch (key) {
+    case 'display': return setDisplay(v);
+    case 'lead': return setLead(v);
+    case 'startWithWindows': setStartWithWindows(v); return refreshMenu();
+    case 'claudeConnected': return setClaudeHooks(v);
+    case 'bannersHidden': return setBannersHidden(v);
+    case 'beeTellEmpty': settings.beeQuietRuns = !v; saveSettings(); startBeeWatcher(); return refreshMenu();
+    case 'beeSyncMode': settings.beeSyncMode = v; saveSettings(); startBeeWatcher(); return refreshMenu();
+    case 'ringPinned': settings.ringPinned = v; saveSettings(); sendConfig(); return refreshMenu();
+    case 'ringHotkey': settings.ringHotkey = v; saveSettings(); setRingHotkey(); sendConfig(); return refreshMenu();
+    case 'watchOn': case 'watcher':
+      settings[key] = v; saveSettings(); refreshMenu(); updateTooltip();
+      if (key === 'watcher' || v) announceWatch();
+      return;
+    default: break;
+  }
+  const [head, tail] = key.split('.');
+  if (head === 'shown') {
+    if (tail === settings.lead) return refreshMenu(); // the lead is always shown
+    settings.hidden = v ? settings.hidden.filter((h) => h !== tail) : [...new Set([...settings.hidden, tail])];
+    saveSettings(); sendConfig(); return refreshMenu();
+  }
+  if (head === 'roles') {
+    settings.roles = { ...settings.roles, [tail]: v };
+    if (v === GROUPS[tail].owner) delete settings.roles[tail];
+    // Choosing a hidden member for the Bee sync brings them back, or the lead would quietly stand in for them.
+    if (tail === 'bee' && settings.hidden.includes(v)) settings.hidden = settings.hidden.filter((h) => h !== v);
+    saveSettings(); sendConfig(); return refreshMenu();
+  }
+  if (head === 'games') settings.games = { ...settings.games, [tail]: v };
+  else settings[key] = v;
+  saveSettings();
+  if (['claudeAppToasts', 'appNotifications', 'spamWarnings'].includes(key)) startNotifyWatcher();
+  refreshMenu();
+}
+
+function optionAction(name) {
+  if (!OPTIONS.validAction(name)) return;
+  const focus = /^focus(\d+)$/.exec(name);
+  if (focus) { if (!focusActive()) startMission(Number(focus[1])); return; }
+  switch (name) {
+    case 'playIntro': if (!playing()) showSplash(); break;
+    case 'sayHi': sendReaction(react('hello')); break;
+    case 'debriefNow': sayDebrief(); break;
+    case 'endMission': endMission(true); break;
+    case 'beeLookAgain': checkBee(); break;
+    case 'beeChooseDir': chooseBeeDir(); break;
+    case 'beeOpenDir': if (beeWatcher) shell.openPath(beeWatcher.dir); break;
+    case 'openLog': shell.openPath(packLog.dir); break;
+    case 'resetPosition': resetPosition(); break;
+    case 'clearLinks': feed.clear(); break;
+    case 'openRing': openRing(); break;
+    case 'openGames': openGame('hub'); break;
+    default: break;
+  }
+  pushOptions();
+}
+
+function openOptions(tab) {
+  if (optionsOpen()) {
+    if (tab) optionsWin.webContents.send('options:tab', tab);
+    if (optionsWin.isMinimized()) optionsWin.restore();
+    optionsWin.show(); optionsWin.focus();
+    return;
+  }
+  const wa = screen.getPrimaryDisplay().workArea;
+  const w = Math.min(980, wa.width), h = Math.min(700, wa.height);
+  optionsWin = new BrowserWindow({
+    width: w, height: h, minWidth: Math.min(820, w), minHeight: Math.min(540, h),
+    x: Math.round(wa.x + (wa.width - w) / 2), y: Math.round(wa.y + (wa.height - h) / 2),
+    frame: false, backgroundColor: '#0b0618', title: 'Gadget Pack Options', show: false,
+    icon: path.join(__dirname, '..', 'assets', 'jinxie.ico'),
+    webPreferences: { preload: path.join(__dirname, 'options-preload.js'), contextIsolation: true, nodeIntegration: false },
+  });
+  optionsWin.loadFile(path.join(__dirname, '..', 'options', 'options.html'), tab ? { query: { tab } } : {});
+  optionsWin.once('ready-to-show', () => { optionsWin.show(); optionsWin.focus(); });
+  optionsWin.on('closed', () => { optionsWin = null; });
+}
+const fromOptions = (e) => optionsOpen() && e.sender === optionsWin.webContents;
+ipcMain.handle('options:state', (e) => (fromOptions(e) ? currentOptions() : null));
+ipcMain.on('options:set', (e, msg) => { if (fromOptions(e) && msg && typeof msg === 'object') applyOption(msg.key, msg.value); });
+ipcMain.on('options:action', (e, name) => { if (fromOptions(e)) optionAction(name); });
+ipcMain.on('options:window', (e, what) => {
+  if (!fromOptions(e)) return;
+  if (what === 'close') optionsWin.close();
+  else if (what === 'minimize') optionsWin.minimize();
 });
 
 // ---------- notification links ----------

@@ -5,7 +5,7 @@
   const api = window.packGames || { state: async () => ({ settings: {}, held: 0 }), save() {}, window() {}, onHeld() {}, onGoto() {} };
   const $ = (id) => document.getElementById(id);
   const { LINES } = window.GAME_DATA;
-  let progress = { solved: {}, hackLevel: 1, hackBest: {} };
+  let progress = { solved: {}, hackLevel: 1, hackBest: {}, eyejacks: 0, eyejackSeen: false };
   let view = null;
 
   // ---------- screens ----------
@@ -91,7 +91,8 @@
   async function boot() {
     const st = await api.state();
     const s = st.settings || {};
-    progress = { solved: s.solved || {}, hackLevel: s.hackLevel || 1, hackBest: s.hackBest || {} };
+    progress = { solved: s.solved || {}, hackLevel: s.hackLevel || 1, hackBest: s.hackBest || {},
+      eyejacks: Number.isInteger(s.eyejacks) ? s.eyejacks : 0, eyejackSeen: !!s.eyejackSeen };
     Stage.setPrefs({ music: s.music !== false, voices: s.voices !== false, sfx: s.sfx !== false,
       volume: typeof s.volume === 'number' ? s.volume : 0.8, muted: !!s.muted });
     paintToggles();
@@ -103,6 +104,8 @@
         if (patch.solved) progress.solved = { ...progress.solved, ...patch.solved };
         if (patch.hackBest) progress.hackBest = { ...progress.hackBest, ...patch.hackBest };
         if (patch.hackLevel) progress.hackLevel = patch.hackLevel;
+        if (Number.isInteger(patch.eyejacks)) progress.eyejacks = Math.max(0, patch.eyejacks);
+        if (typeof patch.eyejackSeen === 'boolean') progress.eyejackSeen = patch.eyejackSeen;
         api.save(patch);
       },
       show, confetti,

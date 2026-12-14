@@ -110,6 +110,8 @@ The **Voice** setting decides what is said out loud. With **Always speak**, the 
 
 Open **Play with the Pack** from the tray menu. Collect clues to solve a **Robotown Case File**, or rotate wires to connect the circuit in **Delta Hack**. The desktop Pack steps aside during play. Notifications still enter the queues and log. Close the game for a summary of what waited. When the game room opens, the whole Pack says hi in turn: Jinxie, Bates, Neuro, Hexie and Gideon.
 
+Delta Hack has 22 networks: the first twelve, then ten bigger **Deep Delta** networks with more junctions. Stuck? Spend an **eyejack** on Neuro's **Eyejacker** (button or the E key): his mechanical eyes read the board and snap the next wrong tile into place, locked. You earn 1 eyejack for every network you finish, or 2 if you finished it without using any. Eyejacks stockpile and are saved with your game progress.
+
 ## Folders
 - `app/` Electron + three.js desktop pet. `app/models/jinxie.glb` is built by the Blender script. Set `JINXIE_MODE=3d` to use it instead of the default portraits. The 3D mode shows a placeholder if the model is missing.
 - `blender/build_jinxie.py` builds, rigs and animates Jinxie, exports the glb and renders previews to `renders/`.

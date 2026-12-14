@@ -55,3 +55,25 @@ assert(!/label: 'Mute voice'/.test(main));
 assert(!/settings\.muted/.test(main));
 assert(/sendReaction\(greeting\(castSettings\(\)\)\)/.test(main));
 console.log('speech tests passed');
+
+// On watch: "Always speak" still speaks what the watch holds back (Bates's notifications, Hexie's ad
+// warnings, Neuro's network drops...), except during a focus mission. Other modes keep the watch quiet.
+{
+  const { speaksOnWatch } = require('../src/speech');
+  const { triage } = require('../src/watch');
+  const { whoHandles } = require('../cast/cast');
+  for (const t of ['later', 'handled']) {
+    assert(speaksOnWatch('always', t), t);
+    assert(!speaksOnWatch('always', t, true), t + ' focus');
+    assert(!speaksOnWatch('critical', t), t + ' critical');
+    assert(!speaksOnWatch('never', t), t + ' never');
+  }
+  assert(speaksOnWatch('always', 'now', true));
+  assert(speaksOnWatch('critical', 'now'));
+  assert(!speaksOnWatch('never', 'now'));
+  // every member gets spoken work on watch with "Always speak"
+  const kinds = ['notification', 'marketing', 'offline', 'online', 'beeSync', 'idle', 'lock', 'wake', 'batteryLow', 'question', 'error'];
+  const voiced = new Set(kinds.filter((k) => speaksOnWatch('always', triage(k))).map((k) => whoHandles(k, {})));
+  for (const id of ['jinxie', 'bates', 'hexie', 'gideon', 'neuro']) assert(voiced.has(id), id + ' speaks on watch');
+}
+console.log('speech on watch ok');

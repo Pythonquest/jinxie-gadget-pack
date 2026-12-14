@@ -84,15 +84,17 @@ The Pack has your back so you don't have to keep checking. One member is **on wa
 | Pile | What goes there | What happens |
 |---|---|---|
 | Needs you now | Claude questions, permission prompts, errors, rate limits, finished jobs, phishing, critical battery, notifications that say they're urgent | Spoken right away, card marked with a yellow dot |
-| Can wait | Other apps' notifications, Claude idle reminders, low battery, network drops, Bee sync errors | Goes in the queue quietly and into the next debrief |
-| Handled | Ads, tool failures Claude retries, lock and unlock, sleep and wake, power and screen changes, Bee syncs | Only logged; the debrief says how many |
+| Can wait | Other apps' notifications, Claude idle reminders, low battery, network drops, Bee sync errors | Goes in the queue and into the next debrief |
+| Handled | Ads, tool failures Claude retries, lock and unlock, sleep and wake, power and screen changes, Bee syncs | Logged; the debrief says how many |
+
+The **Voice** setting decides what is said out loud. With **Always speak**, the member whose job it is still speaks "can wait" and "handled" items as they land (other apps' notifications are grouped, at most one spoken batch every 20 seconds), and the watch still sorts them into queues and debriefs. With **Only for critical events**, those two piles stay quiet. During a focus mission they always wait quietly.
 
 - **Debriefs**: the one on watch gives one short summary on a daytime schedule you pick (every hour, every two hours, four times a day, or only when you ask), and after you've been away 10 minutes or more. Nothing new means no debrief.
 - **Anything need me?** gives the list, or a clear all-clear so you can trust the quiet. When you dismiss the last thing that needed you, the one on watch says all clear on their own.
 - **Focus missions** (25, 50 or 90 minutes): Hexie announces it, only "needs you now" gets through (finished jobs wait too), no hand-offs or banter, and the tray shows the minutes left. Hexie cheers at the end and you get a debrief of what came in.
 - **Bates steps in** with something grounding ("Nothing is on fire. One thing at a time.") when an error, rate limit or critical battery warning lands, or when three things need you within ten minutes. At most once every fifteen minutes.
 - **Neuro's wins** shows what got finished today (jobs per project, focus missions, Bee syncs), and does it on its own when you lock the PC after 5 PM.
-- Settings are under **Pack on watch** in the menu. Turn off **Keep watch** to hear routine events as they arrive. See the [watch recordings](app/voice/watch-lines.tsv).
+- Settings are under **Pack on watch** in the menu. Turn off **Keep watch** to skip the sorting and debriefs. See the [watch recordings](app/voice/watch-lines.tsv).
 
 ### Play with the Pack
 

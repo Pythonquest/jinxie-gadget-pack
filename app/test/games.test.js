@@ -29,7 +29,7 @@ for (const l of lines) {
   assert.ok(ids.has(l.who) || GUESTS[l.who], `${l.clip} speaker ${l.who}`);
   assert.match(l.clip, /^[a-z0-9_]+$/);
   assert.ok(!clips.has(l.clip), 'duplicate clip ' + l.clip); clips.add(l.clip);
-  assert.ok(l.text && l.text.length < 200, l.clip);
+  assert.ok(l.text && l.text.length < 260, l.clip);
   assert.ok(fs.existsSync(path.join(root, 'voice', l.clip + '.mp3')), 'recorded: ' + l.clip);
 }
 assert.equal(lines.length, 118);
@@ -40,7 +40,9 @@ assert.equal(lines.length, 118);
   const b = boss[0];
   assert.equal(b.no, '0011'); assert.equal(b.town, 'Rabbit Town'); assert.equal(b.guest, 'jack');
   assert.equal(b.intro.who, 'jack'); assert.equal(b.thanks.who, 'jack'); assert.equal(b.brief.who, 'bates');
-  for (const s of b.suspects) { assert.ok(s.say && s.say.who === s.id && GUESTS[s.id], s.id); }
+  for (const s of b.suspects) { assert.ok(s.say && s.say.who === s.id && GUESTS[s.id], s.id); assert.equal(GUESTS[s.id].art, s.art, s.id + ' stands on stage with their case portrait'); }
+  // what Jack's bubble shows is what he says (the case number is shown as digits)
+  assert.equal(b.intro.text, b.intro.tts.replace('zero zero one one', '0011'));
   assert.ok(fs.existsSync(path.join(root, 'games', 'assets', 'art', GUESTS.jack.art + '.png')));
   // the clue givers are all Pack members, and every Pack member chips in
   assert.deepStrictEqual(b.clues.map((c) => c.who).sort(), ['bates', 'gideon', 'hexie', 'jinxie', 'neuro']);

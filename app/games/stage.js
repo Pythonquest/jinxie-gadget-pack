@@ -301,14 +301,26 @@
     talk.active = false; talk.actor = null;
   }
 
+  // Case guests (Inspector Jack, suspects): their own voice and name tag, no bust on the stage.
+  // The speech box points at the middle of the stage; the case screen lights up their card.
+  const guests = {};
+  function guestActor(id) {
+    const g = ((window.GAME_DATA || {}).GUESTS || {})[id];
+    if (!g) return null;
+    if (!guests[id]) guests[id] = { id, guest: true, def: { name: g.name, color: g.color }, portraits: {}, hop: 0, cheer: 0, shake: 0, x: 0 };
+    guests[id].x = W / 2;
+    return guests[id];
+  }
+
   // One line: face, gesture, speech box, their recorded voice (or their chime), then a short hold.
   async function say(line, opts = {}) {
     if (!line) return;
-    const a = actors[line.who] || actors.jinxie;
+    const a = actors[line.who] || guestActor(line.who) || actors.jinxie;
+    if (opts.onStart) opts.onStart();
     const id = ++sayId;
     hush();
     setFace(a, line.face);
-    if (opts.anim === 'cheer') { a.cheer = 1.6; burst(a.id, 40); } else a.hop = 0.5;
+    if (opts.anim === 'cheer' && !a.guest) { a.cheer = 1.6; burst(a.id, 40); } else a.hop = 0.5;
     if (opts.anim === 'shake') a.shake = 0.5;
     showSay(a, line.text);
     talk.actor = a;

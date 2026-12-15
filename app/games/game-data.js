@@ -238,7 +238,50 @@
       solved: { clip: 'cf0010_solved', who: 'jinxie', face: 'cheering',
         text: 'Doze borrowed it to put stars over the sick kiddos\' beds. So now the planetarium does a star show at the hospital every week. Hanamaru, Doze!' },
     },
+    {
+      // BOSS LEVEL: Inspector Jack of the Rabbit Town Police Department brings the case.
+      // Bates opens, Jack lays it out, each suspect makes a statement, then five clues (Bates finds one too).
+      no: '0011', boss: true, town: 'Rabbit Town', name: 'The Midnight Moonstone', culprit: 'fortune', guest: 'jack',
+      brief: { clip: 'cf0011_boss_bates', who: 'bates', face: 'explaining',
+        text: 'Heads up, Pack. This one\'s a boss level. Inspector Jack of the Rabbit Town Police Department is here, and he asked for us by name.' },
+      intro: { clip: 'cf0011_intro', who: 'jack',
+        text: 'Rabbit Town Case File 0011: The Midnight Moonstone. The gala lights went out for 90 seconds. Then the Moonstone was gone, and Switchback\'s calling card sat in the empty case.',
+        tts: 'Rabbit Town Case File zero zero one one. The Midnight Moonstone. At the Moon Festival gala, the lights went out for ninety seconds. When they came back on, the Moonstone was gone, and Switchback\'s calling card was sitting in the empty case.' },
+      suspects: [
+        { id: 'switchback', name: 'Switchback', art: 'suspect_switchback', bio: 'Reformed ex-thief. Says he has been straight for two years. That calling card used to be his trademark.',
+          say: { clip: 'cf0011_say_switchback', who: 'switchback', text: 'I\'ve been straight for two years, Inspector. Yeah, I was at the gala. But somebody wants you looking at me real hard.' } },
+        { id: 'sally', name: 'Sally Chive', art: 'suspect_sally', bio: 'Plucky reporter for the Rabbit Town Daily. Never goes anywhere without her camera drone.',
+          say: { clip: 'cf0011_say_sally', who: 'sally', text: 'Sally Chive, Rabbit Town Daily! My drone was streaming the gala live all night long. Check the footage, I dare you!' } },
+        { id: 'fortune', name: 'Fortune', art: 'suspect_fortune', bio: 'Shady regular on the gala circuit. Sunglasses day and night, and luck that never seems to run out.',
+          say: { clip: 'cf0011_say_fortune', who: 'fortune', text: 'Me? I only came for the music, darling. Luck just has a way of finding me.' } },
+      ],
+      clues: [
+        { clip: 'cf0011_clue_hexie', who: 'hexie', face: 'surprised', short: 'The calling card is printed. Switchback drew his by hand.',
+          text: 'Golly, look at this calling card! It\'s printed. Switchback always drew his by hand, every single one. Somebody copied it!' },
+        { clip: 'cf0011_clue_neuro', who: 'neuro', face: 'thinking', short: 'Eyejacker: the lock was opened with the real code, not picked.',
+          text: 'Dude, I eyejacked the display lock from clear across the hall. Not one scratch. Somebody punched in the real code, brah. And Switchback always picked his locks.' },
+        { clip: 'cf0011_clue_gideon', who: 'gideon', face: 'pondering', short: 'Bare paw prints by the case. No boot treads.',
+          text: 'Um, there are paw prints in the dust right by the case. Bare paws. No boot treads at all.' },
+        { clip: 'cf0011_clue_jinxie', who: 'jinxie', face: 'hologram', short: 'Sally\'s stream: she danced through the blackout. Someone in sunglasses slipped by.',
+          text: 'Jinxie hacked Sally\'s drone stream! She was on the dance floor the whole blackout. And lookie, somebody in sunglasses slippin\' past the Moonstone room, neh?' },
+        { clip: 'cf0011_clue_bates', who: 'bates', face: 'pondering', short: 'Only gala patrons had the display code. Fortune is a patron.',
+          text: 'I checked the museum records. Only the gala\'s patrons were given the display code. And one of those patrons is Fortune.' },
+      ],
+      solved: { clip: 'cf0011_solved', who: 'jinxie', face: 'cheering',
+        text: 'Fortune did it! She used her patron code, slipped in during the blackout, and left a fake card to frame Switchback. No luck\'s gettin\' her out of this one, sure as sure!' },
+      thanks: { clip: 'cf0011_thanks_jack', who: 'jack',
+        text: 'Fine work, Gadget Pack. The Moonstone goes home tonight. And Switchback, looks like you really did go straight. The RPD owes you one.' },
+    },
   ];
+
+  // Guests who speak in a case but aren't in the Pack: their own recorded voices, no stage bust.
+  // (voice = ElevenLabs library voice the lines were recorded with)
+  const GUESTS = {
+    jack: { name: 'Inspector Jack', title: 'Rabbit Town Police Dept.', color: '#e8b45c', art: 'guest_jack', voice: 'eR8vsPZKHCfpn1pfTMTZ' },
+    switchback: { name: 'Switchback', color: '#5fd4ff', voice: 'TVXI3QldmALsuhmYb6Kc' },
+    sally: { name: 'Sally Chive', color: '#c9a2ff', voice: 'xJRXl2nYduTd7GdX8s7Q' },
+    fortune: { name: 'Fortune', color: '#ff5a6e', voice: 'yX1d4od5qd09pvOQx88H' },
+  };
 
   // ---------- everything else the gang says ----------
   const LINES = {
@@ -318,12 +361,12 @@
   // Every recorded line in one list (for the recording sheet and the tests).
   function allLines() {
     const out = [];
-    for (const c of CASES) out.push(c.intro, ...c.clues, c.solved);
+    for (const c of CASES) out.push(...[c.brief, c.intro, ...c.suspects.map((x) => x.say), ...c.clues, c.solved, c.thanks].filter(Boolean));
     for (const v of Object.values(LINES)) out.push(...(Array.isArray(v) ? v : [v]));
     return out;
   }
 
-  const api = { CASES, LINES, allLines };
+  const api = { CASES, GUESTS, LINES, allLines };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.GAME_DATA = api;
 })(typeof window !== 'undefined' ? window : this);

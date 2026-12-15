@@ -110,7 +110,7 @@ The **Voice** setting decides what is said out loud. With **Always speak**, the 
 
 Open **Play with the Pack** from the tray menu. Collect clues to solve a **Robotown Case File**, or rotate wires to connect the circuit in **Delta Hack**. The desktop Pack steps aside during play. Notifications still enter the queues and log. Close the game for a summary of what waited. When the game room opens, the whole Pack says hi in turn: Jinxie, Bates, Neuro, Hexie and Gideon.
 
-There are ten Robotown Case Files (0001 to 0010), from The Stopped Clocktower to The Stolen Starlight.
+There are ten Robotown Case Files (0001 to 0010), from The Stopped Clocktower to The Stolen Starlight, plus a **Boss Level**: Rabbit Town Case File 0011, The Midnight Moonstone. Inspector Jack of the Rabbit Town Police Department brings it to the Pack, and the suspects (Switchback, Sally Chive and Fortune) each speak up in their own voices before five clues come in.
 
 Delta Hack has 22 networks: the first twelve, then ten bigger **Deep Delta** networks with more junctions. Stuck? Spend an **eyejack** on Neuro's **Eyejacker** (button or the E key): his mechanical eyes read the board and snap the next wrong tile into place, locked. You earn 1 eyejack for every network you finish, or 2 if you finished it without using any. Eyejacks stockpile and are saved with your game progress.
 

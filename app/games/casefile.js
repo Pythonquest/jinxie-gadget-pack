@@ -2,13 +2,15 @@
 // recorded voice), and you name the culprit from three suspects.
 /* global GAME_DATA, Stage */
 (function () {
-  const { CASES, LINES } = window.GAME_DATA;
+  const { CASES, GUESTS, LINES } = window.GAME_DATA;
   const $ = (id) => document.getElementById(id);
   let app = null;           // set by app.js: { progress, save, show }
   let cur = null;           // { c, step, wrong, picked, solved }
   let run = 0;              // bumps when a case is left, so old timers stop
 
-  const caseTitle = (c) => `Robotown Case File ${c.no}:${c.name}`;
+  const town = (c) => c.town || 'Robotown';
+  const caseTitle = (c) => `${c.boss ? 'Boss Level: ' : ''}${town(c)} Case File ${c.no}:${c.name}`;
+  const lastClue = () => cur.c.clues.length - 1;
 
   function renderList() {
     const box = $('folders');
@@ -16,12 +18,13 @@
     CASES.forEach((c, i) => {
       const solved = app.progress().solved[c.no];
       const b = document.createElement('button');
-      b.className = 'folder' + (solved ? ' solved' : '');
+      b.className = 'folder' + (solved ? ' solved' : '') + (c.boss ? ' boss' : '');
       b.style.setProperty('--d', `${i * 70}ms`);
       b.innerHTML = '<span class="tab"></span><span class="no"></span><span class="name"></span><span class="who"></span><span class="stamp">SOLVED</span><span class="stars"></span>';
-      b.querySelector('.no').textContent = `CASE FILE ${c.no}`;
+      b.querySelector('.no').textContent = c.boss ? `BOSS LEVEL · ${town(c).toUpperCase()} ${c.no}` : `CASE FILE ${c.no}`;
       b.querySelector('.name').textContent = c.name;
       b.querySelector('.who').textContent = c.suspects.map((s) => s.name).join(' · ');
+      if (c.boss && c.guest && GUESTS[c.guest]) { const im = document.createElement('img'); im.className = 'guestart'; im.alt = ''; im.src = `assets/art/${GUESTS[c.guest].art}.png`; b.appendChild(im); }
       if (solved) b.querySelector('.stars').textContent = '★'.repeat(solved.stars || 1) + '☆'.repeat(3 - (solved.stars || 1));
       b.addEventListener('mouseenter', () => Stage.sfx('hover', 0.4));
       b.addEventListener('click', () => { Stage.sfx('click'); start(c); });
@@ -47,7 +50,7 @@
     d.querySelector('.initial').textContent = s.name[0];
     d.querySelector('.sname').textContent = s.name;
     d.querySelector('.sbio').textContent = s.bio;
-    d.addEventListener('mouseenter', () => { if (cur && cur.step >= 4 && !cur.solved) Stage.sfx('hover', 0.4); });
+    d.addEventListener('mouseenter', () => { if (cur && cur.step >= lastClue() && !cur.solved) Stage.sfx('hover', 0.4); });
     d.addEventListener('click', () => pickSuspect(s.id));
     return d;
   }
@@ -56,7 +59,11 @@
     const my = ++run;
     cur = { c, step: -1, wrong: 0, picked: null, solved: false, struck: new Set() };
     app.show('case', 'casefile', 'bg_casefile');
-    $('caseNo').textContent = `ROBOTOWN CASE FILE ${c.no}`;
+    $('caseNo').textContent = `${c.boss ? 'BOSS LEVEL · ' : ''}${town(c).toUpperCase()} CASE FILE ${c.no}`;
+    document.getElementById('case').classList.toggle('boss', !!c.boss);
+    const g = c.guest && GUESTS[c.guest], gb = $('caseGuest');
+    gb.classList.toggle('hidden', !g);
+    if (g) { gb.querySelector('img').src = `assets/art/${g.art}.png`; gb.querySelector('.gname').textContent = g.name; gb.querySelector('.gtitle').textContent = g.title || ''; }
     $('caseName').textContent = c.name;
     document.title = caseTitle(c);
     const lineup = $('lineup'); lineup.textContent = '';
@@ -75,14 +82,27 @@
     $('btnAccuse').classList.remove('hidden'); $('btnAccuse').disabled = true;
     $('btnNextCase').classList.add('hidden'); $('btnCaseList').classList.add('hidden');
     Stage.sfx('whoosh');
-    await Stage.say(c.intro);
+    if (c.brief) { await Stage.say(c.brief); if (my !== run) return; }
+    await sayLit(c.intro);
     if (my !== run) return;
+    // boss level: each suspect gets a word in first
+    for (const s of c.suspects) {
+      if (!s.say) continue;
+      await sayLit(s.say);
+      if (my !== run) return;
+    }
     nextClueManual(my);
+  }
+
+  // A guest's line lights up whoever is talking: the visiting inspector's badge or a suspect's card.
+  async function sayLit(line, opts) {
+    const el = line.who === (cur && cur.c.guest) ? $('caseGuest') : [...$('lineup').children].find((d) => d.dataset.id === line.who);
+    try { await Stage.say(line, { ...opts, onStart: () => el && el.classList.add('speaking') }); } finally { if (el) el.classList.remove('speaking'); }
   }
 
   // Clicking "Next clue" skips the line that's playing and moves on.
   function skipToNext() {
-    if (!cur || cur.step >= 3) return;
+    if (!cur || cur.step >= lastClue()) return;
     Stage.hush();
     run++;
     const my = run;
@@ -103,14 +123,14 @@
     await Stage.say(cl);
     if (my !== run) return;
     li.classList.remove('new');
-    if (cur.step < 3) return nextClueManual(my);
+    if (cur.step < lastClue()) return nextClueManual(my);
     $('btnNextClue').classList.add('hidden');
     document.getElementById('lineup').classList.add('choosing');
     Stage.say(LINES.cfAccuse);
   }
 
   function pickSuspect(id) {
-    if (!cur || cur.solved || cur.step < 3 || cur.struck.has(id)) return;
+    if (!cur || cur.solved || cur.step < lastClue() || cur.struck.has(id)) return;
     cur.picked = id;
     Stage.sfx('click');
     for (const d of $('lineup').children) d.classList.toggle('picked', d.dataset.id === id);
@@ -146,6 +166,7 @@
     Stage.cheer(['jinxie', 'hexie', 'gideon', 'neuro', 'bates']);
     await Stage.say(cur.c.solved, { anim: 'cheer' });
     if (my !== run) return;
+    if (cur.c.thanks) { await sayLit(cur.c.thanks, { hold: 400 }); if (my !== run) return; }
     await Stage.say(Stage.pick(LINES.cfRight), { anim: 'cheer', hold: 400 });
     if (my !== run) return;
     const allDone = CASES.every((c) => app.progress().solved[c.no]);

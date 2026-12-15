@@ -32,7 +32,9 @@ for (const l of lines) {
   assert.ok(l.text && l.text.length < 200, l.clip);
   assert.ok(fs.existsSync(path.join(root, 'voice', l.clip + '.mp3')), 'recorded: ' + l.clip);
 }
-assert.equal(lines.length, 63);
+assert.equal(lines.length, 65);
+// every Pack member opens game time with their own line
+assert.deepStrictEqual(LINES.hubHello.map((l) => l.who).concat(LINES.hubPaused.who).sort(), ['bates', 'gideon', 'hexie', 'jinxie', 'neuro']);
 for (const k of ['hubHello', 'hubBye', 'cfWrong', 'cfRight', 'dhStart', 'dhClear']) assert.ok(Array.isArray(LINES[k]) && LINES[k].length >= 2, k);
 
 // ---- music, sound effects, backgrounds ----

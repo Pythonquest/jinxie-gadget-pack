@@ -131,6 +131,8 @@
     hubHello: [
       { clip: 'games_hello_jinxie', who: 'jinxie', face: 'cheering', text: 'Game time! Pick a game and the whole Pack\'ll hang out with y\'all!', tts: 'Game time! [giggles] Pick a game and the whole Pack\'ll hang out with y\'all!' },
       { clip: 'games_hello_neuro', who: 'neuro', face: 'wave', text: 'Bros! Game night! I\'ll handle the tunes.' },
+      { clip: 'games_hello_hexie', who: 'hexie', face: 'excited', text: 'Golly, game night! I\'m workin\' the door, so nobody\'s crashin\' our fun. Willikers, let\'s play!' },
+      { clip: 'games_hello_gideon', who: 'gideon', face: 'shy', text: 'Um, hi. I\'ve been practicing all week. I think... I might actually be good at this.' },
     ],
     hubPaused: { clip: 'games_paused_bates', who: 'bates', face: 'gentle', text: 'I\'ll hold your notifications while you play. They\'ll be waiting when you\'re done.' },
     hubBye: [

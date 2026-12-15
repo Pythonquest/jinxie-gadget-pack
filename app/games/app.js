@@ -33,8 +33,11 @@
     await Stage.say(LINES.hubHello[0], { hold: 300 });
     if (view !== 'hub') return;
     await Stage.say(LINES.hubPaused, { hold: 300 });
-    if (view !== 'hub') return;
-    Stage.say(LINES.hubHello[1]);
+    // then the rest of the gang says hi in turn (Neuro, Hexie, Gideon), stopping if a game is picked
+    for (const line of LINES.hubHello.slice(1)) {
+      if (view !== 'hub') return;
+      await Stage.say(line, { hold: 300 });
+    }
   }
   function go(which, greet = true) {
     Stage.resume();

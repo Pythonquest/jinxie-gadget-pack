@@ -1,13 +1,21 @@
 // Delta Hack: a circuit puzzle. Every tile is a piece of wire; spin them until every node is linked
-// back to the Delta core in the middle. Twelve networks, each one bigger. Jinxie cheers you on,
-// and the rest of the Pack chimes in when a network lights up.
+// back to the Delta core in the middle. Twenty-two networks, each one bigger: the first twelve, then
+// ten Deep Delta networks with more junctions. Jinxie cheers you on, and the rest of the Pack chimes
+// in when a network lights up.
+// Eyejacker: Neuro's mechanical eyes can read a circuit from across the room. Each eyejack you spend
+// snaps the next wrong tile into place and locks it. You earn 1 per network you finish, 2 if you
+// finished it without spending any. They stockpile and are saved with your game progress.
 /* global GAME_DATA, Stage */
 (function () {
   const { LINES } = window.GAME_DATA;
   const $ = (id) => document.getElementById(id);
   const N = 1, E = 2, S = 4, Wd = 8;
   const DIRS = [[N, 0, -1, S], [E, 1, 0, Wd], [S, 0, 1, N], [Wd, -1, 0, E]];
-  const SIZES = [4, 5, 5, 5, 6, 6, 6, 7, 7, 7, 8, 8];
+  const SIZES = [4, 5, 5, 5, 6, 6, 6, 7, 7, 7, 8, 8,
+    // Deep Delta (13-22)
+    8, 9, 9, 9, 10, 10, 10, 11, 11, 12];
+  const DEEP = 13; // first Deep Delta network
+  const EARN_CLEAN = 2, EARN_HINTED = 1; // eyejacks for a finished network
   const LEVELS = SIZES.length;
   const rotCW = (m) => ((m << 1) | (m >> 3)) & 15;
   const rotCCW = (m) => ((m >> 1) | ((m & 1) << 3)) & 15;
@@ -33,8 +41,8 @@
       const i = Math.floor(rand() * frontier.length);
       const [x, y, nx, ny, b, ob] = frontier.splice(i, 1)[0];
       if (seen[ny][nx]) continue;
-      // keep crossings rare so the board stays readable
-      if (bits(sol[y][x]) >= 3 && rand() < 0.85 && frontier.some((f) => !seen[f[3]][f[2]] && f[2] === nx && f[3] === ny && (f[0] !== x || f[1] !== y))) continue;
+      // keep crossings rare so the board stays readable (Deep Delta allows more junctions)
+      if (bits(sol[y][x]) >= 3 && rand() < (level >= DEEP ? 0.55 : 0.85) && frontier.some((f) => !seen[f[3]][f[2]] && f[2] === nx && f[3] === ny && (f[0] !== x || f[1] !== y))) continue;
       sol[y][x] |= b; sol[ny][nx] |= ob; seen[ny][nx] = true;
       addEdges(nx, ny);
     }
@@ -42,7 +50,7 @@
     for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
       let m = sol[y][x]; const spins = Math.floor(rand() * 4);
       for (let k = 0; k < spins; k++) m = rotCW(m);
-      tiles.push({ x, y, m, sol: sol[y][x], anim: 0, lit: false, flash: 0 });
+      tiles.push({ x, y, m, sol: sol[y][x], anim: 0, lit: false, flash: 0, locked: false, scan: 0 });
     }
     // never hand out a board that's already solved
     const b = { n, core, tiles, nodes: tiles.filter((t) => bits(t.sol) === 1 && !(t.x === core.x && t.y === core.y)).length };
@@ -72,12 +80,29 @@
     return true;
   }
   const isNode = (b, t) => bits(t.m) === 1 && !(t.x === b.core.x && t.y === b.core.y);
+  // Eyejacker target: walk the network out from the core along the true wiring and take the first
+  // tile that isn't facing the right way yet, so the hint always grows the lit part of the board.
+  function eyejackTarget(b) {
+    const start = at(b, b.core.x, b.core.y);
+    const seen = new Set([start]); const q = [start];
+    while (q.length) {
+      const t = q.shift();
+      if (t.m !== t.sol && !t.locked) return t;
+      for (const [bit, dx, dy] of DIRS) {
+        if (!(t.sol & bit)) continue;
+        const o = at(b, t.x + dx, t.y + dy);
+        if (o && !seen.has(o)) { seen.add(o); q.push(o); }
+      }
+    }
+    return null;
+  }
+  const earned = (used) => (used ? EARN_HINTED : EARN_CLEAN);
   const litNodes = (b) => b.tiles.filter((t) => t.lit && isNode(b, t)).length;
 
   // ---------- state ----------
   let app = null;
   let board = null, level = 1, moves = 0, t0 = 0, elapsed = 0, done = false;
-  let saidHalf = false, hinted = 0, lastProgress = 0, lastLit = 0, salt = 0;
+  let saidHalf = false, hinted = 0, lastProgress = 0, lastLit = 0, salt = 0, jacksUsed = 0;
   let canvas, ctx, W = 0, H = 0, DPR = 1, cell = 60, ox = 0, oy = 0, hover = null;
   const particles = [];
   let running = false, introDone = false;
@@ -94,6 +119,12 @@
 
   function updateHud() {
     $('hackLevel').textContent = `${level} / ${LEVELS}`;
+    $('hackTier').classList.toggle('hidden', level < DEEP);
+    const jacks = app.progress().eyejacks || 0;
+    $('hackJacks').textContent = String(jacks);
+    $('btnEyejack').disabled = done;
+    $('btnEyejack').classList.toggle('empty', jacks < 1);
+    $('hackJacksUsed').textContent = jacksUsed ? `${jacksUsed} used here, finish for +${EARN_HINTED}` : `Finish without one for +${EARN_CLEAN}`;
     const lit = board ? litNodes(board) : 0, total = board ? board.nodes : 0;
     $('hackLit').textContent = `${lit} / ${total}`;
     $('hackBar').style.width = total ? `${(lit / total) * 100}%` : '0%';
@@ -109,16 +140,48 @@
   function load(lv, greet = true) {
     level = Math.max(1, Math.min(LEVELS, lv));
     board = makeLevel(level, salt);
-    moves = 0; t0 = 0; elapsed = 0; done = false; saidHalf = false; hinted = 0;
+    moves = 0; t0 = 0; elapsed = 0; done = false; saidHalf = false; hinted = 0; jacksUsed = 0;
     lastProgress = performance.now(); lastLit = litNodes(board);
     layout(); updateHud();
     canvas.classList.remove('won');
     Stage.sfx('start', 0.8);
-    if (greet) { Stage.say(!introDone ? LINES.dhIntro : LINES.dhStart[(level - 1) % LINES.dhStart.length]); introDone = true; }
+    canvas.classList.toggle('deep', level >= DEEP);
+    if (greet) { Stage.say(startLine()); introDone = true; }
+  }
+
+  function startLine() {
+    if (!introDone) return LINES.dhIntro;
+    if (level === DEEP) return LINES.dhDeep;
+    return LINES.dhStart[(level - 1) % LINES.dhStart.length];
+  }
+
+  // ---------- Eyejacker ----------
+  function eyejack() {
+    if (done || !board) return;
+    Stage.resume();
+    const have = app.progress().eyejacks || 0;
+    if (have < 1) { Stage.sfx('wrong', 0.6); Stage.say(LINES.ejEmpty); return; }
+    const t = eyejackTarget(board);
+    if (!t) return;
+    app.save({ eyejacks: have - 1 });
+    jacksUsed++;
+    if (!t0) t0 = performance.now();
+    const before = new Set(board.tiles.filter((q) => q.lit && isNode(board, q)));
+    t.m = t.sol; t.locked = true; t.scan = 1; t.anim = Math.PI / 2;
+    Stage.sfx('glitch', 0.7);
+    sparkAt(t, '#7dff3c', 22);
+    power(board);
+    const fresh = board.tiles.filter((q) => q.lit && isNode(board, q) && !before.has(q));
+    if (fresh.length) { Stage.sfx('power', 0.55); for (const q of fresh) { q.flash = 1; sparkAt(q, '#7dff3c', 10); } }
+    lastProgress = performance.now(); lastLit = litNodes(board);
+    updateHud();
+    if (solved(board)) { win(); return; }
+    Stage.say(LINES.ejUse[(jacksUsed - 1) % LINES.ejUse.length]);
   }
 
   function spin(t, dir) {
     if (done || !t) return;
+    if (t.locked) { t.scan = Math.max(t.scan, 0.35); Stage.sfx('hover', 0.4); return; }
     if (t.x === board.core.x && t.y === board.core.y && bits(t.m) === 4) return;
     t.m = dir > 0 ? rotCW(t.m) : rotCCW(t.m);
     t.anim = dir > 0 ? -Math.PI / 2 : Math.PI / 2;
@@ -150,16 +213,33 @@
     for (const t of board.tiles) { t.flash = 1; if (Math.random() < 0.4) sparkAt(t, Math.random() < 0.5 ? '#3cf0ff' : '#ff4fd8', 6); }
     Stage.sfx('clear');
     app.confetti();
-    const best = app.progress().hackBest[level];
+    const p = app.progress();
+    const best = p.hackBest[level];
     const rec = !best || elapsed < best.time ? { time: Math.round(elapsed), moves } : best;
-    app.save({ hackBest: { [level]: rec }, hackLevel: Math.max(app.progress().hackLevel, Math.min(LEVELS, level + 1)) });
+    const gain = earned(jacksUsed), firstJack = !p.eyejackSeen;
+    app.save({ hackBest: { [level]: rec }, hackLevel: Math.max(p.hackLevel, Math.min(LEVELS, level + 1)),
+      eyejacks: (p.eyejacks || 0) + gain, eyejackSeen: true });
     updateHud();
+    showGain(gain);
     const cheers = ['jinxie', 'neuro', 'gideon', 'hexie', 'bates'];
     Stage.cheer(cheers);
-    if (level === LEVELS) { Stage.sfx('victory'); await Stage.say(LINES.dhAll, { anim: 'cheer' }); return; }
-    const fast = elapsed < board.n * board.n * 1000;
-    const line = fast ? LINES.dhFast : LINES.dhClear[(level - 1) % LINES.dhClear.length];
-    await Stage.say(line, { anim: 'cheer' });
+    const me = level;
+    if (level === LEVELS) { Stage.sfx('victory'); await Stage.say(LINES.dhAllDeep, { anim: 'cheer' }); return; }
+    if (level === DEEP - 1) { Stage.sfx('victory'); await Stage.say(LINES.dhAll, { anim: 'cheer' }); }
+    else {
+      const fast = elapsed < board.n * board.n * 1000;
+      const line = fast ? LINES.dhFast : LINES.dhClear[(level - 1) % LINES.dhClear.length];
+      await Stage.say(line, { anim: 'cheer' });
+    }
+    // Neuro explains the Eyejacker the first time you earn some, and now and then brags about a clean run
+    if (!done || level !== me) return;
+    if (firstJack) await Stage.say(LINES.ejIntro);
+    else if (!jacksUsed && Math.random() < 0.35) await Stage.say(Stage.pick(LINES.ejBonus));
+  }
+  function showGain(n) {
+    const el = $('hackGain');
+    el.textContent = `+${n} eyejack${n === 1 ? '' : 's'}`;
+    el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
   }
 
   function sparkAt(t, col, n) {
@@ -186,7 +266,7 @@
     ctx.clearRect(0, 0, W, H);
     // board glow
     ctx.save();
-    ctx.shadowColor = done ? '#7dff3c' : '#ff4fd8'; ctx.shadowBlur = done ? 40 + Math.sin(t * 6) * 10 : 24;
+    ctx.shadowColor = done ? '#7dff3c' : level >= DEEP ? '#b07cff' : '#ff4fd8'; ctx.shadowBlur = done ? 40 + Math.sin(t * 6) * 10 : 24;
     roundRect(ctx, ox - 10, oy - 10, cell * board.n + 20, cell * board.n + 20, 16);
     ctx.fillStyle = 'rgba(12,6,30,0.86)'; ctx.fill();
     ctx.restore();
@@ -265,6 +345,34 @@
       ctx.beginPath(); ctx.arc(0, 0, lw * 0.75, 0, Math.PI * 2); ctx.fill();
     }
     ctx.restore();
+    if (tile.locked || tile.scan > 0) drawEye(tile, x, y, c, t);
+  }
+  // Neuro's Eyejacker: a lime reticle sweeps in over the tile, then a small eye marks it as locked.
+  function drawEye(tile, x, y, c, t) {
+    const cx = x + c / 2, cy = y + c / 2;
+    ctx.save();
+    if (tile.scan > 0) {
+      tile.scan = Math.max(0, tile.scan - 0.012);
+      const k = tile.scan, r = c * (0.45 + k * 1.6);
+      ctx.strokeStyle = `rgba(125,255,60,${0.9 * k})`; ctx.lineWidth = 2;
+      ctx.shadowColor = '#7dff3c'; ctx.shadowBlur = 12;
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx, cy, r * 0.62, t * 3, t * 3 + Math.PI * 1.2); ctx.stroke();
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        ctx.beginPath(); ctx.moveTo(cx + dx * r * 0.75, cy + dy * r * 0.75); ctx.lineTo(cx + dx * r * 1.15, cy + dy * r * 1.15); ctx.stroke();
+      }
+      // scan line across the tile
+      const sy = y + ((t * 1.6) % 1) * c;
+      ctx.globalAlpha = k; ctx.fillStyle = 'rgba(125,255,60,0.35)'; ctx.fillRect(x + 3, sy, c - 6, 2);
+      ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+    }
+    if (tile.locked) {
+      const s = Math.max(5, c * 0.11), ex = x + c - s * 1.6, ey = y + s * 1.4;
+      ctx.fillStyle = 'rgba(10,30,10,0.85)'; ctx.strokeStyle = '#7dff3c'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.ellipse(ex, ey, s * 1.2, s * 0.75, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#7dff3c'; ctx.beginPath(); ctx.arc(ex, ey, s * 0.38, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
   }
 
   function tileAt(ev) {
@@ -285,6 +393,8 @@
       $('btnHackReset').addEventListener('click', () => { Stage.sfx('click'); salt++; load(level, false); });
       $('btnHackPrev').addEventListener('click', () => { Stage.sfx('click'); salt = 0; load(level - 1); });
       $('btnHackNext').addEventListener('click', () => { Stage.sfx('click'); salt = 0; load(level + 1); });
+      $('btnEyejack').addEventListener('click', eyejack);
+      document.addEventListener('keydown', (e) => { if (running && (e.key === 'e' || e.key === 'E') && !e.ctrlKey && !e.altKey) eyejack(); });
     },
     open(greet = true) {
       app.show('hack', 'deltahack', 'bg_deltahack');
@@ -297,10 +407,11 @@
     leave() { running = false; },
     progressText() {
       const p = app.progress();
-      const beaten = Object.keys(p.hackBest || {}).length;
-      return beaten ? `${beaten} of ${LEVELS} networks hacked` : `${LEVELS} networks to hack`;
+      const beaten = Object.keys(p.hackBest || {}).length, jacks = p.eyejacks || 0;
+      const base = beaten ? `${beaten} of ${LEVELS} networks hacked` : `${LEVELS} networks to hack`;
+      return jacks ? `${base} · ${jacks} eyejack${jacks === 1 ? '' : 's'}` : base;
     },
     // for tests
-    _makeLevel: makeLevel, _solved: solved, _power: power, _board: () => board, _geom: () => ({ ox, oy, cell }), LEVELS,
+    _makeLevel: makeLevel, _solved: solved, _power: power, _eyejackTarget: eyejackTarget, _earned: earned, _eyejack: eyejack, DEEP, SIZES, _board: () => board, _geom: () => ({ ox, oy, cell }), LEVELS,
   };
 })();

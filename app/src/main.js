@@ -125,7 +125,7 @@ let settings = {
   // Start-up splash (splash/): 'always', 'manual' (not when starting with Windows) or 'off'. See src/splash.js.
   splash: 'always',
   // Mini-games (games/): sound switches and progress. Notifications are held while a game is open.
-  games: { music: true, voices: true, sfx: true, volume: 0.8, solved: {}, hackLevel: 1, hackBest: {} },
+  games: { music: true, voices: true, sfx: true, volume: 0.8, solved: {}, hackLevel: 1, hackBest: {}, eyejacks: 0, eyejackSeen: false },
   // Quick-start gadget ring beside the lead (renderer/ring.js): kept open when pinned; the hotkey opens it.
   ringPinned: false, ringHotkey: true,
 };
@@ -1033,6 +1033,9 @@ ipcMain.on('game:save', (_e, patch) => {
   if (patch.solved && typeof patch.solved === 'object') g.solved = { ...g.solved, ...patch.solved };
   if (Number.isInteger(patch.hackLevel)) g.hackLevel = Math.max(1, Math.min(99, patch.hackLevel));
   if (patch.hackBest && typeof patch.hackBest === 'object') g.hackBest = { ...g.hackBest, ...patch.hackBest };
+  // Neuro's Eyejacker hints: a stockpile that carries over between sessions
+  if (Number.isInteger(patch.eyejacks)) g.eyejacks = Math.max(0, Math.min(9999, patch.eyejacks));
+  if (typeof patch.eyejackSeen === 'boolean') g.eyejackSeen = patch.eyejackSeen;
   settings.games = g; saveSettings(); pushOptions();
 });
 ipcMain.on('game:window', (e, what) => {

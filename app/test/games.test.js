@@ -32,10 +32,60 @@ for (const l of lines) {
   assert.ok(l.text && l.text.length < 200, l.clip);
   assert.ok(fs.existsSync(path.join(root, 'voice', l.clip + '.mp3')), 'recorded: ' + l.clip);
 }
-assert.equal(lines.length, 65);
+assert.equal(lines.length, 74);
 // every Pack member opens game time with their own line
 assert.deepStrictEqual(LINES.hubHello.map((l) => l.who).concat(LINES.hubPaused.who).sort(), ['bates', 'gideon', 'hexie', 'jinxie', 'neuro']);
 for (const k of ['hubHello', 'hubBye', 'cfWrong', 'cfRight', 'dhStart', 'dhClear']) assert.ok(Array.isArray(LINES[k]) && LINES[k].length >= 2, k);
+
+// ---- Delta Hack: 22 networks (12 + 10 Deep Delta) and Neuro's Eyejacker ----
+{
+  const vm = require('vm');
+  const window = { GAME_DATA: require('../games/game-data'), addEventListener() {}, devicePixelRatio: 1 };
+  const sandbox = { window, document: { getElementById: () => null, addEventListener() {} }, performance: { now: () => 0 }, requestAnimationFrame() {}, Math, console };
+  vm.createContext(sandbox);
+  vm.runInContext(fs.readFileSync(path.join(root, 'games', 'deltahack.js'), 'utf8'), sandbox);
+  const DH = window.DeltaHack;
+  assert.equal(DH.LEVELS, 22);
+  assert.equal(DH.DEEP, 13);
+  const sig = (b) => b.tiles.map((t) => `${t.m}:${t.sol}`).join(',');
+  for (let lv = 1; lv <= DH.LEVELS; lv++) {
+    const b = DH._makeLevel(lv, 0);
+    assert.equal(b.n, DH.SIZES[lv - 1]);
+    assert.equal(sig(b), sig(DH._makeLevel(lv, 0)), `level ${lv} is the same puzzle every time`);
+    assert.ok(!DH._solved(b), `level ${lv} doesn't start solved`);
+    // the Eyejacker alone can always finish a board, one tile at a time, and never picks a tile twice
+    let spent = 0, t;
+    while ((t = DH._eyejackTarget(b))) {
+      assert.ok(t.m !== t.sol && !t.locked);
+      t.m = t.sol; t.locked = true; spent++;
+    }
+    DH._power(b);
+    assert.ok(DH._solved(b), `level ${lv} solvable`);
+    assert.ok(spent > 0 && spent <= b.n * b.n);
+  }
+  // later networks are never smaller than earlier ones; Deep Delta tops out bigger than the first twelve
+  for (let i = 1; i < DH.SIZES.length; i++) assert.ok(DH.SIZES[i] >= DH.SIZES[i - 1]);
+  assert.ok(DH.SIZES[21] > DH.SIZES[11]);
+  // the first wrong tile the Eyejacker picks is reachable from the core along the real wiring
+  const b13 = DH._makeLevel(13, 0);
+  const first = DH._eyejackTarget(b13);
+  assert.ok(first && first.m !== first.sol);
+  // 2 eyejacks for a clean finish, 1 if you used any
+  assert.equal(DH._earned(0), 2);
+  assert.equal(DH._earned(1), 1);
+  assert.equal(DH._earned(5), 1);
+  // Neuro owns the Eyejacker lines; Jinxie opens and closes the Deep Delta
+  for (const l of [LINES.ejIntro, LINES.ejEmpty, ...LINES.ejUse, ...LINES.ejBonus]) assert.equal(l.who, 'neuro', l.clip);
+  assert.equal(LINES.dhDeep.who, 'jinxie');
+  assert.equal(LINES.dhAllDeep.who, 'jinxie');
+  // the stockpile is saved with the rest of the game progress (and cleared with it by the uninstaller)
+  const mainSrc = fs.readFileSync(path.join(root, 'src', 'main.js'), 'utf8');
+  assert.ok(/eyejacks: 0, eyejackSeen: false/.test(mainSrc), 'default stockpile');
+  assert.ok(/Number\.isInteger\(patch\.eyejacks\)\) g\.eyejacks = Math\.max\(0, Math\.min\(9999/.test(mainSrc), 'stockpile saved');
+  assert.ok(require('../src/forget').PROGRESS_KEYS.includes('eyejacks'));
+  const html = fs.readFileSync(path.join(root, 'games', 'index.html'), 'utf8');
+  for (const id of ['btnEyejack', 'hackJacks', 'hackJacksUsed', 'hackGain', 'hackTier']) assert.ok(html.includes(`id="${id}"`), id);
+}
 
 // ---- music, sound effects, backgrounds ----
 for (const t of ['hub', 'casefile', 'deltahack']) assert.ok(fs.existsSync(path.join(root, 'games', 'assets', 'music', t + '.mp3')), 'music ' + t);

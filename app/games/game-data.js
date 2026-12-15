@@ -181,6 +181,21 @@
     ],
     dhFast: { clip: 'dh_fast_jinxie', who: 'jinxie', face: 'surprised', text: 'Whoa, speedy! Really truly? Jinxie barely blinked!' },
     dhAll: { clip: 'dh_all_jinxie', who: 'jinxie', face: 'cheering', text: 'All twelve networks hacked! Y\'all are a real Gadget Pack hacker now!', tts: 'All twelve networks hacked! [giggles] Y\'all are a real Gadget Pack hacker now!' },
+    // Deep Delta: networks 13-22
+    dhDeep: { clip: 'dh_deep_jinxie', who: 'jinxie', face: 'sly', text: 'Welcome to the Deep Delta, pally wally! Bigger grids, twistier wires. Jinxie\'s got goosebumps, neh?', tts: 'Welcome to the Deep Delta, pally walley! Bigger grids, twistier wires. [giggles] Jinxie\'s got goosebumps, neh?' },
+    dhAllDeep: { clip: 'dh_alldeep_jinxie', who: 'jinxie', face: 'cheering', text: 'All twenty-two networks, even the Deep Delta! Saru mo ki kara ochiru, but not you, really truly!', tts: 'All twenty-two networks, even the Deep Delta! [laughs] Saru mo ki kara ochiru, but not you, really truly!' },
+    // Neuro's Eyejacker (hints you earn by finishing networks)
+    ejIntro: { clip: 'ej_intro_neuro', who: 'neuro', face: 'adjust', text: 'Dude, you earned an eyejack! Hit the Eyejacker and my eyes read the grid from way over here. One wire, snapped in place.' },
+    ejUse: [
+      { clip: 'ej_use_neuro_1', who: 'neuro', face: 'adjust', text: 'Eyejacker online. Zooming in... got it, brah. That one goes like this.' },
+      { clip: 'ej_use_neuro_2', who: 'neuro', face: 'cool', text: 'Scanned it from across the room, bro. Locked and lit.' },
+      { clip: 'ej_use_neuro_3', who: 'neuro', face: 'smug', text: 'My eyes see every wire, dude. There\'s your next piece.' },
+    ],
+    ejEmpty: { clip: 'ej_empty_neuro', who: 'neuro', face: 'sheepish', text: 'Aw, brah, I\'m out of eyejacks. Clear a network to charge my eyes back up.' },
+    ejBonus: [
+      { clip: 'ej_bonus_neuro_1', who: 'neuro', face: 'laughing', text: 'No eyejacks used? Duuude. That\'s two for the stash.' },
+      { clip: 'ej_bonus_neuro_2', who: 'neuro', face: 'grin', text: 'Clean hack, bro! Double eyejacks, logged.' },
+    ],
   };
 
   // Every recorded line in one list (for the recording sheet and the tests).

@@ -78,13 +78,20 @@
     <!-- delta hack -->
     <section id="hack" class="view">
       <div class="hackside">
-        <h2 class="neon small">Delta Hack</h2>
+        <h2 class="neon small">Delta Hack <span class="tier hidden" id="hackTier">Deep Delta</span></h2>
         <div class="stat"><span>Network</span><b id="hackLevel"></b></div>
         <div class="stat"><span>Nodes lit</span><b id="hackLit"></b></div>
         <div class="litbar"><i id="hackBar"></i></div>
         <div class="stat"><span>Spins</span><b id="hackMoves"></b></div>
         <div class="stat"><span>Time</span><b id="hackTime"></b></div>
         <div class="stat"><span>Best</span><b id="hackBest"></b></div>
+        <div class="eyejacker">
+          <button id="btnEyejack" class="eyebtn" title="Neuro's Eyejacker (E): snap the next wrong tile into place. Earn 1 per network you finish, 2 if you used none.">
+            <i class="eye"></i><span>Eyejacker</span><b id="hackJacks">0</b>
+          </button>
+          <small id="hackJacksUsed"></small>
+          <span class="gain" id="hackGain"></span>
+        </div>
         <p class="help">Click a tile to spin it. Right-click spins it back. Link every node to the Delta core.</p>
         <div class="hackbtns">
           <button id="btnHackReset" class="cta ghost">Scramble again</button>

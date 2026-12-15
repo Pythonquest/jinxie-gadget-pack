@@ -7,7 +7,7 @@ const { forgetProgress, forgetProgressFile } = require('../src/forget');
 
 const saved = {
   speech: 'critical', lead: 'hexie', x: 1200, y: 300, splash: 'off',
-  games: { music: false, voices: true, sfx: true, volume: 0.4, solved: { '0001': true, '0003': true }, hackLevel: 7, hackBest: { 3: 12 } },
+  games: { music: false, voices: true, sfx: true, volume: 0.4, solved: { '0001': true, '0003': true }, hackLevel: 7, hackBest: { 3: 12 }, eyejacks: 9, eyejackSeen: true },
 };
 const out = forgetProgress(saved);
 // position and progress go
@@ -36,7 +36,7 @@ assert.strictEqual(forgetProgressFile(file), false); // unreadable file is left 
 assert.strictEqual(fs.readFileSync(file, 'utf8'), '{ broken');
 
 // a fresh start after clearing: the app's defaults fill progress back in (see loadSettings in main.js)
-const defaults = { music: true, voices: true, sfx: true, volume: 0.8, solved: {}, hackLevel: 1, hackBest: {} };
+const defaults = { music: true, voices: true, sfx: true, volume: 0.8, solved: {}, hackLevel: 1, hackBest: {}, eyejacks: 0, eyejackSeen: false };
 assert.deepStrictEqual({ ...defaults, ...out.games }, { ...defaults, music: false, volume: 0.4 });
 
 // the uninstaller offers it, unticked, and passes the flag the app knows

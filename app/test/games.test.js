@@ -10,7 +10,7 @@ const ids = new Set(Object.keys(CAST));
 const root = path.join(__dirname, '..');
 
 // ---- cases: "Robotown Case File XXXX:Name", a culprit among three suspects, four clues ----
-assert.ok(CASES.length >= 5);
+assert.equal(CASES.length, 10);
 const nos = new Set();
 for (const c of CASES) {
   assert.match(c.no, /^\d{4}$/, c.name);
@@ -32,7 +32,7 @@ for (const l of lines) {
   assert.ok(l.text && l.text.length < 200, l.clip);
   assert.ok(fs.existsSync(path.join(root, 'voice', l.clip + '.mp3')), 'recorded: ' + l.clip);
 }
-assert.equal(lines.length, 74);
+assert.equal(lines.length, 106);
 // every Pack member opens game time with their own line
 assert.deepStrictEqual(LINES.hubHello.map((l) => l.who).concat(LINES.hubPaused.who).sort(), ['bates', 'gideon', 'hexie', 'jinxie', 'neuro']);
 for (const k of ['hubHello', 'hubBye', 'cfWrong', 'cfRight', 'dhStart', 'dhClear']) assert.ok(Array.isArray(LINES[k]) && LINES[k].length >= 2, k);

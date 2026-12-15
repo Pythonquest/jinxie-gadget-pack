@@ -2,7 +2,7 @@
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
-const { CASES, LINES, allLines } = require('../games/game-data');
+const { CASES, GUESTS, LINES, allLines } = require('../games/game-data');
 const { heldSummary } = require('../src/game-mode');
 const { CAST } = require('../cast/cast');
 
@@ -10,7 +10,7 @@ const ids = new Set(Object.keys(CAST));
 const root = path.join(__dirname, '..');
 
 // ---- cases: "Robotown Case File XXXX:Name", a culprit among three suspects, four clues ----
-assert.ok(CASES.length >= 5);
+assert.equal(CASES.length, 11);
 const nos = new Set();
 for (const c of CASES) {
   assert.match(c.no, /^\d{4}$/, c.name);
@@ -18,7 +18,7 @@ for (const c of CASES) {
   assert.ok(c.name && c.name.length > 3);
   assert.equal(c.suspects.length, 3, c.name);
   assert.ok(c.suspects.some((s) => s.id === c.culprit), c.name + " culprit is a suspect");
-  assert.equal(c.clues.length, 4, c.name);
+  assert.equal(c.clues.length, c.boss ? 5 : 4, c.name);
   for (const s of c.suspects) assert.ok(fs.existsSync(path.join(root, 'games', 'assets', 'art', s.art + '.png')), s.art);
 }
 
@@ -26,13 +26,25 @@ for (const c of CASES) {
 const lines = allLines();
 const clips = new Set();
 for (const l of lines) {
-  assert.ok(ids.has(l.who), `${l.clip} speaker ${l.who}`);
+  assert.ok(ids.has(l.who) || GUESTS[l.who], `${l.clip} speaker ${l.who}`);
   assert.match(l.clip, /^[a-z0-9_]+$/);
   assert.ok(!clips.has(l.clip), 'duplicate clip ' + l.clip); clips.add(l.clip);
   assert.ok(l.text && l.text.length < 200, l.clip);
   assert.ok(fs.existsSync(path.join(root, 'voice', l.clip + '.mp3')), 'recorded: ' + l.clip);
 }
-assert.equal(lines.length, 74);
+assert.equal(lines.length, 118);
+// ---- the boss level: Inspector Jack brings it, every suspect speaks in their own voice ----
+{
+  const boss = CASES.filter((c) => c.boss);
+  assert.equal(boss.length, 1);
+  const b = boss[0];
+  assert.equal(b.no, '0011'); assert.equal(b.town, 'Rabbit Town'); assert.equal(b.guest, 'jack');
+  assert.equal(b.intro.who, 'jack'); assert.equal(b.thanks.who, 'jack'); assert.equal(b.brief.who, 'bates');
+  for (const s of b.suspects) { assert.ok(s.say && s.say.who === s.id && GUESTS[s.id], s.id); }
+  assert.ok(fs.existsSync(path.join(root, 'games', 'assets', 'art', GUESTS.jack.art + '.png')));
+  // the clue givers are all Pack members, and every Pack member chips in
+  assert.deepStrictEqual(b.clues.map((c) => c.who).sort(), ['bates', 'gideon', 'hexie', 'jinxie', 'neuro']);
+}
 // every Pack member opens game time with their own line
 assert.deepStrictEqual(LINES.hubHello.map((l) => l.who).concat(LINES.hubPaused.who).sort(), ['bates', 'gideon', 'hexie', 'jinxie', 'neuro']);
 for (const k of ['hubHello', 'hubBye', 'cfWrong', 'cfRight', 'dhStart', 'dhClear']) assert.ok(Array.isArray(LINES[k]) && LINES[k].length >= 2, k);

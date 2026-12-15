@@ -181,9 +181,10 @@
     const g = ctx.createLinearGradient(0, H * 0.55, 0, H);
     g.addColorStop(0, 'rgba(255,79,216,0)'); g.addColorStop(1, 'rgba(255,79,216,0.16)');
     ctx.fillStyle = g; ctx.fillRect(0, H * 0.55, W, H);
-    const slot = W / ORDER.length;
+    const row = lineup();
+    const slot = W / row.length;
     // draw the speaker last so they stand in front
-    const list = ORDER.map((id, i) => ({ a: actors[id], i })).sort((p, q) => (p.a === talk.actor) - (q.a === talk.actor));
+    const list = row.map((a, i) => ({ a, i })).sort((p, q) => (p.a === talk.actor) - (q.a === talk.actor));
     for (const { a, i } of list) drawActor(a, i, slot, t, dt);
     for (let i = sparks.length - 1; i >= 0; i--) {
       const s = sparks[i];
@@ -216,7 +217,8 @@
     const tilt = Math.sin(t * 0.7 + ph) * 0.015 + Math.sin(a.cheer * 14) * 0.05 * Math.min(1, a.cheer);
     ctx.save();
     ctx.translate(x, y); ctx.rotate(tilt); ctx.scale(s, s);
-    let alpha = 0.72 + a.focus * 0.28;
+    if (a.guest) a.enter = Math.min(1, a.enter + dt * 3);
+    let alpha = (0.72 + a.focus * 0.28) * (a.guest ? a.enter : 1);
     if (a.def.hologram) alpha *= 0.88 * (Math.random() < 0.025 ? 0.6 : 1);
     if (speaking) { ctx.shadowColor = a.def.color; ctx.shadowBlur = 26; }
     const prev = a.previous && a.portraits[a.previous];
@@ -301,21 +303,52 @@
     talk.active = false; talk.actor = null;
   }
 
-  // Case guests (Inspector Jack, suspects): their own voice and name tag, no bust on the stage.
-  // The speech box points at the middle of the stage; the case screen lights up their card.
+  // Case guests (Inspector Jack, the suspects): they step onto the stage at the right-hand end,
+  // as a bust cut from their case portrait, so their speech balloons point at them.
   const guests = {};
+  let stageGuest = null;
   function guestActor(id) {
     const g = ((window.GAME_DATA || {}).GUESTS || {})[id];
     if (!g) return null;
-    if (!guests[id]) guests[id] = { id, guest: true, def: { name: g.name, color: g.color }, portraits: {}, hop: 0, cheer: 0, shake: 0, x: 0 };
-    guests[id].x = W / 2;
+    if (!guests[id]) {
+      const a = guests[id] = { id, guest: true, def: { name: g.name, color: g.color, heightScale: 1 }, portraits: {}, current: null, previous: null,
+        fadeT: 1, enter: 0, mouthState: 0, mouthHold: 0, hop: 0, cheer: 0, shake: 0, focus: 0, x: 0 };
+      if (g.art) {
+        const img = new Image();
+        img.onload = () => {
+          // head and shoulders: the top of the waist-up portrait, about as tall as it is wide
+          const ch = Math.min(img.height, Math.round(img.width * 1.02));
+          const c = document.createElement('canvas'); c.width = img.width; c.height = ch;
+          const cx = c.getContext('2d'); cx.drawImage(img, 0, 0, img.width, ch, 0, 0, img.width, ch);
+          try { fadeBottom(cx, img.width, ch); } catch {}
+          a.portraits.bust = { img: c, m: {}, w: img.width, h: ch };
+          a.current = 'bust';
+          a.def.heightScale = (g.stageScale || 1) * 330 / ch;
+        };
+        img.src = `assets/art/${g.art}.png`;
+      }
+    }
     return guests[id];
   }
+  // Who stands in the guest spot (null = just the Pack).
+  function setGuest(id) {
+    const a = id ? guestActor(id) : null;
+    if ((a && a.id) === stageGuest) return;
+    stageGuest = a ? a.id : null;
+    if (a) a.enter = 0;
+  }
+  function lineup() { return stageGuest ? [...ORDER.map((id) => actors[id]), guests[stageGuest]] : ORDER.map((id) => actors[id]); }
 
   // One line: face, gesture, speech box, their recorded voice (or their chime), then a short hold.
   async function say(line, opts = {}) {
     if (!line) return;
-    const a = actors[line.who] || guestActor(line.who) || actors.jinxie;
+    let a = actors[line.who];
+    if (!a && guestActor(line.who)) {
+      setGuest(line.who);
+      a = guests[line.who];
+      const row = lineup(); a.x = (W / row.length) * (row.length - 0.5);
+    }
+    if (!a) a = actors.jinxie;
     if (opts.onStart) opts.onStart();
     const id = ++sayId;
     hush();
@@ -349,7 +382,7 @@
   const pick = (list) => list[Math.floor(Math.random() * list.length)];
 
   window.Stage = {
-    resize, say, hush, sfx, burst, pick, setMusic,
+    resize, say, hush, sfx, burst, pick, setMusic, setGuest,
     prefs, setPrefs(p) { Object.assign(prefs, p); refreshMusic(); if (!prefs.music && music.el) music.el.volume = 0; },
     cheer(ids) { for (const id of ids) { const a = actors[id]; if (a) { a.cheer = 1.4 + Math.random() * 0.4; burst(id, 18); } } },
     face(id, name) { const a = actors[id]; if (a) setFace(a, name); },

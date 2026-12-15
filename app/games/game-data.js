@@ -245,7 +245,7 @@
       brief: { clip: 'cf0011_boss_bates', who: 'bates', face: 'explaining',
         text: 'Heads up, Pack. This one\'s a boss level. Inspector Jack of the Rabbit Town Police Department is here, and he asked for us by name.' },
       intro: { clip: 'cf0011_intro', who: 'jack',
-        text: 'Rabbit Town Case File 0011: The Midnight Moonstone. The gala lights went out for 90 seconds. Then the Moonstone was gone, and Switchback\'s calling card sat in the empty case.',
+        text: 'Rabbit Town Case File 0011. The Midnight Moonstone. At the Moon Festival gala, the lights went out for ninety seconds. When they came back on, the Moonstone was gone, and Switchback\'s calling card was sitting in the empty case.',
         tts: 'Rabbit Town Case File zero zero one one. The Midnight Moonstone. At the Moon Festival gala, the lights went out for ninety seconds. When they came back on, the Moonstone was gone, and Switchback\'s calling card was sitting in the empty case.' },
       suspects: [
         { id: 'switchback', name: 'Switchback', art: 'suspect_switchback', bio: 'Reformed ex-thief. Says he has been straight for two years. That calling card used to be his trademark.',
@@ -278,9 +278,9 @@
   // (voice = ElevenLabs library voice the lines were recorded with)
   const GUESTS = {
     jack: { name: 'Inspector Jack', title: 'Rabbit Town Police Dept.', color: '#e8b45c', art: 'guest_jack', voice: 'eR8vsPZKHCfpn1pfTMTZ' },
-    switchback: { name: 'Switchback', color: '#5fd4ff', voice: 'TVXI3QldmALsuhmYb6Kc' },
-    sally: { name: 'Sally Chive', color: '#c9a2ff', voice: 'xJRXl2nYduTd7GdX8s7Q' },
-    fortune: { name: 'Fortune', color: '#ff5a6e', voice: 'yX1d4od5qd09pvOQx88H' },
+    switchback: { name: 'Switchback', color: '#5fd4ff', art: 'suspect_switchback', voice: 'TVXI3QldmALsuhmYb6Kc' },
+    sally: { name: 'Sally Chive', color: '#c9a2ff', art: 'suspect_sally', voice: 'xJRXl2nYduTd7GdX8s7Q' },
+    fortune: { name: 'Fortune', color: '#ff5a6e', art: 'suspect_fortune', voice: 'yX1d4od5qd09pvOQx88H' },
   };
 
   // ---------- everything else the gang says ----------

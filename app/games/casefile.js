@@ -34,6 +34,7 @@
 
   function openList(greet = true) {
     run++;
+    Stage.setGuest(null);
     app.show('caselist', 'casefile', 'bg_casefile');
     renderList();
     if (greet) Stage.say(LINES.cfPick);
@@ -82,15 +83,17 @@
     $('btnAccuse').classList.remove('hidden'); $('btnAccuse').disabled = true;
     $('btnNextCase').classList.add('hidden'); $('btnCaseList').classList.add('hidden');
     Stage.sfx('whoosh');
+    Stage.setGuest(c.guest || null); // the visiting inspector stands with the Pack
     if (c.brief) { await Stage.say(c.brief); if (my !== run) return; }
     await sayLit(c.intro);
     if (my !== run) return;
     // boss level: each suspect gets a word in first
     for (const s of c.suspects) {
       if (!s.say) continue;
-      await sayLit(s.say);
+      await sayLit(s.say); // the suspect steps into the guest spot while they talk
       if (my !== run) return;
     }
+    Stage.setGuest(c.guest || null);
     nextClueManual(my);
   }
 
@@ -104,6 +107,7 @@
   function skipToNext() {
     if (!cur || cur.step >= lastClue()) return;
     Stage.hush();
+    Stage.setGuest(cur.c.guest || null);
     run++;
     const my = run;
     nextClueManual(my);
@@ -190,7 +194,7 @@
       });
     },
     open: openList,
-    leave() { run++; Stage.hush(); },
+    leave() { run++; Stage.hush(); Stage.setGuest(null); },
     progressText() {
       const n = CASES.filter((c) => app.progress().solved[c.no]).length;
       return `${n} of ${CASES.length} cases closed`;

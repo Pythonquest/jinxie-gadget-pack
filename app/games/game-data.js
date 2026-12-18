@@ -283,6 +283,54 @@
     fortune: { name: 'Fortune', color: '#ff5a6e', art: 'suspect_fortune', voice: 'yX1d4od5qd09pvOQx88H' },
   };
 
+
+  // ---------- Hexie's Door Check ----------
+  // Fake notifications line up at Hexie's door: let the real ones in, bounce the spam.
+  // Every message is made up (no real brands). The spam ones trip the same rules the app uses on
+  // real notifications (src/spam-check.js), and the real ones don't; the tests check both.
+  // `tell` is what gave it away (or why it's fine), shown after you decide.
+  const DOOR = [
+    // spam: phishing
+    { spam: true, app: 'Mail', from: 'Robotown Bank Security', title: 'Unusual sign-in detected', text: 'Your account has been locked. Verify your identity within 24 hours: bit.ly/rb-unlock', tell: 'A scare, a deadline and a short link. Real banks don\'t do that.' },
+    { spam: true, app: 'Messages', from: '+1 (555) 010-2299', title: 'ParcelZip', text: 'Your parcel could not be delivered. Pay the $1.99 customs fee to reschedule: http://203.0.113.7/pz', tell: 'Surprise fee plus a link that is just numbers.' },
+    { spam: true, app: 'Mail', from: 'Prize Desk', title: 'Congratulations!!', text: 'You\'ve won a $500 gift card! Claim your prize now before it expires.', tell: 'You can\'t win a contest you never entered.' },
+    { spam: true, app: 'Mail', from: 'IT Helpdesk (external)', title: 'Password expires today', text: 'Your password expires in 2 hours. Confirm your account details here to keep access.', tell: 'Outside sender pretending to be IT, rushing you.' },
+    { spam: true, app: 'Messages', from: 'Unknown', title: 'Tax office', text: 'Your tax refund is pending. Send your bank account number to release it.', tell: 'Nobody legit asks for your bank number by text.' },
+    { spam: true, app: 'Mail', from: 'Prince Alarik', title: 'Urgent business', text: 'I need your help with an inheritance of $9.5 million. A small wire transfer will release it.', tell: 'The oldest trick in the book. Bounce!' },
+    { spam: true, app: 'Messages', from: 'Account Team', title: 'Security code', text: 'Reply with the one-time code we just sent you so we can verify your account.', tell: 'Never share a one-time code. Not with anybody.' },
+    { spam: true, app: 'Mail', from: 'Cloud Locker', title: 'Final notice', text: 'Your storage account is suspended. Update your payment info immediately or lose your files.', tell: '"Final notice" and "immediately" are pressure tricks.' },
+    { spam: true, app: 'Chat', from: 'giveaway_bot', title: 'Lucky winner', text: 'You have been selected! Send 0.01 bitcoin to claim your reward.', tell: 'Paying to get a prize means there is no prize.' },
+    { spam: true, app: 'Mail', from: 'Streamly Billing', title: 'Action required', text: 'Payment failed. Update your billing details at tinyurl.com/streamly-fix to avoid cancellation.', tell: 'Billing scare with a shortened link.' },
+    { spam: true, app: 'Messages', from: '+44 7700 900123', title: 'Delivery', text: 'Your package is on hold at the depot. Reschedule here: rb.gy/dlvr', tell: 'You weren\'t expecting a package, and the link is hidden.' },
+    { spam: true, app: 'Mail', from: 'Social Network Support', title: 'Suspicious activity', text: 'Suspicious login on your profile. Confirm your identity or your account will be disabled.', tell: 'Threatens your account so you click without thinking.' },
+    // spam: junk marketing
+    { spam: true, app: 'Mail', from: 'MegaMart Deals', title: 'FLASH SALE', text: '70% off everything! Today only, shop now before it ends tonight!', tell: 'Shouty junk sale. Not on the guest list.' },
+    { spam: true, app: 'Mail', from: 'GizmoHub', title: 'Exclusive offer just for you', text: 'Use promo code GIZMO50 for free shipping. Limited-time, don\'t miss out!', tell: 'Promo code, "limited-time", "don\'t miss out". Junk.' },
+    { spam: true, app: 'Mail', from: 'Snack Club', title: 'Last chance!', text: 'Members only coupon inside. Buy now and save $20!', tell: 'A pushy ad dressed up as a members thing.' },
+    { spam: true, app: 'Mail', from: 'TrendyThreads', title: 'Black Friday came early', text: 'Clearance blowout, 60% off new arrivals. Shop now!', tell: 'Clearance blowout ads go straight to the curb.' },
+    { spam: true, app: 'Mail', from: 'Boost Vitamins', title: 'Special offer', text: 'Flash sale: 2 bottles for the price of 1. Order now, ends soon!', tell: '"Order now, ends soon" is a sales push.' },
+    { spam: true, app: 'Mail', from: 'GameVault Store', title: 'Cyber Monday preview', text: 'Deals up to 80% off. Coupon inside, today only!', tell: 'Another sale blast. Bounce it.' },
+    // real messages
+    { spam: false, app: 'Teams', from: 'Priya (Design)', title: 'Mockups', text: 'Uploaded the new mockups to the shared folder. Can you look before standup?', tell: 'A teammate you know, about real work.' },
+    { spam: false, app: 'Calendar', from: 'Calendar', title: 'Dentist', text: 'Dentist appointment tomorrow at 9:30 AM.', tell: 'Your own calendar reminder.' },
+    { spam: false, app: 'Messages', from: 'Mom', title: 'Dinner', text: 'Are you still coming for dinner Sunday? Bring the pie!', tell: 'Family, no links, no tricks.' },
+    { spam: false, app: 'Claude Code', from: 'Claude Code', title: 'Task finished', text: 'Finished refactoring the parser. All 42 tests pass.', tell: 'Your own coding job reporting in.' },
+    { spam: false, app: 'Chat', from: 'Marcus', title: 'Game night', text: 'Game night moved to Friday, same time. You in?', tell: 'A friend with plans. Let him in!' },
+    { spam: false, app: 'Mail', from: 'Robotown Library', title: 'Books due', text: 'Reminder: 2 books are due back on Thursday. You can renew them at the front desk.', tell: 'Plain reminder, asks for nothing.' },
+    { spam: false, app: 'Teams', from: 'Sam (Manager)', title: 'Quick sync', text: 'Got 10 minutes after lunch to go over the roadmap?', tell: 'Your manager, a normal ask.' },
+    { spam: false, app: 'Mail', from: 'Electric Co-op', title: 'Your statement', text: 'Your December statement is ready to view when you sign in to the usual site.', tell: 'No scare, no link, no rush. That\'s a real bill notice.' },
+    { spam: false, app: 'Messages', from: 'Jo', title: 'Running late', text: 'Running 10 min late, save me a seat!', tell: 'A friend running late. Totally fine.' },
+    { spam: false, app: 'GitHub', from: 'GitHub', title: 'Pull request merged', text: 'Your pull request #12 was merged into main.', tell: 'Your own project, real news.' },
+    { spam: false, app: 'Calendar', from: 'Calendar', title: 'Standup', text: 'Team standup starts in 5 minutes.', tell: 'Just your schedule.' },
+    { spam: false, app: 'Mail', from: 'Pizza Palace', title: 'Order on the way', text: 'Your pizza left the shop and should arrive in about 20 minutes.', tell: 'You did order a pizza. Let it in!' },
+    { spam: false, app: 'Chat', from: 'Robotics Club', title: 'Meeting notes', text: 'Notes from Tuesday are posted. Next build session is Saturday at noon.', tell: 'Your club, normal update.' },
+    { spam: false, app: 'Teams', from: 'Lee (QA)', title: 'Bug found', text: 'Found a crash when saving an empty file. Logged it in the tracker.', tell: 'A coworker reporting a bug. Real work.' },
+    { spam: false, app: 'Messages', from: 'Grandpa', title: 'Photos', text: 'Sent you the photos from the lake trip. The big fish is real!', tell: 'Grandpa and his fish story. Welcome in.' },
+    { spam: false, app: 'Mail', from: 'Robotown Vet', title: 'Checkup', text: 'Sparky is due for a checkup next month. Call us to book a time.', tell: 'Asks you to call them yourself. That\'s safe.' },
+    { spam: false, app: 'Weather', from: 'Weather', title: 'Rain later', text: 'Rain expected after 4 PM. Grab an umbrella.', tell: 'Just the weather.' },
+    { spam: false, app: 'Mail', from: 'Alex', title: 'Slides', text: 'Here are my slides for Thursday. Let me know what you think.', tell: 'A coworker sharing work you were expecting.' },
+  ];
+
   // ---------- everything else the gang says ----------
   const LINES = {
     // the game room
@@ -356,6 +404,21 @@
       { clip: 'ej_bonus_neuro_1', who: 'neuro', face: 'laughing', text: 'No eyejacks used? Duuude. That\'s two for the stash.' },
       { clip: 'ej_bonus_neuro_2', who: 'neuro', face: 'grin', text: 'Clean hack, bro! Double eyejacks, logged.' },
     ],
+    // Hexie's Door Check
+    doorIntro: { clip: 'door_intro_hexie', who: 'hexie', face: 'determined', text: 'Welcome to Door Check! Messages line up at my door. Let the real ones in, bounce the spam, and be quick about it, willikers!' },
+    doorStart: [
+      { clip: 'door_start_hexie_1', who: 'hexie', face: 'excited', text: 'Doors are open! Golly, look at that line. Here they come!' },
+      { clip: 'door_start_hexie_2', who: 'hexie', face: 'serious', text: 'Another shift at the door. Nobody sketchy gets past us, got it?' },
+    ],
+    doorStreak5: { clip: 'door_streak_hexie_1', who: 'hexie', face: 'proud', text: 'Five in a row! Golly, you\'ve got real bouncer eyes!' },
+    doorStreak10: { clip: 'door_streak_hexie_2', who: 'hexie', face: 'laughing', text: 'Ten straight! Willikers, I might have to hire you!', tts: '[laughs] Ten straight! Willikers, I might have to hire you!' },
+    doorLetSpam: { clip: 'door_letspam_hexie', who: 'hexie', face: 'surprised', text: 'Hey! That one was spam, and you waved it right in! Watch for the tricks.' },
+    doorBouncedReal: { clip: 'door_bouncereal_hexie', who: 'hexie', face: 'sheepish', text: 'Whoa, that one was legit! Golly, you can\'t bounce the regulars.' },
+    doorSlow: { clip: 'door_slow_hexie', who: 'hexie', face: 'oh', text: 'Too slow! It slipped right past while you were thinkin\'.' },
+    doorPerfect: { clip: 'door_perfect_hexie', who: 'hexie', face: 'proud', text: 'A perfect shift! Not one scrap of spam got in. Golly, I\'m proud of you!' },
+    doorGood: { clip: 'door_good_hexie', who: 'hexie', face: 'wink_point', text: 'Shift\'s over! Good work at the door. Willikers, we make a great team!' },
+    doorRough: { clip: 'door_rough_hexie', who: 'hexie', face: 'offer', text: 'Rough night at the door, huh? Shake it off and let\'s run another shift.' },
+    doorRecord: { clip: 'door_record_hexie', who: 'hexie', face: 'excited', text: 'New house record! Golly, I\'m puttin\' that one up on the wall!' },
   };
 
   // Every recorded line in one list (for the recording sheet and the tests).
@@ -366,7 +429,7 @@
     return out;
   }
 
-  const api = { CASES, GUESTS, LINES, allLines };
+  const api = { CASES, GUESTS, DOOR, LINES, allLines };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.GAME_DATA = api;
 })(typeof window !== 'undefined' ? window : this);

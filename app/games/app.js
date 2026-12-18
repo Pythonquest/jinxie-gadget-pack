@@ -1,17 +1,18 @@
 // The game window: game room, top bar (sound switches, held-notifications badge, window buttons),
-// and switching between Robotown Case File and Delta Hack.
-/* global Stage, CaseFile, DeltaHack, GAME_DATA */
+// and switching between Robotown Case File, Delta Hack and Hexie's Door Check.
+/* global Stage, CaseFile, DeltaHack, DoorCheck, GAME_DATA */
 (function () {
   const api = window.packGames || { state: async () => ({ settings: {}, held: 0 }), save() {}, window() {}, onHeld() {}, onGoto() {} };
   const $ = (id) => document.getElementById(id);
   const { LINES } = window.GAME_DATA;
-  let progress = { solved: {}, hackLevel: 1, hackBest: {}, eyejacks: 0, eyejackSeen: false };
+  let progress = { solved: {}, hackLevel: 1, hackBest: {}, eyejacks: 0, eyejackSeen: false, doorBest: null, doorPlays: 0 };
   let view = null;
 
   // ---------- screens ----------
   function show(id, track, bg) {
     if (view === 'hack' && id !== 'hack') DeltaHack.leave();
     if (view === 'case' && id !== 'case') CaseFile.leave();
+    if (view === 'door' && id !== 'door') DoorCheck.leave();
     view = id;
     for (const s of document.querySelectorAll('.view')) s.classList.toggle('on', s.id === id);
     $('bg').style.backgroundImage = `url("assets/art/${bg}.jpg")`;
@@ -20,13 +21,15 @@
     if (id === 'hub') document.title = 'Play with the Pack';
     if (id === 'hack') document.title = 'Delta Hack';
     if (id === 'caselist') document.title = 'Robotown Case Files';
-    $('title').textContent = id === 'hack' ? 'Delta Hack' : id === 'hub' ? 'Play with the Pack' : 'Robotown Case File';
+    if (id === 'door') document.title = 'Hexie\'s Door Check';
+    $('title').textContent = id === 'hack' ? 'Delta Hack' : id === 'hub' ? 'Play with the Pack' : id === 'door' ? 'Hexie\'s Door Check' : 'Robotown Case File';
   }
   function openHub(greet) {
     CaseFile.leave();
     show('hub', 'hub', 'bg_hub');
     $('caseProgress').textContent = CaseFile.progressText();
     $('hackProgress').textContent = DeltaHack.progressText();
+    $('doorProgress').textContent = DoorCheck.progressText();
     if (greet) greetHub();
   }
   async function greetHub() {
@@ -43,6 +46,7 @@
     Stage.resume();
     if (which === 'casefile') CaseFile.open(greet);
     else if (which === 'deltahack') DeltaHack.open(greet);
+    else if (which === 'doorcheck') DoorCheck.open(greet);
     else openHub(greet);
   }
 
@@ -92,7 +96,8 @@
     const st = await api.state();
     const s = st.settings || {};
     progress = { solved: s.solved || {}, hackLevel: s.hackLevel || 1, hackBest: s.hackBest || {},
-      eyejacks: Number.isInteger(s.eyejacks) ? s.eyejacks : 0, eyejackSeen: !!s.eyejackSeen };
+      eyejacks: Number.isInteger(s.eyejacks) ? s.eyejacks : 0, eyejackSeen: !!s.eyejackSeen,
+      doorBest: s.doorBest && typeof s.doorBest === 'object' ? s.doorBest : null, doorPlays: Number.isInteger(s.doorPlays) ? s.doorPlays : 0 };
     Stage.setPrefs({ music: s.music !== false, voices: s.voices !== false, sfx: s.sfx !== false,
       volume: typeof s.volume === 'number' ? s.volume : 0.8, muted: !!s.muted });
     paintToggles();
@@ -106,12 +111,15 @@
         if (patch.hackLevel) progress.hackLevel = patch.hackLevel;
         if (Number.isInteger(patch.eyejacks)) progress.eyejacks = Math.max(0, patch.eyejacks);
         if (typeof patch.eyejackSeen === 'boolean') progress.eyejackSeen = patch.eyejackSeen;
+        if (patch.doorBest && typeof patch.doorBest === 'object') progress.doorBest = patch.doorBest;
+        if (Number.isInteger(patch.doorPlays)) progress.doorPlays = patch.doorPlays;
         api.save(patch);
       },
       show, confetti,
     };
     CaseFile.init(appApi);
     DeltaHack.init(appApi);
+    DoorCheck.init(appApi);
     $('btnMusic').addEventListener('click', () => toggle('music'));
     $('btnVoices').addEventListener('click', () => toggle('voices'));
     $('btnSfx').addEventListener('click', () => toggle('sfx'));
@@ -137,6 +145,7 @@
         Stage.say(LINES.hubPaused, { hold: 300 }).then(() => {
           if (which === 'casefile' && view === 'caselist') Stage.say(LINES.cfPick);
           if (which === 'deltahack' && view === 'hack') DeltaHack.greet();
+          if (which === 'doorcheck' && view === 'door') DoorCheck.greet();
         });
       }, 200);
     }

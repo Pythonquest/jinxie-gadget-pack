@@ -64,3 +64,16 @@ dh_clear_hexie	hexie	EViUrf9JbPqVDukrgDLV	Golly! That firewall got bounced!
 dh_clear_bates	bates	m611MbZ1ZKOJLp6kUzbE	Delta network secure. Beautifully done.
 dh_fast_jinxie	jinxie	uqwuw340aD4uQaVSQoKd	Whoa, speedy! Really truly? Jinxie barely blinked!
 dh_all_jinxie	jinxie	uqwuw340aD4uQaVSQoKd	All twelve networks hacked! [giggles] Y'all are a real Gadget Pack hacker now!
+# Hexie's Door Check (2026-12-18, flow WMDUSqPPicZHxaaaC5pl, eleven_v4, 1 take each)
+door_intro_hexie	hexie	EViUrf9JbPqVDukrgDLV	Welcome to Door Check! Messages line up at my door. Let the real ones in, bounce the spam, and be quick about it, willikers!
+door_start_hexie_1	hexie	EViUrf9JbPqVDukrgDLV	Doors are open! Golly, look at that line. Here they come!
+door_start_hexie_2	hexie	EViUrf9JbPqVDukrgDLV	Another shift at the door. Nobody sketchy gets past us, got it?
+door_streak_hexie_1	hexie	EViUrf9JbPqVDukrgDLV	Five in a row! Golly, you've got real bouncer eyes!
+door_streak_hexie_2	hexie	EViUrf9JbPqVDukrgDLV	[laughs] Ten straight! Willikers, I might have to hire you!
+door_letspam_hexie	hexie	EViUrf9JbPqVDukrgDLV	Hey! That one was spam, and you waved it right in! Watch for the tricks.
+door_bouncereal_hexie	hexie	EViUrf9JbPqVDukrgDLV	Whoa, that one was legit! Golly, you can't bounce the regulars.
+door_slow_hexie	hexie	EViUrf9JbPqVDukrgDLV	Too slow! It slipped right past while you were thinkin'.
+door_perfect_hexie	hexie	EViUrf9JbPqVDukrgDLV	A perfect shift! Not one scrap of spam got in. Golly, I'm proud of you!
+door_good_hexie	hexie	EViUrf9JbPqVDukrgDLV	Shift's over! Good work at the door. Willikers, we make a great team!
+door_rough_hexie	hexie	EViUrf9JbPqVDukrgDLV	Rough night at the door, huh? Shake it off and let's run another shift.
+door_record_hexie	hexie	EViUrf9JbPqVDukrgDLV	New house record! Golly, I'm puttin' that one up on the wall!

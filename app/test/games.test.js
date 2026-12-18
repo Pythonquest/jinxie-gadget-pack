@@ -2,7 +2,7 @@
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
-const { CASES, GUESTS, LINES, allLines } = require('../games/game-data');
+const { CASES, GUESTS, DOOR, LINES, allLines } = require('../games/game-data');
 const { heldSummary } = require('../src/game-mode');
 const { CAST } = require('../cast/cast');
 
@@ -32,7 +32,7 @@ for (const l of lines) {
   assert.ok(l.text && l.text.length < 260, l.clip);
   assert.ok(fs.existsSync(path.join(root, 'voice', l.clip + '.mp3')), 'recorded: ' + l.clip);
 }
-assert.equal(lines.length, 118);
+assert.equal(lines.length, 130);
 // ---- the boss level: Inspector Jack brings it, every suspect speaks in their own voice ----
 {
   const boss = CASES.filter((c) => c.boss);
@@ -99,6 +99,61 @@ for (const k of ['hubHello', 'hubBye', 'cfWrong', 'cfRight', 'dhStart', 'dhClear
   assert.ok(require('../src/forget').PROGRESS_KEYS.includes('eyejacks'));
   const html = fs.readFileSync(path.join(root, 'games', 'index.html'), 'utf8');
   for (const id of ['btnEyejack', 'hackJacks', 'hackJacksUsed', 'hackGain', 'hackTier']) assert.ok(html.includes(`id="${id}"`), id);
+}
+
+// ---- Hexie's Door Check: let in or bounce, before the timer runs out ----
+{
+  const vm = require('vm');
+  const { classify } = require('../src/spam-check');
+  // the made-up messages: plenty of each kind, unique, and the app's own spam rules agree with every answer
+  assert.ok(DOOR.length >= 30);
+  assert.ok(DOOR.filter((m) => m.spam).length >= 15 && DOOR.filter((m) => !m.spam).length >= 15);
+  const seen = new Set();
+  for (const m of DOOR) {
+    for (const k of ['app', 'from', 'title', 'text', 'tell']) assert.ok(typeof m[k] === 'string' && m[k].length, `${m.title} ${k}`);
+    assert.ok(!seen.has(m.text), 'duplicate message ' + m.title); seen.add(m.text);
+    assert.equal(!!classify({ title: m.title, text: m.text }), m.spam, `spam-check agrees: ${m.title}`);
+  }
+  const window = { GAME_DATA: require('../games/game-data') };
+  const sandbox = { window, document: { getElementById: () => null, addEventListener() {} }, performance: { now: () => 0 }, requestAnimationFrame() {}, cancelAnimationFrame() {}, setTimeout, Math, console };
+  vm.createContext(sandbox);
+  vm.runInContext(fs.readFileSync(path.join(root, 'games', 'doorcheck.js'), 'utf8'), sandbox);
+  const D = window.DoorCheck;
+  assert.equal(D.SHIFT, 15); assert.equal(D.STRIKES, 3);
+  for (let n = 0; n < 50; n++) {
+    const q = D._makeQueue();
+    assert.equal(q.length, D.SHIFT);
+    assert.equal(new Set(q).size, D.SHIFT, 'no repeats in a shift');
+    const spam = q.filter((m) => m.spam).length;
+    assert.ok(spam >= 7 && spam <= 8, 'about half spam');
+  }
+  // the clock speeds up but never gets silly
+  assert.ok(D._timeLimit(0) > D._timeLimit(5));
+  for (let i = 0; i < D.SHIFT; i++) assert.ok(D._timeLimit(i) >= D.FASTEST);
+  // right = bounce spam, let real ones in; running out of time is never right
+  const spamMsg = DOOR.find((m) => m.spam), realMsg = DOOR.find((m) => !m.spam);
+  assert.ok(D._isRight(spamMsg, false)); assert.ok(!D._isRight(spamMsg, true)); assert.ok(!D._isRight(spamMsg, null));
+  assert.ok(D._isRight(realMsg, true)); assert.ok(!D._isRight(realMsg, false)); assert.ok(!D._isRight(realMsg, null));
+  // faster and longer streaks score more
+  assert.ok(D._points(0.9, 0) > D._points(0.1, 0));
+  assert.ok(D._points(0.5, 6) > D._points(0.5, 0));
+  assert.equal(D._points(0, 0), 100);
+  assert.equal(D._stars({ strikes: 0, log: [] }), 3);
+  assert.equal(D._stars({ strikes: 2, log: [1, 2] }), 2);
+  assert.equal(D._stars({ strikes: 3, log: [1, 2, 3] }), 0);
+  // Hexie runs the door: at least 6 new lines, all hers
+  const doorLines = Object.entries(LINES).filter(([k]) => k.startsWith('door')).flatMap(([, v]) => [].concat(v));
+  assert.ok(doorLines.length >= 6);
+  for (const l of doorLines) { assert.equal(l.who, 'hexie', l.clip); assert.match(l.clip, /^door_.*hexie/); }
+  // best shift saved with the rest of the progress, and cleared with it by the uninstaller
+  const mainSrc = fs.readFileSync(path.join(root, 'src', 'main.js'), 'utf8');
+  assert.ok(mainSrc.includes("doorcheck: 'Hexie\\'s Door Check'"), 'in the games menu');
+  assert.ok(/doorBest: null, doorPlays: 0/.test(mainSrc), 'default progress');
+  for (const k of ['doorBest', 'doorPlays']) assert.ok(require('../src/forget').PROGRESS_KEYS.includes(k), k);
+  const html = fs.readFileSync(path.join(root, 'games', 'index.html'), 'utf8');
+  for (const id of ['cardDoor', 'doorProgress', 'door', 'doorCard', 'btnDoorIn', 'btnDoorOut', 'doorTimer', 'btnDoorStart', 'btnDoorAgain', 'doorMistakes']) assert.ok(html.includes(`id="${id}"`), id);
+  assert.ok(html.includes('src="doorcheck.js"'));
+  assert.ok(fs.existsSync(path.join(root, 'games', 'assets', 'art', 'bg_doorcheck.jpg')));
 }
 
 // ---- music, sound effects, backgrounds ----

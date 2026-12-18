@@ -49,6 +49,14 @@
             <span class="progress" id="hackProgress"></span>
           </div>
         </button>
+        <button class="gamecard" id="cardDoor" data-game="doorcheck">
+          <div class="art art-door"></div>
+          <div class="info">
+            <h2>Hexie's Door Check</h2>
+            <p>Messages line up at Hexie's door. Let the real ones in, bounce the spam, beat the clock.</p>
+            <span class="progress" id="doorProgress"></span>
+          </div>
+        </button>
       </div>
     </section>
 
@@ -102,6 +110,49 @@
       </div>
       <canvas id="board"></canvas>
     </section>
+
+    <!-- hexie's door check -->
+    <section id="door" class="view">
+      <div class="doorside">
+        <h2 class="neon small cyan">Hexie's Door Check</h2>
+        <div class="stat"><span>Message</span><b id="doorNo"></b></div>
+        <div class="stat"><span>Score</span><b id="doorScore"></b></div>
+        <div class="stat"><span>Streak</span><b id="doorStreak"></b></div>
+        <div class="stat"><span>Strikes</span><b id="doorStrikes" class="strikes"></b></div>
+        <div class="stat"><span>Best</span><b id="doorBest"></b></div>
+        <p class="help">Let in: click &#10004; or press &larr; / L.<br>Bounce: click &#9995; or press &rarr; / B.<br>Spam let in, a real one bounced, or one left waiting is a strike. Three strikes ends the shift.</p>
+      </div>
+      <div class="doorstage">
+        <div id="doorReady" class="doorpanel">
+          <h1 class="neon cyan">Hexie's Door Check</h1>
+          <p class="tag">Fifteen messages, one at a time, and the clock gets faster. Look for the tricks: scary deadlines, prizes you never entered for, strange links, asking for codes or bank details, pushy sales.</p>
+          <button id="btnDoorStart" class="cta hot big">Open the doors &#9654;</button>
+        </div>
+        <div id="doorPlay" class="doorpanel hidden">
+          <div id="doorCard" class="msgcard empty">
+            <div class="mhead"><span class="mapp"></span><span class="mfrom"></span></div>
+            <div class="mtitle"></div>
+            <div class="mtext"></div>
+          </div>
+          <div class="timer"><i id="doorTimer"></i></div>
+          <div id="doorBtns" class="doorbtns locked">
+            <button id="btnDoorIn" class="dbtn letin">&#10004; Let in <small>&larr; / L</small></button>
+            <button id="btnDoorOut" class="dbtn bounce">&#9995; Bounce <small>&rarr; / B</small></button>
+          </div>
+          <div id="doorTell" class="tell"></div>
+        </div>
+        <div id="doorDone" class="doorpanel hidden">
+          <h1 class="neon cyan" id="doorDoneTitle"></h1>
+          <div class="bigstars" id="doorStars"></div>
+          <div class="record hidden" id="doorRecord">New house record!</div>
+          <p class="tag" id="doorSum"></p>
+          <div id="doorMistakesBox" class="mistakes"><h3>Where you slipped</h3><ul id="doorMistakes"></ul></div>
+          <div class="hackbtns center">
+            <button id="btnDoorAgain" class="cta hot">Another shift &#9654;</button>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer id="gang">
@@ -119,6 +170,7 @@
   <script src="stage.js"></script>
   <script src="casefile.js"></script>
   <script src="deltahack.js"></script>
+  <script src="doorcheck.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

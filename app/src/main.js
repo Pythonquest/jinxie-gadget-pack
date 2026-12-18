@@ -125,7 +125,7 @@ let settings = {
   // Start-up splash (splash/): 'always', 'manual' (not when starting with Windows) or 'off'. See src/splash.js.
   splash: 'always',
   // Mini-games (games/): sound switches and progress. Notifications are held while a game is open.
-  games: { music: true, voices: true, sfx: true, volume: 0.8, solved: {}, hackLevel: 1, hackBest: {}, eyejacks: 0, eyejackSeen: false },
+  games: { music: true, voices: true, sfx: true, volume: 0.8, solved: {}, hackLevel: 1, hackBest: {}, eyejacks: 0, eyejackSeen: false, doorBest: null, doorPlays: 0 },
   // Quick-start gadget ring beside the lead (renderer/ring.js): kept open when pinned; the hotkey opens it.
   ringPinned: false, ringHotkey: true,
 };
@@ -961,11 +961,11 @@ function startNotifyWatcher() {
 }
 
 // ---------- mini-games ----------
-// Robotown Case File and Delta Hack open in their own window with the whole Pack beside you.
+// Robotown Case File, Delta Hack and Hexie's Door Check open in their own window with the whole Pack beside you.
 // While it is open, every notification is held: it still goes in its character's queue and the
 // Pack's log, but nobody speaks and the desktop Pack steps out of the way. Closing the game brings
 // the Pack back, and whoever is on watch sums up what came in while you played.
-const GAMES = { casefile: 'Robotown Case File', deltahack: 'Delta Hack' };
+const GAMES = { casefile: 'Robotown Case File', deltahack: 'Delta Hack', doorcheck: 'Hexie\'s Door Check' };
 let gameWin = null;
 let gameStart = 0;
 const playing = () => !!(gameWin && !gameWin.isDestroyed());
@@ -1036,6 +1036,12 @@ ipcMain.on('game:save', (_e, patch) => {
   // Neuro's Eyejacker hints: a stockpile that carries over between sessions
   if (Number.isInteger(patch.eyejacks)) g.eyejacks = Math.max(0, Math.min(9999, patch.eyejacks));
   if (typeof patch.eyejackSeen === 'boolean') g.eyejackSeen = patch.eyejackSeen;
+  // Hexie's Door Check: best shift (score, stars 0-3, longest streak) and how many shifts played
+  const db = patch.doorBest;
+  if (db && typeof db === 'object' && Number.isFinite(db.score)) {
+    g.doorBest = { score: Math.max(0, Math.min(1e6, Math.round(db.score))), stars: Math.max(0, Math.min(3, db.stars | 0)), streak: Math.max(0, Math.min(99, db.streak | 0)) };
+  }
+  if (Number.isInteger(patch.doorPlays)) g.doorPlays = Math.max(0, Math.min(1e6, patch.doorPlays));
   settings.games = g; saveSettings(); pushOptions();
 });
 ipcMain.on('game:window', (e, what) => {

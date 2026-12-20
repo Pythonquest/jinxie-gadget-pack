@@ -86,8 +86,9 @@
     $('doorBtns').classList.add('locked');
     $('doorTimer').style.width = '100%';
     Stage.sfx('start');
-    Stage.say(Stage.pick(LINES.doorStart));
-    await wait(1400);
+    talk(Stage.pick(LINES.doorStart));
+    await wait(900);
+    await hexieDone();
     if (my !== run) return;
     next(my);
   }
@@ -112,11 +113,20 @@
     };
     raf = requestAnimationFrame(tick);
   }
-  // Hexie speaks only on the moments that matter, so the quick-fire stays quick.
+  // Hexie speaks only on the moments that matter, and the shift pauses while she does:
+  // the next message waits (no timer running) until she has finished talking.
+  let talking = null;
+  function talk(line, opts = {}) {
+    $('door').classList.add('hexie-talking');
+    const p = talking = Stage.say(line, { hold: 250, ...opts }).catch(() => {});
+    p.then(() => { if (talking === p) { talking = null; $('door').classList.remove('hexie-talking'); } });
+    return p;
+  }
+  async function hexieDone() { while (talking) await talking; }
   function hexieOnce(key, line) {
     if (shift.said[key]) return;
     shift.said[key] = true;
-    Stage.say(line, { hold: 600 });
+    talk(line);
   }
   async function decide(letIn) {
     if (!msg || msg.decided || !shift) return;
@@ -137,8 +147,8 @@
       Stage.sfx(letIn ? 'power' : 'stamp');
       tell.className = 'tell good';
       tell.textContent = (letIn ? 'Welcome in! ' : 'Bounced! ') + m.tell;
-      if (s.streak === 5) Stage.say(LINES.doorStreak5, { hold: 500 });
-      else if (s.streak === 10) Stage.say(LINES.doorStreak10, { hold: 500 });
+      if (s.streak === 5) talk(LINES.doorStreak5);
+      else if (s.streak === 10) talk(LINES.doorStreak10);
       else if (!letIn) Stage.cheer(['hexie']);
     } else {
       s.streak = 0; s.strikes++;
@@ -161,6 +171,7 @@
     paintStats();
     s.i++;
     await wait(right ? 1100 : 2300);
+    await hexieDone(); // paused while Hexie talks; the next message comes once she's done
     if (my !== run) return;
     msg = null;
     next(my);
@@ -229,12 +240,12 @@
       ready(greet);
     },
     greet() { Stage.say((app.progress().doorPlays || 0) === 0 ? LINES.doorIntro : Stage.pick(LINES.doorStart)); },
-    leave() { run++; shift = null; msg = null; cancelAnimationFrame(raf); },
+    leave() { run++; shift = null; msg = null; talking = null; $('door').classList.remove('hexie-talking'); cancelAnimationFrame(raf); },
     progressText() {
       const b = app.progress().doorBest;
       return b ? `Best ${b.score.toLocaleString()} · ${'★'.repeat(b.stars || 0)}${'☆'.repeat(3 - (b.stars || 0))}` : `${SHIFT} messages a shift`;
     },
     // for tests
-    _makeQueue: makeQueue, _timeLimit: timeLimit, _isRight: isRight, _points: points, _stars: stars, SHIFT, STRIKES, FASTEST,
+    _talking: () => !!talking, _makeQueue: makeQueue, _timeLimit: timeLimit, _isRight: isRight, _points: points, _stars: stars, SHIFT, STRIKES, FASTEST,
   };
 })();

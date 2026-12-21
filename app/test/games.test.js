@@ -153,6 +153,11 @@ for (const k of ['hubHello', 'hubBye', 'cfWrong', 'cfRight', 'dhStart', 'dhClear
   const html = fs.readFileSync(path.join(root, 'games', 'index.html'), 'utf8');
   for (const id of ['cardDoor', 'doorProgress', 'door', 'doorCard', 'btnDoorIn', 'btnDoorOut', 'doorTimer', 'btnDoorStart', 'btnDoorAgain', 'doorMistakes']) assert.ok(html.includes(`id="${id}"`), id);
   assert.ok(html.includes('src="doorcheck.js"'));
+  // the shift pauses while Hexie talks: the next message waits for her to finish
+  const dcSrc = fs.readFileSync(path.join(root, 'games', 'doorcheck.js'), 'utf8');
+  assert.ok(/await hexieDone\(\);[^\r\n]*\s*if \(my !== run\) return;\s*msg = null;\s*next\(my\)/.test(dcSrc), 'next message waits for Hexie');
+  assert.ok(!/Stage\.say\(LINES\.doorStreak/.test(dcSrc), 'streak lines go through talk()');
+  assert.ok(html.includes('id="doorPaused"'));
   assert.ok(fs.existsSync(path.join(root, 'games', 'assets', 'art', 'bg_doorcheck.jpg')));
 }
 

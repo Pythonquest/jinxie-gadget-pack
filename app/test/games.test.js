@@ -90,6 +90,20 @@ for (const k of ['hubHello', 'hubBye', 'cfWrong', 'cfRight', 'dhStart', 'dhClear
   assert.equal(DH._earned(5), 1);
   // Neuro owns the Eyejacker lines; Jinxie opens and closes the Deep Delta
   for (const l of [LINES.ejIntro, LINES.ejEmpty, ...LINES.ejUse, ...LINES.ejBonus]) assert.equal(l.who, 'neuro', l.clip);
+  // Eyejack lines are shuffled: each round plays every line once, and no line repeats back to back
+  {
+    let prev = null; const firsts = new Set();
+    for (let round = 0; round < 40; round++) {
+      const seen = new Set();
+      for (let i = 0; i < LINES.ejUse.length; i++) {
+        const l = DH._nextEjLine();
+        assert.notEqual(l, prev, 'eyejack line repeated back to back');
+        seen.add(l); prev = l; if (i === 0) firsts.add(l.clip);
+      }
+      assert.equal(seen.size, LINES.ejUse.length, 'every eyejack line plays once per round');
+    }
+    assert.ok(firsts.size > 1, 'eyejack order is random, not fixed');
+  }
   assert.equal(LINES.dhDeep.who, 'jinxie');
   assert.equal(LINES.dhAllDeep.who, 'jinxie');
   // the stockpile is saved with the rest of the game progress (and cleared with it by the uninstaller)

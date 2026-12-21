@@ -1,11 +1,11 @@
-# clip	character	text   (Pack on watch lines, recorded 2026-12-12 in flow 29z4TGz05mslLNxiknpF, eleven_v4, 1 take each; TTS text for Jinxie writes "pally wally" as IPA /ˈpæli ˈwæli/ so Wally rhymes with Pally (re-recorded 2026-12-21), Neuro says "four-one-one")
-jinxie_onwatch_1	jinxie	Jinxie's on watch, /ˈpæli ˈwæli/! Y'all focus, I got the door.
-jinxie_debrief_1	jinxie	Debrief time, /ˈpæli ˈwæli/!
+# clip	character	text   (Pack on watch lines, recorded 2026-12-12 in flow 29z4TGz05mslLNxiknpF, eleven_v4, 1 take each; TTS text for Jinxie writes "pally wally" as "pally /ˈwæli/" (IPA for Wally only, so it rhymes with Pally and still flows as the end of the sentence; re-recorded 2026-12-21), Neuro says "four-one-one")
+jinxie_onwatch_1	jinxie	Jinxie's on watch, pally /ˈwæli/! Y'all focus, I got the door.
+jinxie_debrief_1	jinxie	Debrief time, pally /ˈwæli/!
 jinxie_allclear_1	jinxie	All clear, really truly! Nothin' needs y'all right now.
 jinxie_missionstart_1	jinxie	Mission's a go! The Pack's got the door, so y'all just do yer thing, neh?
 jinxie_missionend_1	jinxie	Mission complete! Sure as sure, y'all crushed it!
 jinxie_wins_1	jinxie	Jinxie's case file of wins fer today!
-jinxie_calm_1	jinxie	Deep breath, /ˈpæli ˈwæli/. Nothin's on fire. One thing at a time, neh?
+jinxie_calm_1	jinxie	Deep breath, pally /ˈwæli/. Nothin's on fire. One thing at a time, neh?
 bates_onwatch_1	bates	Bates on watch. You focus. I will tell you only what matters.
 bates_debrief_1	bates	Debrief.
 bates_allclear_1	bates	All clear. Nothing requires your attention.

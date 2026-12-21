@@ -1,11 +1,11 @@
-# clip	character	text   (recorded-voice-only switch, 2026-12-13: 3 lines that had no recording + fill-in pieces from src/phrases.js; recorded in flow 29z4TGz05mslLNxiknpF, eleven_v4, 1 take each; TTS text for Jinxie writes "pally wally" as IPA /ˈpæli ˈwæli/ so Wally rhymes with Pally (re-recorded 2026-12-21))
+# clip	character	text   (recorded-voice-only switch, 2026-12-13: 3 lines that had no recording + fill-in pieces from src/phrases.js; recorded in flow 29z4TGz05mslLNxiknpF, eleven_v4, 1 take each; TTS text for Jinxie writes "pally wally" as "pally /ˈwæli/" (IPA for Wally only, so it rhymes with Pally and still flows as the end of the sentence; re-recorded 2026-12-21))
 bates_unlock_2	bates	Welcome back.
 jinxie_recap_1	jinxie	Jinxie's case file fer today, neh?
 jinxie_briefing_1	jinxie	Jinxie's got the daily briefin', y'all!
-jinxie_count_2	jinxie	Two new ones, /ˈpæli ˈwæli/!
-jinxie_count_3	jinxie	Three new ones, /ˈpæli ˈwæli/!
-jinxie_count_4	jinxie	Four new ones, /ˈpæli ˈwæli/!
-jinxie_count_5	jinxie	Five new ones, /ˈpæli ˈwæli/!
+jinxie_count_2	jinxie	Two new ones, pally /ˈwæli/!
+jinxie_count_3	jinxie	Three new ones, pally /ˈwæli/!
+jinxie_count_4	jinxie	Four new ones, pally /ˈwæli/!
+jinxie_count_5	jinxie	Five new ones, pally /ˈwæli/!
 jinxie_count_many	jinxie	A whole heap of 'em, really truly!
 jinxie_waiting_1	jinxie	One thing's waitin' on y'all, neh?
 jinxie_waiting_2	jinxie	Two things waitin' on y'all, neh?

@@ -349,7 +349,7 @@
     cfPick: { clip: 'cf_pick_bates', who: 'bates', face: 'smile', text: 'Pick a case file, detective. The Pack is ready when you are.' },
     cfAccuse: { clip: 'cf_accuse_jinxie', who: 'jinxie', face: 'determined', text: 'That\'s all the clues! Who did it? Point yer finger, detective!' },
     cfWrong: [
-      { clip: 'cf_wrong_jinxie', who: 'jinxie', face: 'sheepish', text: 'Oopsie, not that one, pally wally! Check the clues again, neh?', tts: 'Oopsie, not that one, /ˈpæli ˈwæli/! Check the clues again, neh?' },
+      { clip: 'cf_wrong_jinxie', who: 'jinxie', face: 'sheepish', text: 'Oopsie, not that one, pally wally! Check the clues again, neh?', tts: 'Oopsie, not that one, pally /ˈwæli/! Check the clues again, neh?' },
       { clip: 'cf_wrong_hexie', who: 'hexie', face: 'sheepish', text: 'Willikers, they\'ve got an alibi! Try again!' },
       { clip: 'cf_wrong_gideon', who: 'gideon', face: 'worried', text: 'Um, I don\'t think it was them. It\'s okay, try again.' },
       { clip: 'cf_wrong_neuro', who: 'neuro', face: 'sheepish', text: 'Nah, brah, my logs say no. Run it back!' },
@@ -366,7 +366,7 @@
     dhStart: [
       { clip: 'dh_start_jinxie_1', who: 'jinxie', face: 'determined', text: 'Firewall\'s up! Uno momento... okay, let\'s crack it!' },
       { clip: 'dh_start_jinxie_2', who: 'jinxie', face: 'sly', text: 'Ooh, this grid\'s a tricky one. Jinxie loves tricky!' },
-      { clip: 'dh_start_jinxie_3', who: 'jinxie', face: 'grin', text: 'Next node network, pally wally! Light \'em all up!', tts: 'Next node network, /ˈpæli ˈwæli/! Light \'em all up!' },
+      { clip: 'dh_start_jinxie_3', who: 'jinxie', face: 'grin', text: 'Next node network, pally wally! Light \'em all up!', tts: 'Next node network, pally /ˈwæli/! Light \'em all up!' },
     ],
     dhHalf: [
       { clip: 'dh_half_jinxie_1', who: 'jinxie', face: 'laughing', text: 'Halfway lit! Keep spinnin\', really truly!' },
@@ -388,7 +388,7 @@
     dhFast: { clip: 'dh_fast_jinxie', who: 'jinxie', face: 'surprised', text: 'Whoa, speedy! Really truly? Jinxie barely blinked!' },
     dhAll: { clip: 'dh_all_jinxie', who: 'jinxie', face: 'cheering', text: 'All twelve networks hacked! Y\'all are a real Gadget Pack hacker now!', tts: 'All twelve networks hacked! [giggles] Y\'all are a real Gadget Pack hacker now!' },
     // Deep Delta: networks 13-22
-    dhDeep: { clip: 'dh_deep_jinxie', who: 'jinxie', face: 'sly', text: 'Welcome to the Deep Delta, pally wally! Bigger grids, twistier wires. Jinxie\'s got goosebumps, neh?', tts: 'Welcome to the Deep Delta, /ˈpæli ˈwæli/! Bigger grids, twistier wires. [giggles] Jinxie\'s got goosebumps, neh?' },
+    dhDeep: { clip: 'dh_deep_jinxie', who: 'jinxie', face: 'sly', text: 'Welcome to the Deep Delta, pally wally! Bigger grids, twistier wires. Jinxie\'s got goosebumps, neh?', tts: 'Welcome to the Deep Delta, pally /ˈwæli/! Bigger grids, twistier wires. [giggles] Jinxie\'s got goosebumps, neh?' },
     dhAllDeep: { clip: 'dh_alldeep_jinxie', who: 'jinxie', face: 'cheering', text: 'All twenty-two networks, even the Deep Delta! Saru mo ki kara ochiru, but not you, really truly!', tts: 'All twenty-two networks, even the Deep Delta! [laughs] Saru mo ki kara ochiru, but not you, really truly!' },
     // Neuro's Eyejacker (hints you earn by finishing networks)
     ejIntro: { clip: 'ej_intro_neuro', who: 'neuro', face: 'adjust', text: 'Dude, you earned an eyejack! Hit the Eyejacker and my eyes read the grid from way over here. One wire, snapped in place.' },

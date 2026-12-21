@@ -236,7 +236,7 @@
       });
     },
     open(greet = true) {
-      app.show('door', 'deltahack', 'bg_doorcheck');
+      app.show('door', 'doorcheck', 'bg_doorcheck');
       ready(greet);
     },
     greet() { Stage.say((app.progress().doorPlays || 0) === 0 ? LINES.doorIntro : Stage.pick(LINES.doorStart)); },

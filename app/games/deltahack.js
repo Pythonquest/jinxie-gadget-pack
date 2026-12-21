@@ -176,7 +176,20 @@
     lastProgress = performance.now(); lastLit = litNodes(board);
     updateHud();
     if (solved(board)) { win(); return; }
-    Stage.say(LINES.ejUse[(jacksUsed - 1) % LINES.ejUse.length]);
+    Stage.say(nextEjLine());
+  }
+
+  // Neuro's eyejack lines come out of a shuffled bag: every line plays once, in random order, before any
+  // repeats, and a fresh shuffle never starts with the line that was just spoken.
+  let ejBag = [], ejLast = null;
+  function nextEjLine(rnd = Math.random) {
+    if (!ejBag.length) {
+      ejBag = LINES.ejUse.slice();
+      for (let i = ejBag.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [ejBag[i], ejBag[j]] = [ejBag[j], ejBag[i]]; }
+      if (ejBag.length > 1 && ejBag[ejBag.length - 1] === ejLast) [ejBag[0], ejBag[ejBag.length - 1]] = [ejBag[ejBag.length - 1], ejBag[0]];
+    }
+    ejLast = ejBag.pop();
+    return ejLast;
   }
 
   function spin(t, dir) {
@@ -412,6 +425,6 @@
       return jacks ? `${base} · ${jacks} eyejack${jacks === 1 ? '' : 's'}` : base;
     },
     // for tests
-    _makeLevel: makeLevel, _solved: solved, _power: power, _eyejackTarget: eyejackTarget, _earned: earned, _eyejack: eyejack, DEEP, SIZES, _board: () => board, _geom: () => ({ ox, oy, cell }), LEVELS,
+    _makeLevel: makeLevel, _solved: solved, _power: power, _eyejackTarget: eyejackTarget, _earned: earned, _eyejack: eyejack, _nextEjLine: nextEjLine, DEEP, SIZES, _board: () => board, _geom: () => ({ ox, oy, cell }), LEVELS,
   };
 })();

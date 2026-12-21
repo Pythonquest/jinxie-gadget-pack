@@ -38,7 +38,7 @@ games_bye_jinxie	jinxie	uqwuw340aD4uQaVSQoKd	Back to work, neh? Jinxie saved up 
 games_bye_gideon	gideon	4jC8EryvH2LMrsMQlqHJ	That was fun. Um, see you next time.
 cf_pick_bates	bates	m611MbZ1ZKOJLp6kUzbE	Pick a case file, detective. The Pack is ready when you are.
 cf_accuse_jinxie	jinxie	uqwuw340aD4uQaVSQoKd	That's all the clues! Who did it? Point yer finger, detective!
-cf_wrong_jinxie	jinxie	uqwuw340aD4uQaVSQoKd	Oopsie, not that one, pally walley! Check the clues again, neh?
+cf_wrong_jinxie	jinxie	uqwuw340aD4uQaVSQoKd	Oopsie, not that one, /ˈpæli ˈwæli/! Check the clues again, neh?
 cf_wrong_hexie	hexie	EViUrf9JbPqVDukrgDLV	Willikers, they've got an alibi! Try again!
 cf_wrong_gideon	gideon	4jC8EryvH2LMrsMQlqHJ	Um, I don't think it was them. It's okay, try again.
 cf_wrong_neuro	neuro	jQikEnfkKoyqgZKSoFB8	Nah, brah, my logs say no. Run it back!
@@ -50,7 +50,7 @@ cf_all_bates	bates	m611MbZ1ZKOJLp6kUzbE	Every case in the file is closed. Roboto
 dh_intro_jinxie	jinxie	uqwuw340aD4uQaVSQoKd	Welcome to Delta Hack! [giggles] Spin the circuits 'til every node lights up, neh? Jinxie believes in y'all!
 dh_start_jinxie_1	jinxie	uqwuw340aD4uQaVSQoKd	Firewall's up! Uno momento... okay, let's crack it!
 dh_start_jinxie_2	jinxie	uqwuw340aD4uQaVSQoKd	Ooh, this grid's a tricky one. Jinxie loves tricky!
-dh_start_jinxie_3	jinxie	uqwuw340aD4uQaVSQoKd	Next node network, pally walley! Light 'em all up!
+dh_start_jinxie_3	jinxie	uqwuw340aD4uQaVSQoKd	Next node network, /ˈpæli ˈwæli/! Light 'em all up!
 dh_half_jinxie_1	jinxie	uqwuw340aD4uQaVSQoKd	Halfway lit! Keep spinnin', really truly!
 dh_half_jinxie_2	jinxie	uqwuw340aD4uQaVSQoKd	Sparks are flyin'! Y'all are on a roll, neh?
 dh_hint_jinxie_1	jinxie	uqwuw340aD4uQaVSQoKd	Psst! Start at the edges. A piece on the edge can only face inward, neh?

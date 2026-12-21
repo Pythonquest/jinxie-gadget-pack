@@ -162,7 +162,7 @@ for (const k of ['hubHello', 'hubBye', 'cfWrong', 'cfRight', 'dhStart', 'dhClear
 }
 
 // ---- music, sound effects, backgrounds ----
-for (const t of ['hub', 'casefile', 'deltahack']) assert.ok(fs.existsSync(path.join(root, 'games', 'assets', 'music', t + '.mp3')), 'music ' + t);
+for (const t of ['hub', 'casefile', 'deltahack', 'doorcheck']) assert.ok(fs.existsSync(path.join(root, 'games', 'assets', 'music', t + '.mp3')), 'music ' + t);
 for (const s of ['click', 'rotate', 'power', 'clear', 'clue', 'stamp', 'wrong', 'whoosh', 'start', 'victory', 'hover', 'glitch'])
   assert.ok(fs.existsSync(path.join(root, 'games', 'assets', 'sfx', s + '.mp3')), 'sfx ' + s);
 

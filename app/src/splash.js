@@ -1,10 +1,10 @@
 // When the start-up splash (splash/) shows. settings.splash:
-//   'always' (default)  every time Jinxie starts
-//   'manual'            only when you open Jinxie yourself, not when he starts with Windows
+//   'always' (default)  every time Pack Shack starts
+//   'manual'            only when you open Pack Shack yourself, not when it starts with Windows
 //   'off'               never
 const SPLASH_MODES = {
-  always: 'Every time Jinxie starts',
-  manual: 'Only when I open Jinxie (not at Windows sign-in)',
+  always: 'Every time Pack Shack starts',
+  manual: 'Only when I open Pack Shack (not at Windows sign-in)',
   off: 'Off',
 };
 

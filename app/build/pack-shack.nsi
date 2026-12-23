@@ -1,4 +1,4 @@
-; Jinxie and the Gadget Pack: Windows installer (per user, no admin rights needed), in Gadget Pack colors.
+; Pack Shack (Jinxie and the Gadget Pack): Windows installer (per user, no admin rights needed), in Gadget Pack colors.
 ; Built by build/make-installer.js (npm run dist) from the files electron-builder puts in dist/win-unpacked.
 Unicode true
 SetCompressor /SOLID lzma
@@ -10,22 +10,26 @@ ManifestDPIAware true
 !include "x64.nsh"
 !include "LogicLib.nsh"
 
-!define APPNAME "Jinxie"
-!define EXE "Jinxie.exe"
+!define APPNAME "Pack Shack"
+!define EXE "Pack Shack.exe"
+; Up to 1.12.4 the app was called Jinxie. Its Apps entry, Start with Windows entry and settings folder keep their
+; old internal names, so an update replaces the old app instead of adding a second one and nothing is lost.
+!define OLDEXE "Jinxie.exe"
+!define OLDDIR "$LOCALAPPDATA\Programs\Jinxie"
 !define UNINSTKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Jinxie"
 !define RUNKEY "Software\Microsoft\Windows\CurrentVersion\Run"
 ; written by the app when it hides other apps' pop-up banners (src/banners.js)
 !define BANNER_BACKUP "$APPDATA\jinxie-desktop-pet\banner-backup.json"
 
 Name "${APPNAME}"
-BrandingText "Jinxie and the Gadget Pack ${VERSION}"
+BrandingText "Pack Shack ${VERSION}"
 OutFile "${OUTFILE}"
-InstallDir "$LOCALAPPDATA\Programs\Jinxie"
+InstallDir "$LOCALAPPDATA\Programs\Pack Shack"
 InstallDirRegKey HKCU "${UNINSTKEY}" "InstallLocation"
 
 VIProductVersion "${VERSION}.0"
-VIAddVersionKey "ProductName" "Jinxie"
-VIAddVersionKey "FileDescription" "Jinxie Setup"
+VIAddVersionKey "ProductName" "Pack Shack"
+VIAddVersionKey "FileDescription" "Pack Shack Setup"
 VIAddVersionKey "FileVersion" "${VERSION}"
 VIAddVersionKey "ProductVersion" "${VERSION}"
 VIAddVersionKey "LegalCopyright" "Jinxie and the Gadget Pack characters (c) their creator"
@@ -34,6 +38,7 @@ VIAddVersionKey "LegalCopyright" "Jinxie and the Gadget Pack characters (c) thei
 Var ForgetBox
 Var ForgetProgress ; ${BST_CHECKED} when the person ticked the box (never in a silent uninstall)
 Var KeptText
+Var OldInstall ; where a version called Jinxie is installed, if there is one
 
 !define MUI_ICON "${ICON}"
 !define MUI_UNICON "${ICON}"
@@ -62,13 +67,13 @@ SetFont "Bahnschrift" 9
 
 !define MUI_WELCOMEPAGE_TITLE "The Gadget Pack is moving in!"
 !define MUI_WELCOMEPAGE_TITLE_3LINES
-!define MUI_WELCOMEPAGE_TEXT "Howdy, pally! Jinxie and the Gadget Pack float on your desktop and speak up when Claude Code asks a question, finishes a job or hits an error.$\r$\n$\r$\nThey can also keep watch over Windows events and other apps' notifications, and they bring a couple of mini-games along. Everything stays on this PC.$\r$\n$\r$\nClick Next to set up base."
+!define MUI_WELCOMEPAGE_TEXT "Howdy, pally! Welcome to Pack Shack. Jinxie and the Gadget Pack float on your desktop and speak up when Claude Code asks a question, finishes a job or hits an error.$\r$\n$\r$\nThey can also keep watch over Windows events and other apps' notifications, and they bring a couple of mini-games along. Everything stays on this PC.$\r$\n$\r$\nClick Next to set up base."
 !define MUI_PAGE_CUSTOMFUNCTION_SHOW SkinWelcome
 !insertmacro MUI_PAGE_WELCOME
 
 !define MUI_PAGE_HEADER_TEXT "Pick the Pack's hideout"
 !define MUI_PAGE_HEADER_SUBTEXT "Where should the Gadget Pack set up base?"
-!define MUI_DIRECTORYPAGE_TEXT_TOP "Jinxie and the Gadget Pack will move into this folder. It's just for you, so no admin rights are needed. To pick another folder, click Browse."
+!define MUI_DIRECTORYPAGE_TEXT_TOP "Pack Shack will move into this folder. It's just for you, so no admin rights are needed. To pick another folder, click Browse."
 !define MUI_DIRECTORYPAGE_TEXT_DESTINATION "Hideout folder"
 !define MUI_PAGE_CUSTOMFUNCTION_SHOW SkinInner
 !insertmacro MUI_PAGE_DIRECTORY
@@ -82,14 +87,14 @@ SetFont "Bahnschrift" 9
 
 !define MUI_FINISHPAGE_TITLE "The Gadget Pack has got your back!"
 !define MUI_FINISHPAGE_TITLE_3LINES
-!define MUI_FINISHPAGE_TEXT "Jinxie and the Gadget Pack are all set up. You'll find them in the Start menu and on your desktop.$\r$\n$\r$\nEach time they start, they say hello with a short intro. You can change that under Start-up intro in Jinxie's tray menu."
+!define MUI_FINISHPAGE_TEXT "Jinxie and the Gadget Pack are all set up. You'll find them in the Start menu and on your desktop.$\r$\n$\r$\nEach time they start, they say hello with a short intro. You can change that under Start-up intro in the tray menu."
 !define MUI_FINISHPAGE_RUN "$INSTDIR\${EXE}"
-!define MUI_FINISHPAGE_RUN_TEXT "Start Jinxie now"
+!define MUI_FINISHPAGE_RUN_TEXT "Start Pack Shack now"
 !define MUI_PAGE_CUSTOMFUNCTION_SHOW SkinFinish
 !insertmacro MUI_PAGE_FINISH
 
-!define MUI_PAGE_HEADER_TEXT "Pack up the Gadget Pack?"
-!define MUI_PAGE_HEADER_SUBTEXT "Jinxie and the Gadget Pack will leave this PC."
+!define MUI_PAGE_HEADER_TEXT "Pack up the Pack Shack?"
+!define MUI_PAGE_HEADER_SUBTEXT "Jinxie and the gang will leave this PC."
 !define MUI_PAGE_CUSTOMFUNCTION_SHOW un.SkinInner
 !insertmacro MUI_UNPAGE_CONFIRM
 ; Optional: clear saved mini-game progress and where the lead stood on screen (off by default).
@@ -116,7 +121,7 @@ Function un.ForgetPage
   ${If} $0 == error
     Abort
   ${EndIf}
-  ${NSD_CreateLabel} 0 0 100% 40u "Jinxie keeps your settings on this PC after an uninstall, so a reinstall picks up right where you left off.$\r$\n$\r$\nYou can wipe the slate clean for these instead:"
+  ${NSD_CreateLabel} 0 0 100% 40u "Pack Shack keeps your settings on this PC after an uninstall, so a reinstall picks up right where you left off.$\r$\n$\r$\nYou can wipe the slate clean for these instead:"
   Pop $1
   ${NSD_CreateCheckbox} 0 48u 100% 12u "Delete mini-game progress and the lead's last screen position"
   Pop $ForgetBox
@@ -225,41 +230,82 @@ Function .onInit
   InitPluginsDir
   File "/oname=$PLUGINSDIR\finish.bmp" "${ART}\finish.bmp"
   ${IfNot} ${RunningX64}
-    MessageBox MB_ICONSTOP "Jinxie needs 64-bit Windows 10 or later."
+    MessageBox MB_ICONSTOP "Pack Shack needs 64-bit Windows 10 or later."
     Abort
+  ${EndIf}
+  ; updating from a version called Jinxie: move out of its default folder, but stay in a folder the person picked
+  ${If} $INSTDIR == "${OLDDIR}"
+    StrCpy $INSTDIR "$LOCALAPPDATA\Programs\Pack Shack"
   ${EndIf}
 FunctionEnd
 
-Section "Jinxie" SecMain
+; ---------- updating from a version called Jinxie ----------
+
+Function FindOldInstall
+  StrCpy $OldInstall ""
+  ReadRegStr $0 HKCU "${UNINSTKEY}" "InstallLocation"
+  ${If} $0 != ""
+  ${AndIf} ${FileExists} "$0\${OLDEXE}"
+    StrCpy $OldInstall $0
+  ${EndIf}
+FunctionEnd
+
+; Runs once the new files are in place. The old uninstaller isn't used, because it would also disconnect Claude Code
+; and bring back hidden banners. Only the app's own files go, so anything else in that folder is left alone.
+Function RemoveOldInstall
+  ${If} $OldInstall == ""
+    Return
+  ${EndIf}
+  Delete "$OldInstall\${OLDEXE}"
+  Delete "$OldInstall\Uninstall Jinxie.exe"
+  ${If} $OldInstall != $INSTDIR
+    RMDir /r "$OldInstall\resources"
+    RMDir /r "$OldInstall\locales"
+!include "${FILELIST}"
+    RMDir "$OldInstall"
+  ${EndIf}
+  Delete "$SMPROGRAMS\Jinxie.lnk"
+  Delete "$DESKTOP\Jinxie.lnk"
+  ; Start with Windows was on: point it at the new program (Windows remembers by name if it was switched off)
+  ReadRegStr $0 HKCU "${RUNKEY}" "Jinxie"
+  ${If} $0 != ""
+    WriteRegStr HKCU "${RUNKEY}" "Jinxie" '"$INSTDIR\${EXE}" --at-login'
+  ${EndIf}
+FunctionEnd
+
+Section "Pack Shack" SecMain
   SectionIn RO
   ; close a running copy so its files can be replaced
   nsExec::Exec 'taskkill /IM "${EXE}" /F'
+  nsExec::Exec 'taskkill /IM "${OLDEXE}" /F'
   Sleep 800
   ; an update replaces the app files completely (settings live in %APPDATA% and are kept)
   RMDir /r "$INSTDIR\resources"
   RMDir /r "$INSTDIR\locales"
+  Call FindOldInstall
   SetOutPath "$INSTDIR"
   File /r "${APPDIR}\*.*"
-  WriteUninstaller "$INSTDIR\Uninstall Jinxie.exe"
+  WriteUninstaller "$INSTDIR\Uninstall Pack Shack.exe"
+  Call RemoveOldInstall
 
   ; Optional, and only with the person's yes: hide other apps' pop-up banners so the Pack announces them.
   ; Not asked again if they are already hidden, and never done in a silent install.
   ${IfNot} ${FileExists} "${BANNER_BACKUP}"
-    MessageBox MB_YESNO|MB_ICONQUESTION "Hide other apps' pop-up banners?$\r$\n$\r$\nJinxie and the Gadget Pack can tell you about new notifications instead of Windows popping up banners in the corner of your screen.$\r$\n$\r$\nNotifications stay on and still collect in the notification center, and Do Not Disturb is not changed. Your current settings are backed up first. You can turn banners back on any time from Jinxie's tray menu, or when you uninstall.$\r$\n$\r$\nThe change shows fully after you sign out and back in." /SD IDNO IDNO skip_banners
+    MessageBox MB_YESNO|MB_ICONQUESTION "Hide other apps' pop-up banners?$\r$\n$\r$\nJinxie and the Gadget Pack can tell you about new notifications instead of Windows popping up banners in the corner of your screen.$\r$\n$\r$\nNotifications stay on and still collect in the notification center, and Do Not Disturb is not changed. Your current settings are backed up first. You can turn banners back on any time from the tray menu, or when you uninstall.$\r$\n$\r$\nThe change shows fully after you sign out and back in." /SD IDNO IDNO skip_banners
     ExecWait '"$INSTDIR\${EXE}" --banners-off'
     skip_banners:
   ${EndIf}
 
-  CreateShortcut "$SMPROGRAMS\Jinxie.lnk" "$INSTDIR\${EXE}" "" "$INSTDIR\${EXE}" 0
-  CreateShortcut "$DESKTOP\Jinxie.lnk" "$INSTDIR\${EXE}" "" "$INSTDIR\${EXE}" 0
+  CreateShortcut "$SMPROGRAMS\Pack Shack.lnk" "$INSTDIR\${EXE}" "" "$INSTDIR\${EXE}" 0
+  CreateShortcut "$DESKTOP\Pack Shack.lnk" "$INSTDIR\${EXE}" "" "$INSTDIR\${EXE}" 0
 
-  WriteRegStr HKCU "${UNINSTKEY}" "DisplayName" "Jinxie and the Gadget Pack"
+  WriteRegStr HKCU "${UNINSTKEY}" "DisplayName" "Pack Shack"
   WriteRegStr HKCU "${UNINSTKEY}" "DisplayVersion" "${VERSION}"
   WriteRegStr HKCU "${UNINSTKEY}" "Publisher" "Gadget Pack"
   WriteRegStr HKCU "${UNINSTKEY}" "DisplayIcon" "$INSTDIR\${EXE},0"
   WriteRegStr HKCU "${UNINSTKEY}" "InstallLocation" "$INSTDIR"
-  WriteRegStr HKCU "${UNINSTKEY}" "UninstallString" '"$INSTDIR\Uninstall Jinxie.exe"'
-  WriteRegStr HKCU "${UNINSTKEY}" "QuietUninstallString" '"$INSTDIR\Uninstall Jinxie.exe" /S'
+  WriteRegStr HKCU "${UNINSTKEY}" "UninstallString" '"$INSTDIR\Uninstall Pack Shack.exe"'
+  WriteRegStr HKCU "${UNINSTKEY}" "QuietUninstallString" '"$INSTDIR\Uninstall Pack Shack.exe" /S'
   WriteRegDWORD HKCU "${UNINSTKEY}" "NoModify" 1
   WriteRegDWORD HKCU "${UNINSTKEY}" "NoRepair" 1
   WriteRegDWORD HKCU "${UNINSTKEY}" "EstimatedSize" ${SIZEKB}
@@ -268,11 +314,11 @@ SectionEnd
 Section "Uninstall"
   nsExec::Exec 'taskkill /IM "${EXE}" /F'
   Sleep 800
-  ; take Jinxie's hooks back out of Claude Code's settings, and the "Start with Windows" entry
+  ; take Pack Shack's hooks back out of Claude Code's settings, and the "Start with Windows" entry
   ExecWait '"$INSTDIR\${EXE}" --disconnect-claude'
-  ; if Jinxie hid other apps' pop-up banners, offer to put them back (yes by default, and in a silent uninstall)
+  ; if Pack Shack hid other apps' pop-up banners, offer to put them back (yes by default, and in a silent uninstall)
   ${If} ${FileExists} "${BANNER_BACKUP}"
-    MessageBox MB_YESNO|MB_ICONQUESTION "Jinxie hid other apps' pop-up banners. Turn them back on the way they were?" /SD IDYES IDNO keep_banners
+    MessageBox MB_YESNO|MB_ICONQUESTION "Pack Shack hid other apps' pop-up banners. Turn them back on the way they were?" /SD IDYES IDNO keep_banners
     ExecWait '"$INSTDIR\${EXE}" --banners-on'
     keep_banners:
   ${EndIf}
@@ -281,8 +327,8 @@ Section "Uninstall"
     ExecWait '"$INSTDIR\${EXE}" --forget-progress'
   ${EndIf}
   DeleteRegValue HKCU "${RUNKEY}" "Jinxie"
-  Delete "$SMPROGRAMS\Jinxie.lnk"
-  Delete "$DESKTOP\Jinxie.lnk"
+  Delete "$SMPROGRAMS\Pack Shack.lnk"
+  Delete "$DESKTOP\Pack Shack.lnk"
   RMDir /r "$INSTDIR"
   DeleteRegKey HKCU "${UNINSTKEY}"
   ; other settings in %APPDATA%\jinxie-desktop-pet are kept, so a reinstall remembers them

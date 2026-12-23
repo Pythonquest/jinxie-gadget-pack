@@ -13,6 +13,18 @@ const lock = require('../package-lock.json');
 assert.strictEqual(lock.version, manifest.version);
 assert.strictEqual(lock.packages[''].version, manifest.version);
 
+assert.strictEqual(lock.name, manifest.name);
+
+// The app is called Pack Shack, but updates from the versions called Jinxie must find the same settings,
+// Apps entry and Start with Windows entry.
+const nsi = fs.readFileSync(path.join(__dirname, '..', 'build', 'pack-shack.nsi'), 'utf8');
+const mainJs = fs.readFileSync(path.join(__dirname, '..', 'src', 'main.js'), 'utf8');
+assert.strictEqual(manifest.build.productName, 'Pack Shack');
+assert(nsi.includes(`!define EXE "${manifest.build.win.executableName}.exe"`));
+assert(nsi.includes('CurrentVersion\\Uninstall\\Jinxie"'), 'same Apps entry');
+assert(mainJs.includes("'jinxie-desktop-pet'") && nsi.includes('$APPDATA\\jinxie-desktop-pet\\'), 'same settings folder');
+assert(mainJs.includes("name: 'Jinxie'") && nsi.includes('"${RUNKEY}" "Jinxie"'), 'same Start with Windows entry');
+
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'jinxie-test-'));
 const put = (f, txt) => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, txt); };
 

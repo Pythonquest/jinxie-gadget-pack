@@ -6,7 +6,7 @@ Run (Windows):
   "C:\\Program Files\\Blender Foundation\\Blender 5.2\\blender.exe" -b -P build_jinxie.py
 Options after "--":
   --no-render   skip preview renders
-  --save        also save JinxieBot/blender/jinxie.blend for hand editing
+  --save        also save blender/jinxie.blend for hand editing
 
 Proportions follow the comics (about 6.5 heads tall), not chibi.
 Blender axes: Z up, character faces -Y. Character's right side is -X.

@@ -40,7 +40,7 @@ const defaults = { music: true, voices: true, sfx: true, volume: 0.8, solved: {}
 assert.deepStrictEqual({ ...defaults, ...out.games }, { ...defaults, music: false, volume: 0.4 });
 
 // the uninstaller offers it, unticked, and passes the flag the app knows
-const nsi = fs.readFileSync(path.join(__dirname, '..', 'build', 'jinxie.nsi'), 'utf8');
+const nsi = fs.readFileSync(path.join(__dirname, '..', 'build', 'pack-shack.nsi'), 'utf8');
 assert.ok(/UninstPage custom un\.ForgetPage un\.ForgetLeave/.test(nsi));
 assert.ok(/StrCpy \$ForgetProgress \$\{BST_UNCHECKED\}/.test(nsi));
 assert.ok(nsi.includes('--forget-progress'));

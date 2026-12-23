@@ -58,8 +58,10 @@ jobs:
           } else {
             (Get-Content app/package.json -Raw | ConvertFrom-Json).version
           }
-          $setup = Resolve-Path "app/dist/Jinxie-Setup-$version.exe"
-          $dir = "$env:LOCALAPPDATA\Programs\Jinxie"
+          # versions up to 1.12.4 were called Jinxie
+          $name = if ('${{ matrix.source }}' -eq 'published') { 'Jinxie' } else { 'Pack Shack' }
+          $setup = Resolve-Path "app/dist/$($name -replace ' ', '-')-Setup-$version.exe"
+          $dir = "$env:LOCALAPPDATA\Programs\$name"
           $data = "$env:APPDATA\jinxie-desktop-pet"
           $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Jinxie'
           $claude = "$env:USERPROFILE\.claude"
@@ -75,7 +77,7 @@ jobs:
           '{"model":"preserve-me"}' | Set-Content "$claude\settings.json"
           node hooks/merge-hooks.js
           $settings = Get-Content "$claude\settings.json" -Raw | ConvertFrom-Json
-          Start-Process "$dir\Jinxie.exe" -ArgumentList '--no-splash'
+          Start-Process "$dir\$name.exe" -ArgumentList '--no-splash'
           $url = 'http://127.0.0.1:47800'
           for ($i=0; $i -lt 30; $i++) {
             try { if ((Invoke-RestMethod "$url/health" -TimeoutSec 2).ok) { break } } catch {}
@@ -93,11 +95,49 @@ jobs:
           foreach ($kind in 'permission','done','error','toolError') {
             if ($kind -notin $events.kind) { throw "Missing $kind reaction" }
           }
-          $uninstall = Start-Process "$dir\Uninstall Jinxie.exe" -ArgumentList '/S' -Wait -PassThru
-          if ($uninstall.ExitCode -ne 0 -or (Test-Path $key) -or (Test-Path "$dir\Jinxie.exe")) {
+          $uninstall = Start-Process "$dir\Uninstall $name.exe" -ArgumentList '/S' -Wait -PassThru
+          if ($uninstall.ExitCode -ne 0 -or (Test-Path $key) -or (Test-Path "$dir\$name.exe")) {
             throw 'Uninstallation failed'
           }
           $after = Get-Content "$claude\settings.json" -Raw | ConvertFrom-Json
           if ($after.hooks -or $after.model -ne 'preserve-me' -or !(Test-Path "$data\jinxie-settings.json")) {
             throw 'Unexpected Claude or Jinxie settings after removal'
           }
+      - name: Check updating from a version called Jinxie
+        if: matrix.source == 'build'
+        shell: pwsh
+        run: |
+          $file = 'Jinxie-Setup-1.5.0.exe'
+          Invoke-WebRequest "https://github.com/Pythonquest/jinxie-gadget-pack/releases/download/v1.5.0/$file" -OutFile "app/dist/$file"
+          if ((Get-FileHash "app/dist/$file").Hash -ne 'f80e45a8c290cc0daacf29f0fca54db3008327ab3c747e406b3df7551ff58e67') {
+            throw 'Published installer checksum mismatch'
+          }
+          $version = (Get-Content app/package.json -Raw | ConvertFrom-Json).version
+          $old = "$env:LOCALAPPDATA\Programs\Jinxie"
+          $new = "$env:LOCALAPPDATA\Programs\Pack Shack"
+          $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Jinxie'
+          $run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+          $saved = "$env:APPDATA\jinxie-desktop-pet\jinxie-settings.json"
+          $programs = [Environment]::GetFolderPath('Programs')
+          $desktop = [Environment]::GetFolderPath('Desktop')
+          Start-Process (Resolve-Path "app/dist/$file") -ArgumentList '/S' -Wait
+          if (!(Test-Path "$old\Jinxie.exe")) { throw 'Old version not installed' }
+          Set-ItemProperty $run -Name Jinxie -Value "`"$old\Jinxie.exe`" --at-login"
+          node hooks/merge-hooks.js
+          $before = (Get-FileHash $saved).Hash
+          $hooksBefore = (Get-FileHash "$env:USERPROFILE\.claude\settings.json").Hash
+          $update = Start-Process (Resolve-Path "app/dist/Pack-Shack-Setup-$version.exe") -ArgumentList '/S' -Wait -PassThru
+          if ($update.ExitCode -ne 0 -or !(Test-Path "$new\Pack Shack.exe")) { throw 'Update failed' }
+          if (Test-Path $old) { Get-ChildItem $old -Recurse; throw 'The old program folder is still there' }
+          $entry = Get-ItemProperty $key
+          if ($entry.DisplayName -ne 'Pack Shack' -or $entry.DisplayVersion -ne $version -or $entry.InstallLocation -ne $new) {
+            throw 'Unexpected Apps entry'
+          }
+          if ((Get-ItemProperty $run).Jinxie -ne "`"$new\Pack Shack.exe`" --at-login") { throw 'Start with Windows was lost' }
+          if ((Get-FileHash $saved).Hash -ne $before) { throw 'Saved settings changed' }
+          if ((Get-FileHash "$env:USERPROFILE\.claude\settings.json").Hash -ne $hooksBefore) { throw 'Claude Code hooks changed' }
+          foreach ($place in $programs, $desktop) {
+            if ((Test-Path "$place\Jinxie.lnk") -or !(Test-Path "$place\Pack Shack.lnk")) { throw "Wrong shortcuts in $place" }
+          }
+          Start-Process "$new\Uninstall Pack Shack.exe" -ArgumentList '/S' -Wait
+          if ((Test-Path $key) -or (Test-Path "$new\Pack Shack.exe") -or (Get-ItemProperty $run).Jinxie) { throw 'Uninstallation failed' }

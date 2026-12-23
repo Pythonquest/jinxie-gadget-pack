@@ -9,7 +9,7 @@ OUT = os.path.dirname(__file__)
 INK = (11, 6, 24)
 PINK = (255, 79, 216)
 CYAN = (60, 240, 255)
-FONT_DIRS = ['/usr/share/fonts/opentype/inter', 'C:/Windows/Fonts']
+FONT_DIRS = [os.path.join(OUT, 'fonts'), '/usr/share/fonts/opentype/inter', 'C:/Windows/Fonts']
 
 
 def font(names, size):
@@ -65,8 +65,8 @@ def side_panel(path, title_sub):
     bg.alpha_composite(tint)
     bg.alpha_composite(glow)
     bg.alpha_composite(vgrad((W, 120), INK, INK, 0, 200), (0, H - 120))
-    neon_text(bg, (W // 2, 34), 'JINXIE', font(['InterDisplay-ExtraBold.otf', 'Inter-ExtraBold.otf', 'bahnschrift.ttf'], 62), PINK, 8, 'mt')
-    neon_text(bg, (W // 2, 106), '& THE GADGET PACK', font(['InterDisplay-Bold.otf', 'Inter-Bold.otf', 'bahnschrift.ttf'], 24), CYAN, 5, 'mt')
+    neon_text(bg, (W // 2 - 3, 44), 'Pack Shack', font(['Exo2-BlackItalic.ttf'], 50), PINK, 8, 'mt')
+    neon_text(bg, (W // 2, 106), 'WITH THE GADGET PACK', font(['InterDisplay-Bold.otf', 'Inter-Bold.otf', 'bahnschrift.ttf'], 21), CYAN, 5, 'mt')
     neon_text(bg, (W // 2, H - 34), title_sub, font(['Inter-SemiBold.otf', 'bahnschrift.ttf'], 20), CYAN, 4, 'mb')
     scanlines(bg)
     d = ImageDraw.Draw(bg)
@@ -85,8 +85,8 @@ def header(path):
     ImageDraw.Draw(halo).ellipse([W - 150, 4, W - 6, 150], fill=PINK + (150,))
     img.alpha_composite(halo.filter(ImageFilter.GaussianBlur(18)))
     img.alpha_composite(face, (W - 152, H - 120 + 6))
-    neon_text(img, (14, 32), 'GADGET', font(['InterDisplay-ExtraBold.otf', 'Inter-ExtraBold.otf'], 30), PINK, 5)
-    neon_text(img, (14, 64), 'PACK', font(['InterDisplay-ExtraBold.otf', 'Inter-ExtraBold.otf'], 30), CYAN, 5)
+    neon_text(img, (16, 16), 'Pack', font(['Exo2-BlackItalic.ttf'], 38), PINK, 5)
+    neon_text(img, (16, 52), 'Shack', font(['Exo2-BlackItalic.ttf'], 38), CYAN, 5)
     scanlines(img, 18)
     d = ImageDraw.Draw(img)
     d.rectangle([0, H - 4, W, H], fill=PINK + (255,))

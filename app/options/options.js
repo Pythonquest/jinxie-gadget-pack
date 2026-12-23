@@ -1,4 +1,4 @@
-// Gadget Pack Options: draws a tab per settings category from the state the main process sends
+// Pack Shack Options: draws a tab per settings category from the state the main process sends
 // (src/options.js), and sends each change straight back. Nothing is kept here: after every change,
 // from this window or from the tray menu, the main process sends the new state and the tabs redraw.
 const api = window.packOptions;

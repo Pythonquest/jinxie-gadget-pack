@@ -1,8 +1,8 @@
 {
-  "name": "jinxie-desktop-pet",
-  "version": "1.12.4",
+  "name": "pack-shack",
+  "version": "1.13.0",
   "private": true,
-  "description": "Jinxie and the Gadget Pack: floating desktop pets that speak Claude Code notifications.",
+  "description": "Pack Shack: Jinxie and the Gadget Pack, floating desktop companions that speak Claude Code notifications.",
   "main": "src/main.js",
   "scripts": {
     "start": "electron .",
@@ -17,11 +17,11 @@
     "electron": "45.6.2",
     "electron-builder": "26.18.0"
   },
-  "productName": "Jinxie",
+  "productName": "Pack Shack",
   "author": "Gadget Pack",
   "build": {
     "appId": "com.gadgetpack.jinxie",
-    "productName": "Jinxie",
+    "productName": "Pack Shack",
     "copyright": "Jinxie and the Gadget Pack characters © their creator. All rights reserved.",
     "directories": {
       "output": "dist",
@@ -45,7 +45,7 @@
       "!node_modules/three/{src,docs,editor,manual,test,files}/**/*",
       "!node_modules/three/examples/{fonts,models,textures,screenshots,sounds,files}/**/*",
       "!assets/*.mp4",
-      "!assets/JinxieBot-neon-hologram-team.png"
+      "!assets/Pack-Shack-neon-hologram-team.png"
     ],
     "asarUnpack": [
       "src/notify-watcher.mjs"
@@ -60,7 +60,7 @@
         }
       ],
       "icon": "assets/jinxie.ico",
-      "executableName": "Jinxie",
+      "executableName": "Pack Shack",
       "signAndEditExecutable": true
     }
   }

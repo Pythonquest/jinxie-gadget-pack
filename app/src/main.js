@@ -1,4 +1,4 @@
-// Jinxie and the Gadget Pack desktop pet: Electron main process.
+// Pack Shack, the Gadget Pack's desktop companions: Electron main process.
 // - Transparent, frameless, always-on-top window that floats on the desktop.
 // - Local HTTP server on 127.0.0.1 that Claude Code HTTP hooks POST to.
 // - Tray icon with Voice (always / critical only / never) / Tool-error chatter / Quit.
@@ -31,7 +31,8 @@ const { forgetProgressFile } = require('./forget');
 const RING = require('../renderer/ring');
 const OPTIONS = require('./options');
 
-// Same settings folder whether Jinxie runs from source (npm start) or from the installer.
+// Same settings folder whether Pack Shack runs from source (npm start) or from the installer. The folder (and the
+// 'Jinxie' Run entry below) keep the names from before the app was called Pack Shack, so updates carry everything over.
 app.setPath('userData', path.join(app.getPath('appData'), 'jinxie-desktop-pet'));
 
 // Lines recorded for one person (e.g. a welcome-back by name) are used only when their clip is on disk.
@@ -264,7 +265,7 @@ function endMission(early = false) {
 }
 function updateTooltip() {
   if (!tray) return;
-  let tip = 'Jinxie and the Gadget Pack';
+  let tip = 'Pack Shack';
   if (focusActive()) tip += ` · Focus mission: ${Math.ceil((settings.focusUntil - Date.now()) / 60e3)} min left`;
   else if (settings.watchOn) tip += ` · ${CAST[watcher()].name} on watch`;
   tray.setToolTip(tip);
@@ -422,7 +423,7 @@ function showSplash() {
       width: w, height: h,
       x: Math.round(wa.x + (wa.width - w) / 2), y: Math.round(wa.y + (wa.height - h) / 2),
       frame: false, transparent: true, resizable: false, movable: false, hasShadow: false,
-      skipTaskbar: false, alwaysOnTop: true, show: false, title: 'Jinxie and the Gadget Pack',
+      skipTaskbar: false, alwaysOnTop: true, show: false, title: 'Pack Shack',
       backgroundColor: '#00000000', icon: path.join(__dirname, '..', 'assets', 'jinxie.ico'),
       webPreferences: {
         preload: path.join(__dirname, 'splash-preload.js'),
@@ -639,8 +640,8 @@ function startServer() {
       deliver(r, payload.cwd ? { type: 'folder', path: String(payload.cwd) } : null, 'Claude Code', { project: projectOf(payload.cwd) });
     });
   });
-  server.on('error', (e) => console.error('Jinxie hook server error:', e.message));
-  server.listen(PORT, '127.0.0.1', () => console.log(`Jinxie listening on http://127.0.0.1:${PORT}`));
+  server.on('error', (e) => console.error('Pack Shack hook server error:', e.message));
+  server.listen(PORT, '127.0.0.1', () => console.log(`Pack Shack listening on http://127.0.0.1:${PORT}`));
 }
 
 // One menu for both the tray icon and right-clicking any member of the Pack.
@@ -726,7 +727,7 @@ function buildMenu() {
     { label: 'Clear notification links', click: () => feed.clear() },
     { label: 'Reset position', click: resetPosition },
     { type: 'separator' },
-    { label: 'Quit the Gadget Pack', click: () => app.quit() },
+    { label: 'Quit Pack Shack', click: () => app.quit() },
   ]);
 }
 
@@ -756,7 +757,7 @@ async function setBannersHidden(on) {
       const res = await msgBox({
         type: 'question', buttons: ['Hide banners', 'Cancel'], defaultId: 0, cancelId: 1,
         message: 'Hide other apps’ pop-up banners?',
-        detail: 'Windows will stop popping up banners for your apps, and the Gadget Pack will tell you about them instead. Notifications stay on and still collect in the notification center. Do Not Disturb is not changed.\n\nYour current settings are backed up first, and you can turn banners back on from this menu or when you uninstall Jinxie. The change shows fully after you sign out and back in.',
+        detail: 'Windows will stop popping up banners for your apps, and the Gadget Pack will tell you about them instead. Notifications stay on and still collect in the notification center. Do Not Disturb is not changed.\n\nYour current settings are backed up first, and you can turn banners back on from this menu or when you uninstall Pack Shack. The change shows fully after you sign out and back in.',
       });
       if (res.response !== 0) return refreshMenu();
       const r = banners.hide();
@@ -780,7 +781,7 @@ async function offerClaudeHooks() {
   if (claudeHooks.isConnected()) return;
   const res = await msgBox({
     type: 'question', buttons: ['Connect', 'Not now'], defaultId: 0, cancelId: 1,
-    message: 'Connect Jinxie to Claude Code?',
+    message: 'Connect Pack Shack to Claude Code?',
     detail: 'Jinxie and the Gadget Pack can tell you when Claude Code needs an answer, finishes a job or hits an error. This adds a few hooks to Claude Code\'s settings (a backup is kept). You can change this any time from the tray menu.',
   });
   if (res.response === 0) setClaudeHooks(true);
@@ -796,7 +797,7 @@ function buildTray() {
   const iconPath = path.join(__dirname, '..', 'assets', 'tray.png');
   const icon = fs.existsSync(iconPath) ? nativeImage.createFromPath(iconPath) : nativeImage.createEmpty();
   tray = new Tray(icon);
-  tray.setToolTip('Jinxie and the Gadget Pack');
+  tray.setToolTip('Pack Shack');
   refreshMenu();
 }
 
@@ -1165,7 +1166,7 @@ function openOptions(tab) {
   optionsWin = new BrowserWindow({
     width: w, height: h, minWidth: Math.min(820, w), minHeight: Math.min(540, h),
     x: Math.round(wa.x + (wa.width - w) / 2), y: Math.round(wa.y + (wa.height - h) / 2),
-    frame: false, backgroundColor: '#0b0618', title: 'Gadget Pack Options', show: false,
+    frame: false, backgroundColor: '#0b0618', title: 'Pack Shack Options', show: false,
     icon: path.join(__dirname, '..', 'assets', 'jinxie.ico'),
     webPreferences: { preload: path.join(__dirname, 'options-preload.js'), contextIsolation: true, nodeIntegration: false },
   });
@@ -1227,7 +1228,7 @@ ipcMain.on('jinxie:drag-end', () => {
 if (CLI_ONLY || !app.requestSingleInstanceLock()) {
   app.exit(0);
 } else {
-  // Opening Jinxie again (e.g. from the desktop shortcut) while he's already running:
+  // Opening Pack Shack again (e.g. from the desktop shortcut) while he's already running:
   // bring him back on screen and have him say hi instead of silently doing nothing.
   app.on('second-instance', () => {
     if (playing()) { gameWin.show(); gameWin.focus(); return; }

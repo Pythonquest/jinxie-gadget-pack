@@ -40,7 +40,7 @@ const BOOL_KEYS = ['toolErrors', 'systemEvents', 'dailyBriefing', 'claudeAppToas
 const LIVE_BOOL_KEYS = ['startWithWindows', 'claudeConnected', 'bannersHidden', 'beeTellEmpty'];
 const GAME_BOOL_KEYS = ['music', 'voices', 'sfx'];
 
-const ACTIONS = ['playIntro', 'sayHi', 'debriefNow', 'endMission', 'focus25', 'focus50', 'focus90',
+const ACTIONS = ['playIntro', 'playStory', 'sayHi', 'debriefNow', 'endMission', 'focus25', 'focus50', 'focus90',
   'beeLookAgain', 'beeChooseDir', 'beeOpenDir', 'openLog', 'resetPosition', 'clearLinks', 'openRing', 'openGames'];
 
 function cleanOption(key, value, ids = Object.keys(CAST)) {

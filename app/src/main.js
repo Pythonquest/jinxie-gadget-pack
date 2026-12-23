@@ -27,6 +27,7 @@ const { triage, needsCalm, debriefDue, debriefText, winsText, watchReaction, DEB
 const { waitingClip, notificationTail } = require('./phrases');
 const { heldSummary } = require('./game-mode');
 const { SPLASH_MODES, splashWanted } = require('./splash');
+const { storyWanted, storyMuted } = require('./story');
 const { forgetProgressFile } = require('./forget');
 const RING = require('../renderer/ring');
 const OPTIONS = require('./options');
@@ -125,6 +126,8 @@ let settings = {
   focusStart: 0, focusUntil: 0,
   // Start-up splash (splash/): 'always', 'manual' (not when starting with Windows) or 'off'. See src/splash.js.
   splash: 'always',
+  // Story intro (intro/): plays by itself once, then only from the menu. See src/story.js.
+  storySeen: false,
   // Mini-games (games/): sound switches and progress. Notifications are held while a game is open.
   games: { music: true, voices: true, sfx: true, volume: 0.8, solved: {}, hackLevel: 1, hackBest: {}, eyejacks: 0, eyejackSeen: false, doorBest: null, doorPlays: 0 },
   // Quick-start gadget ring beside the lead (renderer/ring.js): kept open when pinned; the hotkey opens it.
@@ -450,11 +453,46 @@ function showSplash() {
 const splashSilent = () => settings.speech === 'never' || inQuietHours();
 ipcMain.handle('splash:config', () => ({ silent: splashSilent(), voice: settings.speech === 'always' }));
 
+// ---------- story intro ----------
+// The cut scene about Robotown and the Pack. Plays once by itself on the first start (instead of the splash),
+// and from the menu or Options whenever you ask. Resolves when it ends or is skipped.
+let storyWin = null, storyAsked = false;
+const storyPlaying = () => !!(storyWin && !storyWin.isDestroyed());
+function showStory(asked = true) {
+  return new Promise((resolve) => {
+    if (storyPlaying()) { storyWin.focus(); return resolve(); }
+    storyAsked = asked;
+    if (!settings.storySeen) { settings.storySeen = true; saveSettings(); }
+    const wa = screen.getPrimaryDisplay().workArea;
+    const w = Math.round(Math.min(1280, wa.width * 0.85, (wa.height * 0.85 * 16) / 9)), h = Math.round((w * 9) / 16);
+    const sw = storyWin = new BrowserWindow({
+      width: w, height: h,
+      x: Math.round(wa.x + (wa.width - w) / 2), y: Math.round(wa.y + (wa.height - h) / 2),
+      frame: false, resizable: false, maximizable: false, fullscreenable: false, show: false,
+      title: 'Pack Shack: the story intro', backgroundColor: '#000000', icon: path.join(__dirname, '..', 'assets', 'jinxie.ico'),
+      webPreferences: {
+        preload: path.join(__dirname, 'story-preload.js'),
+        contextIsolation: true, nodeIntegration: false,
+        autoplayPolicy: 'no-user-gesture-required', backgroundThrottling: false,
+      },
+    });
+    const end = () => { if (!sw.isDestroyed()) sw.destroy(); };
+    sw.once('ready-to-show', () => { sw.show(); sw.moveTop(); sw.focus(); });
+    sw.on('closed', () => { if (storyWin === sw) storyWin = null; resolve(); });
+    sw.webContents.once('render-process-gone', end);
+    sw.webContents.once('did-fail-load', end);
+    ipcMain.removeAllListeners('story:done');
+    ipcMain.once('story:done', end);
+    sw.loadFile(path.join(__dirname, '..', 'intro', 'story.html'));
+  });
+}
+ipcMain.handle('story:config', () => ({ muted: storyMuted({ speech: settings.speech, quiet: inQuietHours(), asked: storyAsked }) }));
+
 function sendReaction(r) {
   if (!r || !win || win.isDestroyed()) return;
   if (playing()) return; // game time: nothing speaks; the cards wait in the queues (see src/game-mode.js)
   // not spoken (Voice setting or quiet hours): still shows, with the bubble and a silent lip-sync
-  win.webContents.send('jinxie:react', { ...r, muted: !speaks(settings.speech, r) || inQuietHours() });
+  win.webContents.send('jinxie:react', { ...r, muted: !speaks(settings.speech, r) || inQuietHours() || storyPlaying() });
 }
 
 // The window's view of the cast settings (who is lead, display mode, who is hidden).
@@ -711,8 +749,9 @@ function buildMenu() {
       ...Object.entries(SPLASH_MODES).map(([v, label]) => ({ label, type: 'radio', checked: settings.splash === v,
         click: () => { settings.splash = v; saveSettings(); refreshMenu(); } })),
       { type: 'separator' },
-      { label: 'Play the intro now', click: () => { if (!playing()) showSplash(); } },
+      { label: 'Play the intro now', click: () => { if (!playing() && !storyPlaying()) showSplash(); } },
     ] },
+    { label: 'Play the story intro', enabled: !playing(), click: () => { if (!playing()) showStory(); } },
     { label: 'Voice', submenu: Object.entries(SPEECH_MODES).map(([v, label]) => ({ label, type: 'radio',
       checked: settings.speech === v, click: () => { settings.speech = v; saveSettings(); refreshMenu(); } })) },
     { label: 'React to tool errors', type: 'checkbox', checked: settings.toolErrors, click: toggle('toolErrors') },
@@ -1137,7 +1176,8 @@ function optionAction(name) {
   const focus = /^focus(\d+)$/.exec(name);
   if (focus) { if (!focusActive()) startMission(Number(focus[1])); return; }
   switch (name) {
-    case 'playIntro': if (!playing()) showSplash(); break;
+    case 'playIntro': if (!playing() && !storyPlaying()) showSplash(); break;
+    case 'playStory': if (!playing()) showStory(); break;
     case 'sayHi': sendReaction(react('hello')); break;
     case 'debriefNow': sayDebrief(); break;
     case 'endMission': endMission(true); break;
@@ -1232,6 +1272,7 @@ if (CLI_ONLY || !app.requestSingleInstanceLock()) {
   // bring him back on screen and have him say hi instead of silently doing nothing.
   app.on('second-instance', () => {
     if (playing()) { gameWin.show(); gameWin.focus(); return; }
+    if (storyPlaying()) { storyWin.show(); storyWin.focus(); return; }
     if (!win || win.isDestroyed()) return;
     ensureOnScreen();
     win.showInactive();
@@ -1241,8 +1282,9 @@ if (CLI_ONLY || !app.requestSingleInstanceLock()) {
   app.whenReady().then(async () => {
     loadSettings();
     startServer();
-    // the splash first (if it's on), then the Pack floats in
-    if (splashWanted(settings.splash, process.argv)) await showSplash();
+    // the very first time, the story intro; after that the splash (if it's on). Then the Pack floats in
+    if (storyWanted(settings, process.argv)) await showStory(false);
+    else if (splashWanted(settings.splash, process.argv)) await showSplash();
     createWindow();
     startingUp = false;
     buildTray();

@@ -93,6 +93,9 @@ const PANELS = {
     group('Start-up intro',
       radios('splash', state.choices.splash),
       h('div', { class: 'row' }, button('Play the intro now', 'playIntro', { disabled: state.playing }))),
+    group('Story intro',
+      field('Meet Robotown and the Gadget Pack', 'The cut scene from the first time you opened Pack Shack. About a minute and a half; Esc skips it.',
+        button('Play the story intro', 'playStory', { disabled: state.playing }))),
   ],
 
   pack: () => [

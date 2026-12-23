@@ -1,6 +1,6 @@
 {
   "name": "pack-shack",
-  "version": "1.14.0",
+  "version": "1.14.1",
   "private": true,
   "description": "Pack Shack: Jinxie and the Gadget Pack, floating desktop companions that speak Claude Code notifications.",
   "main": "src/main.js",

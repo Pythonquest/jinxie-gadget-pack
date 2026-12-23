@@ -23,6 +23,7 @@
       jobs.push(load(who, `art/${who}.png`));
     }
     for (const b of ['hub', 'casefile', 'deltahack', 'doorcheck']) jobs.push(load(b, app + `games/assets/art/bg_${b}.jpg`));
+    jobs.push(load('bates_explain', 'art/bates_explain.png'));
     jobs.push(load('planet', 'art/planet.jpg'), load('title', app + 'splash/splash-art.jpg'));
     await Promise.all(jobs);
   }

@@ -45,7 +45,7 @@ function dialog(id, t, expr, { face = true, lead = 0.35 } = {}) {
     rect(19, BOX_Y - 3, 82, 80, rgba(c, 0.22));
     if (who === 'bates') g.globalAlpha = 0.82 + 0.12 * Math.sin(t * 31);
     const m = mouthAt(line.env, line.start, t);
-    portrait(who, expr, 60, BOX_Y + 78 + (m ? -1 : 0), 100, m);
+    portrait(who, expr, who === 'bates' ? 61 : 60, BOX_Y + 78 + (m ? -1 : 0), who === 'bates' ? 82 : 100, m);
     g.globalAlpha = 1;
     scan(19, BOX_Y - 3, 82, 80, 0.12);
     g.restore();
@@ -177,7 +177,7 @@ const CARD = {
   jinxie: { bg: 'deltahack', z: [1.1, .5, .2], h: 480, top: 18, x: 150, role: 'LEAD DETECTIVE', tags: ['MASTER HACKER', 'CYBER-SLEUTH'], tint: '#7a2a9c', expr: ['wink_thumbsup', 'grin'], swap: 3.2 },
   hexie: { bg: 'doorcheck', z: [1.15, .75, .3], h: 470, top: 26, x: 156, role: 'THE BOUNCER', tags: ['GUARDS THE DOOR', 'PROTECTIVE SISTER'], tint: '#2a6f9c', expr: ['grin', 'determined'], swap: 2.1 },
   neuro: { bg: 'hub', z: [1.5, 1, .35], h: 440, top: 26, x: 160, role: 'THE SCOUT', tags: ['DEEJAY', 'RECORDS EVERYTHING'], tint: '#2c7a3c', expr: ['cool', 'grin'], swap: 3.3 },
-  bates: { bg: 'casefile', z: [1.2, .9, .4], h: 232, top: 32, x: 172, role: 'DISPATCHER', tags: ['HOLOGRAM', 'EVIDENCE + NETWORKS'], tint: '#8a3a86', expr: ['gentle', 'explaining'], swap: 2.3 },
+  bates: { bg: 'casefile', z: [1.2, .9, .4], h: 262, top: 12, x: 152, role: 'DISPATCHER', tags: ['HOLOGRAM', 'EVIDENCE + NETWORKS'], tint: '#8a3a86', expr: ['calm', 'explaining'], swap: 2.3 },
   gideon: { bg: 'hub', z: [1.7, .7, .5], h: 520, top: 14, x: 160, role: 'THE MUSCLE', tags: ['CYBORG', 'THE NEW GUY'], tint: '#5a3a9c', expr: ['shy', 'determined'], swap: 3.6 },
 };
 function sCard(who, t) {
@@ -219,7 +219,7 @@ function sCard(who, t) {
 function room(t) { cover('casefile', 1.1, 0.5 + 0.1 * Math.sin(t * 0.3), 0.3); tint('#c04ad8', 0.18, 'screen'); }
 function lineup(t, k = 1) {
   [['neuro', 92, 300, 60], ['gideon', 205, 340, 28], ['hexie', 440, 300, 62], ['jinxie', 320, 330, 44]].forEach(([w, x, h, top], i) => figure(w, x, top + Math.round(Math.sin(t * 2.2 + i) * 1.2), h * k));
-  figure('bates', 556, 74 + Math.sin(t * 2.4) * 4, 128 * k, { alpha: 0.9 + 0.1 * Math.sin(t * 27) });
+  figure('bates', 556, 62 + Math.sin(t * 2.4) * 4, 178 * k, { alpha: 0.9 + 0.1 * Math.sin(t * 27) });
 }
 function desktop(t) {
   const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#1a1150'); gr.addColorStop(0.62, '#6a2a8c'); gr.addColorStop(0.63, '#1b0f3c'); gr.addColorStop(1, '#0d0824');
@@ -251,9 +251,9 @@ function sShack(t) {
     if (k > 0.9) { rect(x - 2, y - 16, W * z + 4, 15, '#ff4fd8'); text('PACK SHACK', x + 6, y - 12, { color: '#ffffff' }); }
     // everyone hops out onto the desktop
     [['neuro', 60], ['gideon', 140], ['jinxie', 330], ['hexie', 500], ['bates', 582]].forEach(([w, tx], i) => {
-      const j = easeInOut(prog(t, jump + 0.35 + i * 0.09, 0.5)), h = w === 'bates' ? 84 : { neuro: 180, gideon: 208, jinxie: 196, hexie: 184 }[w];
+      const j = easeInOut(prog(t, jump + 0.35 + i * 0.09, 0.5)), h = w === 'bates' ? 118 : { neuro: 180, gideon: 208, jinxie: 196, hexie: 184 }[w];
       if (j <= 0) return;
-      const cx = lerp(330, tx, j), base = lerp(190, w === 'bates' ? 170 : 264, j) - Math.sin(j * Math.PI) * 60;
+      const cx = lerp(330, tx, j), base = lerp(190, w === 'bates' ? 196 : 264, j) - Math.sin(j * Math.PI) * 60;
       figure(w, cx, base - h * lerp(0.4, 1, j), h * lerp(0.4, 1, j), { alpha: w === 'bates' ? 0.9 : 1 });
     });
   }
@@ -281,7 +281,7 @@ function sSelect(i, t, from) {        // the stage-select screen
     const o = i ? 1 : easeOut(prog(t, from + n * 0.07, 0.25)); if (o <= 0) return;
     const yy = y + (1 - o) * 240;
     panel(x, yy, 114, 126, on && Math.floor(t * 6) % 2 ? '#ffffff' : c, '#1a1246');
-    g.save(); g.beginPath(); g.rect(x + 4, yy + 4, 106, 100); g.clip(); rect(x + 4, yy + 4, 106, 118, rgba(c, 0.25)); portrait(q.who, on ? q.expr[1] : q.expr[0], x + 57, yy + 112, 122); g.restore();
+    g.save(); g.beginPath(); g.rect(x + 4, yy + 4, 106, 100); g.clip(); rect(x + 4, yy + 4, 106, 118, rgba(c, 0.25)); portrait(q.who, on ? q.expr[1] : q.expr[0], x + 57, yy + (q.who === 'bates' ? 104 : 112), q.who === 'bates' ? 104 : 122); g.restore();
     rect(x + 3, yy + 103, 108, 20, INK, 0.9); text(NAMES[q.who], x + 57, yy + 106, { k: 2, color: c, align: 'center' });
     if (n < i) { text('✓', x + 92, yy + 10, { k: 2, color: '#ffffff', shadow: '#000' }); }
     if (!on && t >= pick) rect(x, yy, 114, 126, '#0c0830', 0.55);
@@ -314,7 +314,7 @@ function fJinxie(t, s) {
 function fBates(t, s) {
   panel(24, 58, 176, 194, '#ff5c78', '#1d0a20', 0.9); text('NEEDS YOU NOW', 112, 65, { k: 2, color: '#ff8fa3', align: 'center' });
   panel(430, 58, 186, 194, '#3cf0ff', '#0a1830', 0.9); text('NEXT DEBRIEF', 523, 65, { k: 2, color: '#9fefff', align: 'center' });
-  figure('bates', 338, 100 + Math.sin(t * 2.4) * 4, 128, { alpha: 0.88 + 0.12 * Math.sin(t * 27) });
+  figure('bates_explain', 316, 92 + Math.sin(t * 2.4) * 3, 172, { alpha: 0.88 + 0.12 * Math.sin(t * 27) });
   const items = [['Mom: call me!', 0], ['50% off socks', 1], ['Meeting in 5 min', 0], ['App updated', 1], ['New follower', 1], ['Weekly digest', 1]];
   const cnt = [0, 0];
   items.forEach(([title, side], i) => {
@@ -410,7 +410,7 @@ function sFinale(t, t0) {
   if (t < hit) {
     cover('hub', 1.25 + (t - t0) * 0.02, 0.6, 0.2); tint('#5a1a8c', 0.45); speedLines(t, '#ffffff', 320, 150, 26);
     const [sx, sy] = shake(t, t0 + 0.55, 0.3, 5); g.save(); g.translate(sx, sy);
-    [['neuro', 78, 300, 62], ['gideon', 198, 372, 24], ['bates', 540, 150, 70], ['hexie', 446, 318, 54], ['jinxie', 322, 372, 34]].forEach(([w, x, h, top], i) => {
+    [['neuro', 78, 300, 62], ['gideon', 198, 372, 24], ['bates', 552, 196, 56], ['hexie', 446, 318, 54], ['jinxie', 322, 372, 34]].forEach(([w, x, h, top], i) => {
       const n = L.fin.envs[w], m = mouthAt(n, s, t);
       beamIn(w, prog(t, t0 + i * 0.05, 0.55), x, top - (m ? 3 : 0) + (w === 'bates' ? Math.sin(t * 2.4) * 4 : 0), h, COLOR[w]);
     });

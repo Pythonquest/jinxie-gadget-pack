@@ -1,0 +1,21 @@
+# clip	character	voice_id	text   (story intro, recorded 2026-12-23 in ElevenLabs flow QC1UTa78yt9LivlW7nPa with each character's own voice; [tags] are acting notes. In the finale Jinxie's part is voice/splash_jinxie.mp3. The two music tracks are from the same flow.)
+world	bates	m611MbZ1ZKOJLp6kUzbE	[calm, wondering] Planet Animus. One year after the Singularity, the bots of Robotown are still learning what it means to be alive.
+case	jinxie	uqwuw340aD4uQaVSQoKd	[mischievous] And in a city full o' mysteries... [excited] it takes a robot ta crack the case!
+alert	bates	m611MbZ1ZKOJLp6kUzbE	[urgent] Alert. Encrypted signal detected.
+rollcall	jinxie	uqwuw340aD4uQaVSQoKd	[shouting, excited] Gadget Pack! Roll call, pally wallies!
+jinxie	jinxie	uqwuw340aD4uQaVSQoKd	[proud, excited] Jinxie! Master hacker and cyber-sleuth, sure as sure! [giggles]
+hexie	hexie	EViUrf9JbPqVDukrgDLV	[spunky, confident] Hexie! I guard the door. And golly, nobody messes with my brother!
+neuro	neuro	jQikEnfkKoyqgZKSoFB8	[laid-back, cool] Neuro, dude. Scout, deejay... and I record everything.
+bates	bates	m611MbZ1ZKOJLp6kUzbE	[calm, precise] I am Bates. Hologram. Evidence and networks are my specialty.
+gideon	gideon	4jC8EryvH2LMrsMQlqHJ	[shy] Um... Gideon. I'm the new guy. [determined] But if you're in danger, I'm not moving.
+shack	jinxie	uqwuw340aD4uQaVSQoKd	[excited] This here's the Pack Shack... and it's movin' inta yer desktop!
+f_jinxie	jinxie	uqwuw340aD4uQaVSQoKd	[cheerful] When Claude Code needs an answer or finishes a job, Jinxie'll holler!
+f_bates	bates	m611MbZ1ZKOJLp6kUzbE	[calm] I sort your notifications. Whatever can wait, goes in your next debrief.
+f_hexie	hexie	EViUrf9JbPqVDukrgDLV	[firm, spunky] Somethin' smells phishy? I'll warn ya before you click!
+f_gideon	gideon	4jC8EryvH2LMrsMQlqHJ	[warm, gentle] Need to focus? I'll stand watch. I check the battery, too.
+f_neuro	neuro	jQikEnfkKoyqgZKSoFB8	[laid-back] I'll recap your wins, my bros. [excited] Then it's game time!
+start	jinxie	uqwuw340aD4uQaVSQoKd	[cheerful] Just right-click any of us ta get started, 'kay?
+fin_hexie	hexie	EViUrf9JbPqVDukrgDLV	[shouting, excited] The Gadget Pack has got your back!
+fin_gideon	gideon	4jC8EryvH2LMrsMQlqHJ	[shouting, excited] The Gadget Pack has got your back!
+fin_neuro	neuro	jQikEnfkKoyqgZKSoFB8	[shouting, excited] The Gadget Pack has got your back!
+fin_bates	bates	m611MbZ1ZKOJLp6kUzbE	[bright, excited] The Gadget Pack has got your back!

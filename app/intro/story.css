@@ -1,0 +1,10 @@
+/* The story intro's window: the film edge to edge, a skip button, and drag it anywhere to move it. */
+html, body { margin: 0; height: 100%; overflow: hidden; background: #000; user-select: none; font-family: Bahnschrift, "Segoe UI", system-ui, sans-serif; }
+body { -webkit-app-region: drag; transition: opacity 0.35s; }
+body.bye { opacity: 0; }
+#film { display: block; width: 100%; height: 100%; object-fit: contain; }
+#skip { -webkit-app-region: no-drag; position: absolute; top: 12px; right: 12px; padding: 6px 12px; border-radius: 8px; border: 1px solid #ff4fd8;
+  background: rgba(11, 6, 24, 0.75); color: #fff; font: inherit; font-size: 14px; cursor: pointer; opacity: 0.55; transition: opacity 0.2s; }
+#skip:hover, #skip:focus-visible { opacity: 1; box-shadow: 0 0 12px rgba(255, 79, 216, 0.7); outline: none; }
+#skip kbd { font: inherit; font-size: 12px; margin-left: 4px; padding: 1px 5px; border-radius: 4px; background: rgba(255, 255, 255, 0.18); }
+#muted { position: absolute; top: 14px; left: 14px; padding: 5px 10px; border-radius: 8px; background: rgba(11, 6, 24, 0.75); color: #d8d0ff; font-size: 13px; }

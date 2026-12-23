@@ -1,0 +1,33 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>@font-face { font-family: Exo2; src: url(../../build/art/fonts/Exo2-BlackItalic.ttf); } body { margin: 0; background: #000; }</style>
+<canvas id="c" width="640" height="360"></canvas>
+<script src="lib.js"></script>
+<script src="scene.js"></script>
+<script>
+  const { ipcRenderer } = require('electron');
+  const app = '../../';
+  let TL;
+  async function setup(timeline) {
+    TL = timeline; plan();
+    CAST = require('../../cast/cast.js').CAST || require('../../cast/cast.js');
+    PORTRAITS = {};
+    const jobs = [document.fonts.load('40px Exo2')];
+    for (const who of ['jinxie', 'hexie', 'gideon', 'neuro', 'bates']) {
+      const dir = who === 'jinxie' ? 'portraits' : 'cast/' + who;
+      PORTRAITS[who] = require(`../../${dir}/portraits.json`);
+      for (const [n, p] of Object.entries(PORTRAITS[who])) {
+        jobs.push(load(`${who}/${n}`, app + dir + '/' + p.file));
+        if (p.mouth) jobs.push(load(`${who}/${n}/mouth`, app + dir + '/' + p.mouth.patch));
+      }
+      jobs.push(load(who, `art/${who}.png`));
+    }
+    for (const b of ['hub', 'casefile', 'deltahack', 'doorcheck']) jobs.push(load(b, app + `games/assets/art/bg_${b}.jpg`));
+    jobs.push(load('planet', 'art/planet.jpg'), load('title', app + 'splash/splash-art.jpg'));
+    await Promise.all(jobs);
+  }
+  ipcRenderer.on('setup', async (e, tl) => { try { await setup(tl); ipcRenderer.send('ready'); } catch (err) { ipcRenderer.send('fail', String(err.stack || err)); } });
+  ipcRenderer.on('frame', (e, n) => {
+    try { draw(n / TL.fps); const p = consoleColours(); ipcRenderer.send('pixels', n, Buffer.from(p.buffer, p.byteOffset, p.byteLength)); } catch (err) { ipcRenderer.send('fail', `frame ${n}: ${err.stack || err}`); }
+  });
+</script>

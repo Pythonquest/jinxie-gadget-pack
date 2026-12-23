@@ -37,10 +37,10 @@ assert.deepStrictEqual(O.cleanOption('games.volume', 0.456), { key: 'games.volum
 assert.strictEqual(O.cleanOption('games.volume', '0.5'), null);
 assert.deepStrictEqual(O.cleanOption('games.music', false), { key: 'games.music', value: false });
 assert.strictEqual(O.cleanOption('games.solved', {}), null); // game progress isn't a setting
-for (const k of ['x', 'y', 'lastDebrief', 'focusUntil', 'offeredClaudeHooks', 'beeSyncDir', 'games', 'hidden', 'roles', '', null])
+for (const k of ['x', 'y', 'lastDebrief', 'focusUntil', 'offeredClaudeHooks', 'storySeen', 'beeSyncDir', 'games', 'hidden', 'roles', '', null])
   assert.strictEqual(O.cleanOption(k, true), null, String(k));
 
-assert(O.validAction('playIntro') && O.validAction('focus25') && O.validAction('beeChooseDir'));
+assert(O.validAction('playIntro') && O.validAction('playStory') && O.validAction('focus25') && O.validAction('beeChooseDir'));
 assert(!O.validAction('quit') && !O.validAction(null));
 
 // state: every value the panels read, from settings plus live facts

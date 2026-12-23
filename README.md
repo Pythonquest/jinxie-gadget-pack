@@ -1,6 +1,6 @@
-[![JinxieBot — The Gadget Pack Desktop Companions](app/assets/JinxieBot-neon-hologram-team.png)](https://github.com/Pythonquest/jinxie-gadget-pack/blob/main/app/assets/JinxieBot-1.0.0-Demo.mp4)
+[![Pack Shack — The Gadget Pack Desktop Companions](app/assets/Pack-Shack-neon-hologram-team.png)](https://github.com/Pythonquest/jinxie-gadget-pack/blob/main/app/assets/JinxieBot-1.0.0-Demo.mp4)
 
-# JinxieBot
+# Pack Shack
 
 Jinxie, Bates, Hexie, Gideon and Neuro are floating Windows desktop companions. They flag Claude Code questions, finished jobs and errors, sort notifications and keep watch while you focus.
 
@@ -8,7 +8,7 @@ Jinxie, Bates, Hexie, Gideon and Neuro are floating Windows desktop companions. 
 
 https://github.com/user-attachments/assets/1c90d2a8-e3eb-4f27-a882-65f5966347b8
 
-This demo shows version 1.0.0.
+This demo shows version 1.0.0, from when the app was called JinxieBot.
 
 ## Source and downloads
 
@@ -16,31 +16,33 @@ This demo shows version 1.0.0.
 
 The [source manifest](app/package.json) tracks the version on the main branch. Published installers and their checksums are listed separately in [GitHub Releases](https://github.com/Pythonquest/jinxie-gadget-pack/releases). Versions 1.3.0, 1.3.1 and 1.4.0 appear in source history without separate published installers.
 
-Read the [1.7.0 notes](docs/releases/1.7.0.md), the [1.6.0 notes](docs/releases/1.6.0.md), the [1.5.0 notes](docs/releases/1.5.0.md) or the [historical 1.3.0 notes](docs/releases/1.3.0.md).
+Pack Shack was called Jinxie (or JinxieBot) up to version 1.12.4. Updating from one of those versions keeps your settings, game progress, Claude Code connection and **Start with Windows** choice, and replaces the old program and shortcuts. A taskbar pin for the old app has to be pinned again.
+
+Read the [1.13.0 notes](docs/releases/1.13.0.md), the [1.7.0 notes](docs/releases/1.7.0.md), the [1.6.0 notes](docs/releases/1.6.0.md), the [1.5.0 notes](docs/releases/1.5.0.md) or the [historical 1.3.0 notes](docs/releases/1.3.0.md).
 
 ## Install on Windows 10 or 11 (64-bit)
 
 1. Download the Windows x64 `.exe` from **Assets** on the release page linked in [Source and downloads](#source-and-downloads). The installer is unsigned. Windows SmartScreen may warn about an unknown publisher.
-2. In PowerShell, open your download folder and run `Get-FileHash -Algorithm SHA256 -LiteralPath '.\Jinxie-Setup-<version>.exe'`, replacing `<version>` with the version in your downloaded filename. Compare the result with the SHA-256 shown for that exact `.exe` in the release’s **Assets**. Stop if they differ. A match confirms file integrity only.
+2. In PowerShell, open your download folder and run `Get-FileHash -Algorithm SHA256 -LiteralPath '.\Pack-Shack-Setup-<version>.exe'`, replacing `<version>` with the version in your downloaded filename. Compare the result with the SHA-256 shown for that exact `.exe` in the release’s **Assets**. Stop if they differ. A match confirms file integrity only.
 
-3. Run the installer for your Windows account. No admin rights are needed. **Hide other apps’ pop-up banners** is optional and off by default. Windows still collects notifications and keeps your Do Not Disturb setting. Jinxie backs up the banner settings first (`%APPDATA%\jinxie-desktop-pet\banner-backup-*.reg`). Restore them from the tray menu or during uninstall. Sign out and back in for all apps to pick up the change.
-4. Launch Jinxie. Click or press Esc to skip the neon intro. Under **Start-up intro** you can replay it, skip it at Windows sign-in or turn it off. **Voice → Never speak** and quiet hours silence the intro. With **Only for critical events** the music plays but Jinxie's line is shown, not spoken. When the Pack appears, the lead says their signature greeting. Choose whether to [connect Claude Code](#connect-claude-code) when prompted.
+3. Run the installer for your Windows account. No admin rights are needed. **Hide other apps’ pop-up banners** is optional and off by default. Windows still collects notifications and keeps your Do Not Disturb setting. Pack Shack backs up the banner settings first (`%APPDATA%\jinxie-desktop-pet\banner-backup-*.reg`). Restore them from the tray menu or during uninstall. Sign out and back in for all apps to pick up the change.
+4. Launch Pack Shack. Click or press Esc to skip the neon intro. Under **Start-up intro** you can replay it, skip it at Windows sign-in or turn it off. **Voice → Never speak** and quiet hours silence the intro. With **Only for critical events** the music plays but Jinxie's line is shown, not spoken. When the Pack appears, the lead says their signature greeting. Choose whether to [connect Claude Code](#connect-claude-code) when prompted.
 5. Drag Jinxie to move him. Hover over the lead or press **Ctrl+Alt+J** for the quick-start gadget ring (play, choose the lead, Bates’s briefing, Neuro’s recap, Options). Right-click a member or the tray icon for **Start with Windows**, **Voice** (always, only for critical events or never), **React to tool errors**, **Reset position** and **Quit**.
 
-To uninstall, open **Settings → Apps** and remove **Jinxie and the Gadget Pack**. The uninstaller runs the Claude hook removal command, clears the startup entry and offers to restore hidden banners. It keeps your settings, queues and logs in `%APPDATA%\jinxie-desktop-pet` for reinstallation.
+To uninstall, open **Settings → Apps** and remove **Pack Shack**. The uninstaller runs the Claude hook removal command, clears the startup entry and offers to restore hidden banners. It keeps your settings, queues and logs in `%APPDATA%\jinxie-desktop-pet` for reinstallation.
 
 ### Local data
 
-Jinxie needs no account or API key. Queued cards can contain notification text and actions and survive restarts. The daily Pack log stores event metadata such as source, character, priority and project name, without message text. Opening a card can launch another app or website.
+Pack Shack needs no account or API key. Queued cards can contain notification text and actions and survive restarts. The daily Pack log stores event metadata such as source, character, priority and project name, without message text. Opening a card can launch another app or website.
 
 ### Bee AI sync
-If you use a [Bee](https://bee.computer) wearable, the Pack can react to your Bee sync runs. The feature turns itself on only when Bee AI is found on your PC, and stays off otherwise. Jinxie looks for any of these:
+If you use a [Bee](https://bee.computer) wearable, the Pack can react to your Bee sync runs. The feature turns itself on only when Bee AI is found on your PC, and stays off otherwise. Pack Shack looks for any of these:
 - the Bee CLI (`npm install -g @beeai/cli`)
 - Bee connected as an MCP server to Claude Code, Claude Desktop or Codex (`bee mcp connect ...`)
 - a Bee capture task's run report (`bee-capture-last-run.json` under `Documents\Codex`)
 - a Windows notification from an app named Bee
 
-Jinxie checks at start-up and every 30 minutes. Override it in the tray menu under **Bee AI sync** (Automatic, Always on, Off).
+Pack Shack checks at start-up and every 30 minutes. Override it in the tray menu under **Bee AI sync** (Automatic, Always on, Off).
 
 Neuro reports Bee syncs by default. To pick someone else, use **Bee AI sync → Who reports the Bee sync** in the tray menu. Every member has their own recorded Bee lines. If you pick a member you'd hidden, they come back on screen; in Lead only display, the lead reports everything.
 
@@ -86,7 +88,7 @@ If no main clip fits or it fails to load, the member plays a personal chime and 
 | Gideon | Low armor clank | Stomps in |
 | Neuro | Four-note synth riff | Slides in |
 
-See [cast and entrances](app/cast/cast.js), [lines](app/src/lines.js), [fill-in rules](app/src/phrases.js) and the [recorded lines](app/voice/fill-lines.tsv). Portraits live in `app/cast/<name>/` and `app/portraits/`. To try reactions from the repository root, run `node app\test\send-pack-demo.js` while Jinxie runs.
+See [cast and entrances](app/cast/cast.js), [lines](app/src/lines.js), [fill-in rules](app/src/phrases.js) and the [recorded lines](app/voice/fill-lines.tsv). Portraits live in `app/cast/<name>/` and `app/portraits/`. To try reactions from the repository root, run `node app\test\send-pack-demo.js` while Pack Shack runs.
 
 ### The Pack on watch
 The Pack has your back so you don't have to keep checking. One member is **on watch** (Gideon by default) and sorts everything that comes in:
@@ -117,7 +119,7 @@ Delta Hack has 22 networks: the first twelve, then ten bigger **Deep Delta** net
 ## Folders
 - `app/` Electron + three.js desktop pet. `app/models/jinxie.glb` is built by the Blender script. Set `JINXIE_MODE=3d` to use it instead of the default portraits. The 3D mode shows a placeholder if the model is missing.
 - `blender/build_jinxie.py` builds, rigs and animates Jinxie, exports the glb and renders previews to `renders/`.
-- `hooks/` Claude Code hook settings that send events to Jinxie.
+- `hooks/` Claude Code hook settings that send events to Pack Shack.
 
 ## Build the model
     "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" -b -P blender\build_jinxie.py -- --save
@@ -138,15 +140,15 @@ After installing dependencies, run these commands from the repository root with 
     cd app
     npm run dist
 
-This makes `app\dist\Jinxie-Setup-<version>.exe`. It needs [NSIS](https://nsis.sourceforge.io) (on Windows install NSIS; on Linux `apt install nsis`). electron-builder packs the app into `dist\win-unpacked`, then `build\make-installer.js` wraps it with `build\jinxie.nsi`, skinned in Gadget Pack colors with the bitmaps in `build\art` (remake them with `python3 build/art/make-installer-art.py`).
+This makes `app\dist\Pack-Shack-Setup-<version>.exe`. It needs [NSIS](https://nsis.sourceforge.io) (on Windows install NSIS; on Linux `apt install nsis`). electron-builder packs the app into `dist\win-unpacked`, then `build\make-installer.js` wraps it with `build\pack-shack.nsi`, skinned in Gadget Pack colors with the bitmaps in `build\art` (remake them with `python3 build/art/make-installer-art.py`).
 
 Voice clips with a name in them (`voice\unlock_1.mp3`, `voice\bates_unlock_1.mp3`) are left out of the installer; everyone else hears the general welcome-back line.
 
 ## Connect Claude Code
 Use the tray menu (**Connected to Claude Code**), or from the repository root run `node hooks\merge-hooks.js`.
-This adds HTTP hooks for Notification, Stop, StopFailure and PostToolUseFailure to `%USERPROFILE%\.claude\settings.json` on your PC. Existing settings are backed up to `settings.json.jinxie-backup` before edits. Clear **Connected to Claude Code** to disconnect. The hooks post to `http://127.0.0.1:47800/hook` by default. With Jinxie running, open `http://127.0.0.1:47800/health` to check the listener.
+This adds HTTP hooks for Notification, Stop, StopFailure and PostToolUseFailure to `%USERPROFILE%\.claude\settings.json` on your PC. Existing settings are backed up to `settings.json.jinxie-backup` before edits. Clear **Connected to Claude Code** to disconnect. The hooks post to `http://127.0.0.1:47800/hook` by default. With Pack Shack running, open `http://127.0.0.1:47800/health` to check the listener.
 
-Test without Claude Code: `node app\test\send-test-events.js` while Jinxie runs.
+Test without Claude Code: `node app\test\send-test-events.js` while Pack Shack runs.
 
 ## License
 The code is yours to read and build. Jinxie, Bates, Hexie, Gideon, Neuro, their art and their voices are characters from the Gadget Pack comics and are not licensed for reuse.

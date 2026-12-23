@@ -1,4 +1,4 @@
-// Adds Jinxie's hooks to %USERPROFILE%\.claude\settings.json without touching other settings.
+// Adds Pack Shack's hooks to %USERPROFILE%\.claude\settings.json without touching other settings.
 // Makes a backup first (settings.json.jinxie-backup). Run: node merge-hooks.js
 const fs = require('fs'), path = require('path'), os = require('os');
 const file = path.join(os.homedir(), '.claude', 'settings.json');
@@ -17,4 +17,4 @@ for (const [ev, groups] of Object.entries(add)) {
   if (!already) list.push(...groups);
 }
 fs.writeFileSync(file, JSON.stringify(cur, null, 2));
-console.log('Jinxie hooks added to', file);
+console.log('Pack Shack hooks added to', file);

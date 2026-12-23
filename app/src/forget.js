@@ -1,5 +1,5 @@
 // Clears saved mini-game progress and the lead's last screen position from the settings file.
-// The uninstaller runs this (Jinxie.exe --forget-progress) only when the person ticks the box.
+// The uninstaller runs this ("Pack Shack.exe" --forget-progress) only when the person ticks the box.
 // Everything else (voice, lead, watch, sound switches and volume of the games...) is left alone.
 const fs = require('fs');
 

@@ -3,7 +3,7 @@
 // Runs as a child of the app on Electron's own Node (ELECTRON_RUN_AS_NODE), which has node:sqlite.
 // Read-only: it copies the database to a temp folder and reads the copy.
 //
-// Usage: node notify-watcher.mjs   (Node 22.13+ or the Jinxie app)
+// Usage: node notify-watcher.mjs   (Node 22.13+ or the Pack Shack app)
 import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
 import os from 'node:os';

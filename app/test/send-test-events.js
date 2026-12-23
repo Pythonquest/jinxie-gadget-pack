@@ -1,4 +1,4 @@
-// Sends sample Claude Code hook events to a running Jinxie. Run: node test/send-test-events.js
+// Sends sample Claude Code hook events to a running Pack Shack. Run: node test/send-test-events.js
 const events = [
   { hook_event_name: 'Notification', notification_type: 'permission_prompt', message: 'Claude needs your permission to use Bash', cwd: 'C:\\demo' },
   { hook_event_name: 'Stop', last_assistant_message: 'All 12 tests pass now. I also tidied the README.', cwd: 'C:\\demo' },
@@ -11,4 +11,4 @@ const events = [
     console.log('sent', e.hook_event_name, e.notification_type || '');
     await new Promise((r) => setTimeout(r, 9000));
   }
-})().catch((e) => { console.error('Is Jinxie running?', e.message); process.exit(1); });
+})().catch((e) => { console.error('Is Pack Shack running?', e.message); process.exit(1); });

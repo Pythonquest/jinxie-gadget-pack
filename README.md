@@ -1,4 +1,4 @@
-[![Pack Shack — The Gadget Pack Desktop Companions](app/assets/Pack-Shack-neon-hologram-team.png)](https://github.com/Pythonquest/jinxie-gadget-pack/blob/main/app/assets/JinxieBot-1.0.0-Demo.mp4)
+[![Pack Shack — The Gadget Pack Desktop Companions](app/assets/Pack-Shack-neon-hologram-team.png)](https://github.com/Pythonquest/jinxie-gadget-pack/blob/main/app/assets/Pack-Shack-Demo.mp4)
 
 # Pack Shack
 
@@ -6,9 +6,9 @@ Jinxie, Bates, Hexie, Gideon and Neuro are floating Windows desktop companions. 
 
 ## Video demo
 
-https://github.com/user-attachments/assets/1c90d2a8-e3eb-4f27-a882-65f5966347b8
+[![Watch the Pack Shack demo video](docs/images/demo-poster.jpg)](https://github.com/Pythonquest/jinxie-gadget-pack/blob/main/app/assets/Pack-Shack-Demo.mp4)
 
-This demo shows version 1.0.0, from when the app was called JinxieBot.
+This one-minute demo (with sound) shows the features from version 1.0.0.
 
 ## Source and downloads
 

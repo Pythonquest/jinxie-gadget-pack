@@ -93,6 +93,13 @@ main { position: relative; overflow: hidden; }
 .folder.boss .no { color: #ffd27a; text-shadow: 0 0 8px rgba(255, 210, 122, 0.7); }
 .folder.boss .who { color: #f3c9a0; }
 .folder.boss .stars, .folder.boss .stamp { color: #ffd27a; border-color: #ffd27a; }
+/* the boss level stays shut until every regular case is solved */
+.folder.boss.locked { cursor: not-allowed; background: linear-gradient(160deg, #1d1420, #34202c 55%, #5a4a38); box-shadow: 0 0 0 2px #7d6a4c, 0 10px 24px rgba(0, 0, 0, 0.5); }
+.folder.boss.locked:hover { transform: none; }
+.folder.boss.locked .tab { background: #7d6a4c; }
+.folder.boss.locked .guestart { filter: brightness(0) opacity(0.55); }
+.folder.boss.locked .who { color: #ffd27a; font-size: 13px; font-weight: 700; }
+.folder.nope { animation: shake 0.35s; }
 #case.boss .fileno { background: linear-gradient(90deg, #e8b45c, #ff4f6e); }
 .guestbadge { margin-left: auto; align-self: center; display: flex; align-items: center; gap: 10px; padding: 4px 14px 4px 4px; border-radius: 40px;
   background: rgba(20, 10, 30, 0.75); border: 2px solid #e8b45c; transition: box-shadow 0.2s, transform 0.2s; }

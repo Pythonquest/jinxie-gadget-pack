@@ -1,5 +1,6 @@
 // Clears saved mini-game progress and the lead's last screen position from the settings file.
-// The uninstaller runs this ("Pack Shack.exe" --forget-progress) only when the person ticks the box.
+// The uninstaller runs this ("Pack Shack.exe" --forget-progress) only when the person keeps their settings but ticks the box
+// to clear these. If they don't keep them, the uninstaller deletes the whole settings folder instead.
 // Everything else (voice, lead, watch, sound switches and volume of the games...) is left alone.
 const fs = require('fs');
 
@@ -20,7 +21,7 @@ function forgetProgress(settings) {
 
 // Returns the settings object without the record that the story intro was seen, so it plays again on the next start.
 // The installer runs this ("Pack Shack.exe" --new-install) on a fresh install, which includes a reinstall after an
-// uninstall (settings are kept then), but not on an update.
+// uninstall that kept the settings, but not on an update.
 function forgetStory(settings) {
   const s = { ...(settings || {}) };
   delete s.storySeen;

@@ -39,10 +39,15 @@ assert.strictEqual(fs.readFileSync(file, 'utf8'), '{ broken');
 const defaults = { music: true, voices: true, sfx: true, volume: 0.8, solved: {}, hackLevel: 1, hackBest: {}, eyejacks: 0, eyejackSeen: false };
 assert.deepStrictEqual({ ...defaults, ...out.games }, { ...defaults, music: false, volume: 0.4 });
 
-// the uninstaller offers it, unticked, and passes the flag the app knows
+// the uninstaller deletes everything saved unless the person ticks the box to keep it; then it also offers this,
+// unticked, and passes the flag the app knows
 const nsi = fs.readFileSync(path.join(__dirname, '..', 'build', 'pack-shack.nsi'), 'utf8');
-assert.ok(/UninstPage custom un\.ForgetPage un\.ForgetLeave/.test(nsi));
-assert.ok(/StrCpy \$ForgetProgress \$\{BST_UNCHECKED\}/.test(nsi));
+assert.ok(/UninstPage custom un\.SettingsPage un\.SettingsLeave/.test(nsi));
+assert.ok(/StrCpy \$KeepSettings \$\{BST_UNCHECKED\}\s+StrCpy \$ForgetProgress \$\{BST_UNCHECKED\}/.test(nsi));
+const uninstall = nsi.slice(nsi.indexOf('Section "Uninstall"'));
+assert.ok(/\$\{If\} \$KeepSettings != \$\{BST_CHECKED\}\s+Call un\.DeleteSettings/.test(uninstall));
+// after the last time the uninstaller runs the app, which could write there again
+assert.ok(uninstall.indexOf('Call un.DeleteSettings') > uninstall.indexOf('--banners-on'));
 assert.ok(nsi.includes('--forget-progress'));
 assert.ok(fs.readFileSync(path.join(__dirname, '..', 'src', 'main.js'), 'utf8').includes("'--forget-progress'"));
 

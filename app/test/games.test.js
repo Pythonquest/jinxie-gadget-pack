@@ -47,6 +47,24 @@ assert.equal(lines.length, 130);
   // the clue givers are all Pack members, and every Pack member chips in
   assert.deepStrictEqual(b.clues.map((c) => c.who).sort(), ['bates', 'gideon', 'hexie', 'jinxie', 'neuro']);
 }
+// ---- the boss level stays locked until every regular case is solved ----
+{
+  const vm = require('vm');
+  const window = { GAME_DATA: require('../games/game-data') };
+  const sandbox = { window, document: { getElementById: () => ({ addEventListener() {} }) } };
+  vm.createContext(sandbox);
+  vm.runInContext(fs.readFileSync(path.join(root, 'games', 'casefile.js'), 'utf8'), sandbox);
+  const solved = {};
+  window.CaseFile.init({ progress: () => ({ solved }) });
+  const left = window.CaseFile._casesLeft;
+  const boss = CASES.find((c) => c.boss), regular = CASES.filter((c) => !c.boss);
+  for (const c of regular) assert.equal(left(c), 0, c.name + ' is always open');
+  assert.equal(left(boss), regular.length);
+  solved[boss.no] = { stars: 3 }; // an old boss win doesn't count towards unlocking it
+  assert.equal(left(boss), regular.length);
+  // any order will do, and the last one opens it
+  regular.slice().reverse().forEach((c, i) => { solved[c.no] = { stars: 1 }; assert.equal(left(boss), regular.length - 1 - i); });
+}
 // every Pack member opens game time with their own line
 assert.deepStrictEqual(LINES.hubHello.map((l) => l.who).concat(LINES.hubPaused.who).sort(), ['bates', 'gideon', 'hexie', 'jinxie', 'neuro']);
 for (const k of ['hubHello', 'hubBye', 'cfWrong', 'cfRight', 'dhStart', 'dhClear']) assert.ok(Array.isArray(LINES[k]) && LINES[k].length >= 2, k);

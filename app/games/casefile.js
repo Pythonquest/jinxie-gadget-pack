@@ -10,6 +10,8 @@
 
   const town = (c) => c.town || 'Robotown';
   const caseTitle = (c) => `${c.boss ? 'Boss Level: ' : ''}${town(c)} Case File ${c.no}:${c.name}`;
+  // A boss level opens once every regular case is solved.
+  const casesLeft = (c) => (c.boss ? CASES.filter((o) => !o.boss && !app.progress().solved[o.no]).length : 0);
   const lastClue = () => cur.c.clues.length - 1;
 
   function renderList() {
@@ -17,17 +19,22 @@
     box.textContent = '';
     CASES.forEach((c, i) => {
       const solved = app.progress().solved[c.no];
+      const left = casesLeft(c);
       const b = document.createElement('button');
-      b.className = 'folder' + (solved ? ' solved' : '') + (c.boss ? ' boss' : '');
+      b.className = 'folder' + (solved ? ' solved' : '') + (c.boss ? ' boss' : '') + (left ? ' locked' : '');
       b.style.setProperty('--d', `${i * 70}ms`);
       b.innerHTML = '<span class="tab"></span><span class="no"></span><span class="name"></span><span class="who"></span><span class="stamp">SOLVED</span><span class="stars"></span>';
       b.querySelector('.no').textContent = c.boss ? `BOSS LEVEL · ${town(c).toUpperCase()} ${c.no}` : `CASE FILE ${c.no}`;
       b.querySelector('.name').textContent = c.name;
-      b.querySelector('.who').textContent = c.suspects.map((s) => s.name).join(' · ');
+      b.querySelector('.who').textContent = left ? `🔒 Solve ${left} more case${left === 1 ? '' : 's'} to unlock` : c.suspects.map((s) => s.name).join(' · ');
+      if (left) b.setAttribute('aria-disabled', 'true');
       if (c.boss && c.guest && GUESTS[c.guest]) { const im = document.createElement('img'); im.className = 'guestart'; im.alt = ''; im.src = `assets/art/${GUESTS[c.guest].art}.png`; b.appendChild(im); }
       if (solved) b.querySelector('.stars').textContent = '★'.repeat(solved.stars || 1) + '☆'.repeat(3 - (solved.stars || 1));
       b.addEventListener('mouseenter', () => Stage.sfx('hover', 0.4));
-      b.addEventListener('click', () => { Stage.sfx('click'); start(c); });
+      b.addEventListener('click', () => {
+        if (left) { Stage.sfx('wrong'); b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); return; }
+        Stage.sfx('click'); start(c);
+      });
       box.appendChild(b);
     });
   }
@@ -57,6 +64,7 @@
   }
 
   async function start(c) {
+    if (casesLeft(c)) return openList(false);
     const my = ++run;
     cur = { c, step: -1, wrong: 0, picked: null, solved: false, struck: new Set() };
     app.show('case', 'casefile', 'bg_casefile');
@@ -176,7 +184,7 @@
     const allDone = CASES.every((c) => app.progress().solved[c.no]);
     const idx = CASES.indexOf(cur.c);
     $('btnCaseList').classList.remove('hidden');
-    if (idx < CASES.length - 1) $('btnNextCase').classList.remove('hidden');
+    if (idx < CASES.length - 1 && !casesLeft(CASES[idx + 1])) $('btnNextCase').classList.remove('hidden');
     $('btnAccuse').classList.add('hidden');
     if (allDone && !prev) { Stage.sfx('victory'); await Stage.say(LINES.cfAll); } else await Stage.say(LINES.cfClose);
   }
@@ -199,6 +207,6 @@
       const n = CASES.filter((c) => app.progress().solved[c.no]).length;
       return `${n} of ${CASES.length} cases closed`;
     },
-    caseTitle,
+    caseTitle, _casesLeft: casesLeft,
   };
 })();

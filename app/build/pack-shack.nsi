@@ -9,6 +9,7 @@ ManifestDPIAware true
 !include "MUI2.nsh"
 !include "x64.nsh"
 !include "LogicLib.nsh"
+!include "FileFunc.nsh"
 
 !define APPNAME "Pack Shack"
 !define EXE "Pack Shack.exe"
@@ -18,8 +19,10 @@ ManifestDPIAware true
 !define OLDDIR "$LOCALAPPDATA\Programs\Jinxie"
 !define UNINSTKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Jinxie"
 !define RUNKEY "Software\Microsoft\Windows\CurrentVersion\Run"
+; everything the app saves: settings, game progress, queues, logs (the same folder as userData in src/main.js)
+!define DATADIR "$APPDATA\jinxie-desktop-pet"
 ; written by the app when it hides other apps' pop-up banners (src/banners.js)
-!define BANNER_BACKUP "$APPDATA\jinxie-desktop-pet\banner-backup.json"
+!define BANNER_BACKUP "${DATADIR}\banner-backup.json"
 
 Name "${APPNAME}"
 BrandingText "Pack Shack ${VERSION}"
@@ -34,10 +37,13 @@ VIAddVersionKey "FileVersion" "${VERSION}"
 VIAddVersionKey "ProductVersion" "${VERSION}"
 VIAddVersionKey "LegalCopyright" "Jinxie and the Gadget Pack characters (c) their creator"
 
-; uninstall: the "clear game progress and position" choice (see un.ForgetPage)
+; uninstall: what to do with everything Pack Shack saved (see un.SettingsPage)
+Var KeepBox
+Var KeepSettings ; ${BST_CHECKED} keeps the settings folder; unless the person asks for that, it's deleted
 Var ForgetBox
-Var ForgetProgress ; ${BST_CHECKED} when the person ticked the box (never in a silent uninstall)
+Var ForgetProgress ; ${BST_CHECKED} clears game progress and the lead's position out of kept settings
 Var KeptText
+Var NewInstall ; "1" when no version is installed yet, so this isn't an update
 Var OldInstall ; where a version called Jinxie is installed, if there is one
 
 !define MUI_ICON "${ICON}"
@@ -97,8 +103,8 @@ SetFont "Bahnschrift" 9
 !define MUI_PAGE_HEADER_SUBTEXT "Jinxie and the gang will leave this PC."
 !define MUI_PAGE_CUSTOMFUNCTION_SHOW un.SkinInner
 !insertmacro MUI_UNPAGE_CONFIRM
-; Optional: clear saved mini-game progress and where the lead stood on screen (off by default).
-UninstPage custom un.ForgetPage un.ForgetLeave
+; Settings and game progress go too, unless the person ticks the box to keep them.
+UninstPage custom un.SettingsPage un.SettingsLeave
 !define MUI_PAGE_HEADER_TEXT "Packing up..."
 !define MUI_PAGE_HEADER_SUBTEXT "The Pack is gathering its gadgets."
 !define MUI_UNINSTFILESPAGE_FINISHHEADER_TEXT "See ya, pally!"
@@ -107,43 +113,109 @@ UninstPage custom un.ForgetPage un.ForgetLeave
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "English"
 
-; ---------- uninstall: offer to clear saved game progress and the lead's screen position ----------
+; ---------- uninstall: settings and game progress are deleted, unless the person keeps them ----------
+
+!macro SET_KEPT_TEXT
+  ${If} $KeepSettings != ${BST_CHECKED}
+    StrCpy $KeptText "Jinxie and the Gadget Pack are packed up, settings and all."
+  ${ElseIf} $ForgetProgress == ${BST_CHECKED}
+    StrCpy $KeptText "Jinxie and the Gadget Pack are packed up. Game progress and the lead's spot are cleared; your other settings were kept."
+  ${Else}
+    StrCpy $KeptText "Jinxie and the Gadget Pack are packed up. Your settings were kept, in case they come back."
+  ${EndIf}
+!macroend
 
 Function un.onInit
+  StrCpy $KeepSettings ${BST_UNCHECKED}
   StrCpy $ForgetProgress ${BST_UNCHECKED}
-  StrCpy $KeptText "Jinxie and the Gadget Pack are packed up. Your settings were kept, in case they come back."
+  ; a silent uninstall (/S) can keep them with /KEEPSETTINGS
+  ${GetParameters} $0
+  ClearErrors
+  ${GetOptions} $0 "/KEEPSETTINGS" $1
+  ${IfNot} ${Errors}
+    StrCpy $KeepSettings ${BST_CHECKED}
+  ${EndIf}
+  !insertmacro SET_KEPT_TEXT
 FunctionEnd
 
-Function un.ForgetPage
-  !insertmacro MUI_HEADER_TEXT "Leave a trail behind?" "Choose what the Pack remembers if it ever comes back."
+Function un.SettingsPage
+  !insertmacro MUI_HEADER_TEXT "Leave anything behind?" "Choose what the Pack remembers if it ever comes back."
   nsDialogs::Create 1018
   Pop $0
   ${If} $0 == error
     Abort
   ${EndIf}
-  ${NSD_CreateLabel} 0 0 100% 40u "Pack Shack keeps your settings on this PC after an uninstall, so a reinstall picks up right where you left off.$\r$\n$\r$\nYou can wipe the slate clean for these instead:"
+  ${NSD_CreateLabel} 0 0 100% 28u "Uninstalling also deletes everything Pack Shack saved on this PC: your settings, mini-game progress, notification queues and logs. Planning to come back? You can keep it all instead."
   Pop $1
-  ${NSD_CreateCheckbox} 0 48u 100% 12u "Delete mini-game progress and the lead's last screen position"
+  ${NSD_CreateCheckbox} 0 34u 100% 12u "Keep my settings and game progress"
+  Pop $KeepBox
+  ${NSD_SetState} $KeepBox $KeepSettings
+  ${NSD_CreateLabel} 12u 48u -12u 18u "A reinstall picks up right where you left off."
+  Pop $2
+  ${NSD_CreateCheckbox} 12u 72u -12u 12u "But clear mini-game progress and the lead's last screen position"
   Pop $ForgetBox
   ${NSD_SetState} $ForgetBox $ForgetProgress
-  ${NSD_CreateLabel} 12u 64u -12u 44u "Clears solved Robotown Case Files, your Delta Hack level and best times, and where the lead stood on your screen. Your other settings (voice, lead, game sounds and the rest) are kept."
-  Pop $2
+  ${NSD_CreateLabel} 24u 86u -24u 28u "Clears solved Robotown Case Files, your other mini-game progress and best scores, and where the lead stood on your screen."
+  Pop $3
   ; the Pack's colors (the same as un.SkinInner, done here because nsDialogs makes the page after the show callback)
   SetCtlColors $0 "${FG}" "${PANEL}"
   SetCtlColors $1 "${FG}" "${PANEL}"
   SetCtlColors $2 "B07CFF" "${PANEL}"
+  SetCtlColors $3 "B07CFF" "${PANEL}"
+  System::Call 'uxtheme::SetWindowTheme(p $KeepBox, w " ", w " ")'
+  SetCtlColors $KeepBox "3CF0FF" "${PANEL}"
   System::Call 'uxtheme::SetWindowTheme(p $ForgetBox, w " ", w " ")'
   SetCtlColors $ForgetBox "3CF0FF" "${PANEL}"
+  ${NSD_OnClick} $KeepBox un.KeepClicked
+  Push $KeepBox
+  Call un.KeepClicked
   nsDialogs::Show
 FunctionEnd
 
-Function un.ForgetLeave
-  ${NSD_GetState} $ForgetBox $ForgetProgress
-  ${If} $ForgetProgress == ${BST_CHECKED}
-    StrCpy $KeptText "Jinxie and the Gadget Pack are packed up. Game progress and the lead's spot are cleared; your other settings were kept."
+; the second box only means something when the settings are kept
+Function un.KeepClicked
+  Pop $0
+  ${NSD_GetState} $KeepBox $0
+  ${If} $0 == ${BST_CHECKED}
+    EnableWindow $ForgetBox 1
   ${Else}
-    StrCpy $KeptText "Jinxie and the Gadget Pack are packed up. Your settings were kept, in case they come back."
+    ${NSD_SetState} $ForgetBox ${BST_UNCHECKED}
+    EnableWindow $ForgetBox 0
   ${EndIf}
+FunctionEnd
+
+Function un.SettingsLeave
+  ${NSD_GetState} $KeepBox $KeepSettings
+  ${NSD_GetState} $ForgetBox $ForgetProgress
+  !insertmacro SET_KEPT_TEXT
+FunctionEnd
+
+; Deletes the settings folder. If other apps' banners are still hidden (the person chose that, or putting them back
+; failed), the backup of their Windows settings stays, because it's the only way to bring them back.
+Function un.DeleteSettings
+  ${IfNot} ${FileExists} "${BANNER_BACKUP}"
+    RMDir /r "${DATADIR}"
+    ${If} ${FileExists} "${DATADIR}\*.*"
+      Sleep 1500 ; a file was still in use: try once more
+      RMDir /r "${DATADIR}"
+    ${EndIf}
+    Return
+  ${EndIf}
+  FindFirst $1 $2 "${DATADIR}\*.*"
+  ${DoWhile} $2 != ""
+    StrCpy $3 $2 13
+    ${If} $2 != "."
+    ${AndIf} $2 != ".."
+    ${AndIf} $3 != "banner-backup"
+      ${If} ${FileExists} "${DATADIR}\$2\*.*"
+        RMDir /r "${DATADIR}\$2"
+      ${Else}
+        Delete "${DATADIR}\$2"
+      ${EndIf}
+    ${EndIf}
+    FindNext $1 $2
+  ${Loop}
+  FindClose $1
 FunctionEnd
 
 ; The skin's functions, for the installer and (with an "un." prefix) the uninstaller.
@@ -282,11 +354,22 @@ Section "Pack Shack" SecMain
   ; an update replaces the app files completely (settings live in %APPDATA% and are kept)
   RMDir /r "$INSTDIR\resources"
   RMDir /r "$INSTDIR\locales"
+  ; the uninstaller removes this entry, so a reinstall counts as new
+  StrCpy $NewInstall ""
+  ReadRegStr $0 HKCU "${UNINSTKEY}" "UninstallString"
+  ${If} $0 == ""
+    StrCpy $NewInstall "1"
+  ${EndIf}
   Call FindOldInstall
   SetOutPath "$INSTDIR"
   File /r "${APPDIR}\*.*"
   WriteUninstaller "$INSTDIR\Uninstall Pack Shack.exe"
   Call RemoveOldInstall
+
+  ; a new install plays the story intro on its first start, even if settings kept from an earlier one say it was seen
+  ${If} $NewInstall == "1"
+    ExecWait '"$INSTDIR\${EXE}" --new-install'
+  ${EndIf}
 
   ; Optional, and only with the person's yes: hide other apps' pop-up banners so the Pack announces them.
   ; Not asked again if they are already hidden, and never done in a silent install.
@@ -322,8 +405,10 @@ Section "Uninstall"
     ExecWait '"$INSTDIR\${EXE}" --banners-on'
     keep_banners:
   ${EndIf}
-  ; only if the person ticked the box: clear mini-game progress and the lead's last screen position
-  ${If} $ForgetProgress == ${BST_CHECKED}
+  ; settings and game progress go, unless the person keeps them (all of them, or all but progress and position)
+  ${If} $KeepSettings != ${BST_CHECKED}
+    Call un.DeleteSettings
+  ${ElseIf} $ForgetProgress == ${BST_CHECKED}
     ExecWait '"$INSTDIR\${EXE}" --forget-progress'
   ${EndIf}
   DeleteRegValue HKCU "${RUNKEY}" "Jinxie"
@@ -331,5 +416,4 @@ Section "Uninstall"
   Delete "$DESKTOP\Pack Shack.lnk"
   RMDir /r "$INSTDIR"
   DeleteRegKey HKCU "${UNINSTKEY}"
-  ; other settings in %APPDATA%\jinxie-desktop-pet are kept, so a reinstall remembers them
 SectionEnd

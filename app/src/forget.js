@@ -1,5 +1,6 @@
 // Clears saved mini-game progress and the lead's last screen position from the settings file.
-// The uninstaller runs this ("Pack Shack.exe" --forget-progress) only when the person ticks the box.
+// The uninstaller runs this ("Pack Shack.exe" --forget-progress) only when the person keeps their settings but ticks the box
+// to clear these. If they don't keep them, the uninstaller deletes the whole settings folder instead.
 // Everything else (voice, lead, watch, sound switches and volume of the games...) is left alone.
 const fs = require('fs');
 
@@ -18,14 +19,26 @@ function forgetProgress(settings) {
   return s;
 }
 
+// Returns the settings object without the record that the story intro was seen, so it plays again on the next start.
+// The installer runs this ("Pack Shack.exe" --new-install) on a fresh install, which includes a reinstall after an
+// uninstall that kept the settings, but not on an update.
+function forgetStory(settings) {
+  const s = { ...(settings || {}) };
+  delete s.storySeen;
+  return s;
+}
+
 // Rewrites the settings file in place. Returns true when it changed something.
-function forgetProgressFile(file) {
+function rewrite(file, change) {
   let before;
   try { before = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return false; } // no file, nothing saved
-  const after = forgetProgress(before);
+  const after = change(before);
   if (JSON.stringify(after) === JSON.stringify(before)) return false;
   fs.writeFileSync(file, JSON.stringify(after, null, 2));
   return true;
 }
 
-module.exports = { forgetProgress, forgetProgressFile, PROGRESS_KEYS };
+const forgetProgressFile = (file) => rewrite(file, forgetProgress);
+const forgetStoryFile = (file) => rewrite(file, forgetStory);
+
+module.exports = { forgetProgress, forgetProgressFile, forgetStory, forgetStoryFile, PROGRESS_KEYS };

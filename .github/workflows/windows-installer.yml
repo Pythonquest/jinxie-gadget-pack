@@ -95,7 +95,8 @@ jobs:
           foreach ($kind in 'permission','done','error','toolError') {
             if ($kind -notin $events.kind) { throw "Missing $kind reaction" }
           }
-          $uninstall = Start-Process "$dir\Uninstall $name.exe" -ArgumentList '/S' -Wait -PassThru
+          # settings are deleted unless asked otherwise (checked below); 1.5.0 always kept them and ignores the switch
+          $uninstall = Start-Process "$dir\Uninstall $name.exe" -ArgumentList '/S','/KEEPSETTINGS' -Wait -PassThru
           if ($uninstall.ExitCode -ne 0 -or (Test-Path $key) -or (Test-Path "$dir\$name.exe")) {
             throw 'Uninstallation failed'
           }
@@ -124,6 +125,11 @@ jobs:
           if (!(Test-Path "$old\Jinxie.exe")) { throw 'Old version not installed' }
           Set-ItemProperty $run -Name Jinxie -Value "`"$old\Jinxie.exe`" --at-login"
           node hooks/merge-hooks.js
+          # the story intro was seen: an update must not bring it back
+          $s = Get-Content $saved -Raw | ConvertFrom-Json
+          $s | Add-Member storySeen $true -Force
+          $s | Add-Member lead 'hexie' -Force
+          $s | ConvertTo-Json -Depth 9 | Set-Content $saved
           $before = (Get-FileHash $saved).Hash
           $hooksBefore = (Get-FileHash "$env:USERPROFILE\.claude\settings.json").Hash
           $update = Start-Process (Resolve-Path "app/dist/Pack-Shack-Setup-$version.exe") -ArgumentList '/S' -Wait -PassThru
@@ -141,3 +147,23 @@ jobs:
           }
           Start-Process "$new\Uninstall Pack Shack.exe" -ArgumentList '/S' -Wait
           if ((Test-Path $key) -or (Test-Path "$new\Pack Shack.exe") -or (Get-ItemProperty $run).Jinxie) { throw 'Uninstallation failed' }
+          if (Test-Path "$env:APPDATA\jinxie-desktop-pet") { throw 'Settings were not deleted' }
+      - name: Check reinstalling with kept settings
+        if: matrix.source == 'build'
+        shell: pwsh
+        run: |
+          $version = (Get-Content app/package.json -Raw | ConvertFrom-Json).version
+          $setup = Resolve-Path "app/dist/Pack-Shack-Setup-$version.exe"
+          $uninstaller = "$env:LOCALAPPDATA\Programs\Pack Shack\Uninstall Pack Shack.exe"
+          $data = "$env:APPDATA\jinxie-desktop-pet"
+          Start-Process $setup -ArgumentList '/S' -Wait
+          New-Item -ItemType Directory -Force $data | Out-Null
+          '{"storySeen":true,"lead":"hexie"}' | Set-Content "$data\jinxie-settings.json"
+          Start-Process $uninstaller -ArgumentList '/S','/KEEPSETTINGS' -Wait
+          $kept = Get-Content "$data\jinxie-settings.json" -Raw | ConvertFrom-Json
+          if (!$kept.storySeen -or $kept.lead -ne 'hexie') { throw 'Settings were not kept' }
+          Start-Process $setup -ArgumentList '/S' -Wait
+          $after = Get-Content "$data\jinxie-settings.json" -Raw | ConvertFrom-Json
+          if ($after.storySeen -or $after.lead -ne 'hexie') { throw 'A reinstall should only bring back the story intro' }
+          Start-Process $uninstaller -ArgumentList '/S' -Wait
+          if (Test-Path $data) { Get-ChildItem $data -Recurse; throw 'Settings were not deleted' }

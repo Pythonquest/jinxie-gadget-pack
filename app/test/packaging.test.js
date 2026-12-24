@@ -22,7 +22,7 @@ const mainJs = fs.readFileSync(path.join(__dirname, '..', 'src', 'main.js'), 'ut
 assert.strictEqual(manifest.build.productName, 'Pack Shack');
 assert(nsi.includes(`!define EXE "${manifest.build.win.executableName}.exe"`));
 assert(nsi.includes('CurrentVersion\\Uninstall\\Jinxie"'), 'same Apps entry');
-assert(mainJs.includes("'jinxie-desktop-pet'") && nsi.includes('$APPDATA\\jinxie-desktop-pet\\'), 'same settings folder');
+assert(mainJs.includes("'jinxie-desktop-pet'") && nsi.includes('!define DATADIR "$APPDATA\\jinxie-desktop-pet"'), 'same settings folder');
 assert(mainJs.includes("name: 'Jinxie'") && nsi.includes('"${RUNKEY}" "Jinxie"'), 'same Start with Windows entry');
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'jinxie-test-'));

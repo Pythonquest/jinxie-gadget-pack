@@ -28,7 +28,7 @@ const { waitingClip, notificationTail } = require('./phrases');
 const { heldSummary } = require('./game-mode');
 const { SPLASH_MODES, splashWanted } = require('./splash');
 const { storyWanted, storyMuted } = require('./story');
-const { forgetProgressFile } = require('./forget');
+const { forgetProgressFile, forgetStoryFile } = require('./forget');
 const RING = require('../renderer/ring');
 const OPTIONS = require('./options');
 
@@ -48,12 +48,16 @@ const banners = new Banners(app.getPath('userData'));
 //   --banners-off        hide other apps' pop-up banners (the installer asks first)
 //   --banners-on         put them back the way they were (the uninstaller asks first)
 //   --forget-progress    clear mini-game progress and the lead's last screen position (the uninstaller asks first)
-const CLI_ONLY = ['--disconnect-claude', '--banners-off', '--banners-on', '--forget-progress'].some((f) => process.argv.includes(f));
+//   --new-install        play the story intro on the next start (the installer, unless it's updating)
+const CLI_ONLY = ['--disconnect-claude', '--banners-off', '--banners-on', '--forget-progress', '--new-install'].some((f) => process.argv.includes(f));
 if (process.argv.includes('--disconnect-claude')) { try { claudeHooks.disconnect(); } catch {} }
 if (process.argv.includes('--banners-off')) { try { banners.hide(); } catch (e) { console.error(e.message); } }
 if (process.argv.includes('--banners-on')) { try { banners.show(); } catch (e) { console.error(e.message); } }
 if (process.argv.includes('--forget-progress')) {
   try { forgetProgressFile(path.join(app.getPath('userData'), 'jinxie-settings.json')); } catch (e) { console.error(e.message); }
+}
+if (process.argv.includes('--new-install')) {
+  try { forgetStoryFile(path.join(app.getPath('userData'), 'jinxie-settings.json')); } catch (e) { console.error(e.message); }
 }
 
 // Let Jinxie speak without needing a click first.
@@ -126,7 +130,7 @@ let settings = {
   focusStart: 0, focusUntil: 0,
   // Start-up splash (splash/): 'always', 'manual' (not when starting with Windows) or 'off'. See src/splash.js.
   splash: 'always',
-  // Story intro (intro/): plays by itself once, then only from the menu. See src/story.js.
+  // Story intro (intro/): plays by itself once per install, then only from the menu. See src/story.js.
   storySeen: false,
   // Mini-games (games/): sound switches and progress. Notifications are held while a game is open.
   games: { music: true, voices: true, sfx: true, volume: 0.8, solved: {}, hackLevel: 1, hackBest: {}, eyejacks: 0, eyejackSeen: false, doorBest: null, doorPlays: 0 },
@@ -454,7 +458,7 @@ const splashSilent = () => settings.speech === 'never' || inQuietHours();
 ipcMain.handle('splash:config', () => ({ silent: splashSilent(), voice: settings.speech === 'always' }));
 
 // ---------- story intro ----------
-// The cut scene about Robotown and the Pack. Plays once by itself on the first start (instead of the splash),
+// The cut scene about Robotown and the Pack. Plays once by itself on the first start after installing (instead of the splash),
 // and from the menu or Options whenever you ask. Resolves when it ends or is skipped.
 let storyWin = null, storyAsked = false;
 const storyPlaying = () => !!(storyWin && !storyWin.isDestroyed());

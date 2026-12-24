@@ -3,7 +3,7 @@ const assert = require('assert');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { forgetProgress, forgetProgressFile } = require('../src/forget');
+const { forgetProgress, forgetProgressFile, forgetStoryFile } = require('../src/forget');
 
 const saved = {
   speech: 'critical', lead: 'hexie', x: 1200, y: 300, splash: 'off',
@@ -45,4 +45,20 @@ assert.ok(/UninstPage custom un\.ForgetPage un\.ForgetLeave/.test(nsi));
 assert.ok(/StrCpy \$ForgetProgress \$\{BST_UNCHECKED\}/.test(nsi));
 assert.ok(nsi.includes('--forget-progress'));
 assert.ok(fs.readFileSync(path.join(__dirname, '..', 'src', 'main.js'), 'utf8').includes("'--forget-progress'"));
+
+// a reinstall plays the story intro again and keeps every other setting
+const { storyWanted } = require('../src/story');
+const kept = { speech: 'critical', lead: 'hexie', splash: 'manual', storySeen: true, games: { solved: { '0001': true } } };
+fs.writeFileSync(file, JSON.stringify(kept));
+assert.strictEqual(storyWanted(kept, []), false);
+assert.strictEqual(forgetStoryFile(file), true);
+const fresh = JSON.parse(fs.readFileSync(file, 'utf8'));
+assert.strictEqual(storyWanted(fresh, []), true);
+assert.deepStrictEqual({ ...fresh, storySeen: true }, kept);
+assert.strictEqual(forgetStoryFile(file), false); // never seen: nothing to do
+// only the installer asks for it, and only when nothing is installed yet (checked before it writes its own Apps entry)
+const install = nsi.slice(nsi.indexOf('Section "Pack Shack"'), nsi.indexOf('Section "Uninstall"'));
+assert.ok(/\$\{If\} \$NewInstall == "1"\s+ExecWait '"\$INSTDIR\\\$\{EXE\}" --new-install'\s+\$\{EndIf\}/.test(install));
+assert.ok(install.indexOf('ReadRegStr $0 HKCU "${UNINSTKEY}" "UninstallString"') < install.indexOf('WriteRegStr HKCU "${UNINSTKEY}"'));
+assert.ok(fs.readFileSync(path.join(__dirname, '..', 'src', 'main.js'), 'utf8').includes("'--new-install'].some"));
 console.log('forget tests passed');

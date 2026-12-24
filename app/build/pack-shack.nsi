@@ -38,6 +38,7 @@ VIAddVersionKey "LegalCopyright" "Jinxie and the Gadget Pack characters (c) thei
 Var ForgetBox
 Var ForgetProgress ; ${BST_CHECKED} when the person ticked the box (never in a silent uninstall)
 Var KeptText
+Var NewInstall ; "1" when no version is installed yet, so this isn't an update
 Var OldInstall ; where a version called Jinxie is installed, if there is one
 
 !define MUI_ICON "${ICON}"
@@ -282,11 +283,22 @@ Section "Pack Shack" SecMain
   ; an update replaces the app files completely (settings live in %APPDATA% and are kept)
   RMDir /r "$INSTDIR\resources"
   RMDir /r "$INSTDIR\locales"
+  ; the uninstaller removes this entry, so a reinstall counts as new
+  StrCpy $NewInstall ""
+  ReadRegStr $0 HKCU "${UNINSTKEY}" "UninstallString"
+  ${If} $0 == ""
+    StrCpy $NewInstall "1"
+  ${EndIf}
   Call FindOldInstall
   SetOutPath "$INSTDIR"
   File /r "${APPDIR}\*.*"
   WriteUninstaller "$INSTDIR\Uninstall Pack Shack.exe"
   Call RemoveOldInstall
+
+  ; a new install plays the story intro on its first start, even if settings kept from an earlier one say it was seen
+  ${If} $NewInstall == "1"
+    ExecWait '"$INSTDIR\${EXE}" --new-install'
+  ${EndIf}
 
   ; Optional, and only with the person's yes: hide other apps' pop-up banners so the Pack announces them.
   ; Not asked again if they are already hidden, and never done in a silent install.

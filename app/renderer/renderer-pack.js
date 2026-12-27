@@ -693,8 +693,43 @@ function ago(t) {
   const h = Math.floor(m / 60);
   return h < 24 ? `${h} hr ago` : `${Math.floor(h / 24)} d ago`;
 }
+// Allow and Deny on Claude Code's permission requests. The buttons ignore clicks for a moment whenever cards
+// appear or move, so a click meant for something else never lands on them.
+const ARM_MS = 700;
+let armedAt = 0, cardsShown = '';
+function askControls(it) {
+  const box = document.createElement('div'); box.className = 'ask';
+  const detail = document.createElement('pre'); detail.className = 'detail'; detail.textContent = it.ask.detail;
+  detail.dataset.key = it.ask.key; detail.tabIndex = 0;
+  box.append(detail);
+  const note = document.createElement('span'); note.className = 'meta note';
+  if (it.ask.cut) note.textContent = 'Too long to show in full. To allow it, answer in Claude Code.';
+  box.append(note);
+  const row = document.createElement('div'); row.className = 'answers';
+  const button = (label, allow) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = allow ? 'allow' : 'deny'; b.textContent = label;
+    b.addEventListener('click', () => {
+      if (Date.now() < armedAt) return;
+      for (const x of row.children) x.disabled = true;
+      api.answerAsk(it.ask.key, allow);
+    });
+    return b;
+  };
+  if (!it.ask.cut) row.append(button('Allow', true));
+  row.append(button('Deny', false));
+  if (Date.now() < armedAt) { row.classList.add('arming'); setTimeout(() => row.classList.remove('arming'), armedAt - Date.now()); }
+  box.append(row);
+  return box;
+}
 function renderFeed() {
   if (!feedEl) return;
+  const cards = feedItems.map((it) => `${it.id}${it.ask ? 'a' : ''}`).join();
+  const before = new Set(cardsShown.split(','));
+  const newAsk = new Set(feedItems.filter((it) => it.ask && !before.has(`${it.id}a`)).map((it) => it.character));
+  if (cards !== cardsShown) { cardsShown = cards; armedAt = Date.now() + ARM_MS; }
+  const read = {}; // how far each request has been read
+  for (const d of feedEl.querySelectorAll('.detail')) read[d.dataset.key] = d.scrollTop;
   // keep each list's scroll position when re-rendering
   const scroll = {};
   for (const q of feedEl.querySelectorAll('.queue')) scroll[q.dataset.who] = q.querySelector('.list').scrollTop;
@@ -746,14 +781,20 @@ function renderFeed() {
         txt.addEventListener('keydown', (e) => { if (e.key === 'Enter') open(); });
       }
       x.addEventListener('click', () => { if (localFeed) removeLocal(); else api.dismissLink(it.id); });
+      if (it.ask) { card.classList.add('asking'); txt.append(askControls(it)); x.title = 'Answer in Claude Code instead'; x.setAttribute('aria-label', x.title); }
       card.append(txt, x);
       list.append(card);
     }
     q.append(head, list);
     feedEl.append(q);
-    list.scrollTop = id in scroll ? scroll[id] : list.scrollHeight;
+    list.scrollTop = id in scroll && !newAsk.has(id) ? scroll[id] : list.scrollHeight; // a new request scrolls into view
+    for (const d of list.querySelectorAll('.detail')) d.scrollTop = read[d.dataset.key] || 0;
   }
   layoutUi();
+  // (after the queues have their width) say so when part of a request is out of sight
+  for (const d of feedEl.querySelectorAll('.detail')) {
+    if (d.scrollHeight > d.clientHeight + 2 && !d.nextSibling.textContent) d.nextSibling.textContent = '↕ There’s more: scroll to read it all.';
+  }
 }
 if (!localFeed) api.onFeed((list) => { feedItems = list || []; renderFeed(); });
 setInterval(renderFeed, 30000);

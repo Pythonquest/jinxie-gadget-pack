@@ -206,7 +206,9 @@ const PANELS = {
 
   system: () => [
     group('Claude Code',
-      check('claudeConnected', 'Connected to Claude Code', 'Adds hooks to Claude Code’s settings (a backup is kept) so the Pack hears questions, finished jobs and errors.')),
+      check('claudeConnected', 'Connected to Claude Code', 'Adds hooks to Claude Code’s settings (a backup is kept) so the Pack hears questions, finished jobs and errors.'),
+      check('desktopAnswers', 'Answer permission requests from the desktop', `${member(val('roles.permission')).name}’s card gets Allow and Deny buttons. You can still answer in Claude Code; the first answer counts.`,
+        { disabled: !val('claudeConnected') })),
     group('Windows',
       check('startWithWindows', 'Start with Windows'),
       h('div', { class: 'row' }, button('Reset position', 'resetPosition', { done: 'Back in the corner' }), button('Say hi', 'sayHi'))),

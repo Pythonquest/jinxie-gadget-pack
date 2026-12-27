@@ -10,6 +10,7 @@
 const { CAST, whoHandles } = require('../cast/cast');
 const { LINES, CUES, BANTER, usable } = require('./lines');
 const { buildClip } = require('./phrases');
+const { describe } = require('./asks');
 
 const MOODS = {
   question: ['alert', 'wave'], permission: ['alert', 'wave'], done: ['happy', 'celebrate'], idle: ['sleepy', 'sleepy'],
@@ -103,6 +104,8 @@ function mapHook(payload, opts = {}) {
       if (/permission/i.test(msg)) return react('permission', { bubble: tag + firstSentence(msg, 220) });
       return react('question', { bubble: tag + firstSentence(msg, 220) });
     }
+    case 'PermissionRequest':
+      return react('permission', { bubble: `${tag}Claude wants to ${describe(payload.tool_name, payload.tool_input).verb}.` });
     case 'Stop': {
       if (payload.stop_hook_active) return null;
       const r = react('done', { bubble: tag + firstSentence(payload.last_assistant_message) });

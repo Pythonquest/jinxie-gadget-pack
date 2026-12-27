@@ -175,6 +175,42 @@ html, body {
 #feed .card.now .title::before { content: '● '; color: #ffe94a; }
 #feed .card.later { opacity: 0.82; }
 
+/* Claude Code's permission requests: the whole request, then Allow and Deny. */
+#feed .card.asking { align-items: flex-start; }
+#feed .card .detail {
+  margin: 5px 0 6px;
+  padding: 5px 7px;
+  max-height: 84px;
+  overflow: auto;
+  border-radius: 6px;
+  background: #07040f;
+  border: 1px solid #3a2b5c;
+  color: #bff7ff;
+  font: 12px/1.35 Consolas, "Cascadia Mono", monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  scrollbar-width: thin;
+  scrollbar-color: #3cf0ff transparent;
+}
+#feed .card .answers { display: flex; gap: 8px; margin-top: 4px; }
+#feed .card .answers button {
+  all: unset;
+  box-sizing: border-box;
+  flex: 1;
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1.5px solid var(--b);
+  color: var(--b);
+  font-weight: 700;
+  text-align: center;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+#feed .card .answers .allow { --b: #5dffa0; }
+#feed .card .answers .deny { --b: #ff7a8a; }
+#feed .card .answers button:hover, #feed .card .answers button:focus-visible { background: var(--b); color: #120a1c; }
+#feed .card .answers.arming, #feed .card .answers button:disabled { opacity: 0.45; pointer-events: none; }
+
 /* ---------- quick-start gadget ring ---------- */
 #ring { position: absolute; inset: 0; z-index: 5; pointer-events: none; font-family: "Segoe UI", sans-serif; }
 #ring .gadget, #ring .pin {

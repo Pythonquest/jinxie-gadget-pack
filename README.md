@@ -18,7 +18,7 @@ The [source manifest](app/package.json) tracks the version on the main branch. P
 
 Pack Shack was called Jinxie (or JinxieBot) up to version 1.12.4. Updating from one of those versions keeps your settings, game progress, Claude Code connection and **Start with Windows** choice, and replaces the old program and shortcuts. A taskbar pin for the old app has to be pinned again.
 
-Read the [1.14.3 notes](docs/releases/1.14.3.md), the [1.14.2 notes](docs/releases/1.14.2.md), the [1.14.1 notes](docs/releases/1.14.1.md), the [1.14.0 notes](docs/releases/1.14.0.md), the [1.13.0 notes](docs/releases/1.13.0.md), the [1.7.0 notes](docs/releases/1.7.0.md), the [1.6.0 notes](docs/releases/1.6.0.md), the [1.5.0 notes](docs/releases/1.5.0.md) or the [historical 1.3.0 notes](docs/releases/1.3.0.md).
+Read the [1.16.0 notes](docs/releases/1.16.0.md), the [1.14.3 notes](docs/releases/1.14.3.md), the [1.14.2 notes](docs/releases/1.14.2.md), the [1.14.1 notes](docs/releases/1.14.1.md), the [1.14.0 notes](docs/releases/1.14.0.md), the [1.13.0 notes](docs/releases/1.13.0.md), the [1.7.0 notes](docs/releases/1.7.0.md), the [1.6.0 notes](docs/releases/1.6.0.md), the [1.5.0 notes](docs/releases/1.5.0.md) or the [historical 1.3.0 notes](docs/releases/1.3.0.md).
 
 ## Install on Windows 10 or 11 (64-bit)
 
@@ -146,7 +146,19 @@ Voice clips with a name in them (`voice\unlock_1.mp3`, `voice\bates_unlock_1.mp3
 
 ## Connect Claude Code
 Use the tray menu (**Connected to Claude Code**), or from the repository root run `node hooks\merge-hooks.js`.
-This adds HTTP hooks for Notification, Stop, StopFailure and PostToolUseFailure to `%USERPROFILE%\.claude\settings.json` on your PC. Existing settings are backed up to `settings.json.jinxie-backup` before edits. Clear **Connected to Claude Code** to disconnect. The hooks post to `http://127.0.0.1:47800/hook` by default. With Pack Shack running, open `http://127.0.0.1:47800/health` to check the listener.
+This adds HTTP hooks for Notification, Stop, StopFailure, PostToolUseFailure, PermissionRequest and PostToolUse to `%USERPROFILE%\.claude\settings.json` on your PC. Existing settings are backed up to `settings.json.jinxie-backup` before edits. Clear **Connected to Claude Code** to disconnect. The hooks post to `http://127.0.0.1:47800/hook` by default. With Pack Shack running, open `http://127.0.0.1:47800/health` to check the listener.
+
+### Answer permission requests from the desktop
+When Claude Code asks for permission, Hexie (or whoever handles **Permission prompts**) shows the whole request with **Allow** and **Deny**.
+
+![Hexie's card with Allow and Deny buttons](docs/images/desktop-answer.png)
+
+- Claude Code's own prompt stays open too, and the first answer counts. If you allow a command there, the card goes once that command has finished.
+- **Allow** covers this one request. To allow something from now on, answer in Claude Code.
+- Closing the card with **×**, quitting Pack Shack or waiting 10 minutes decides nothing: the prompt is still open in Claude Code.
+- Questions with choices and plans to approve are announced as before, and answered in Claude Code. So are requests too long to show in full (they can be denied from the card).
+- `claude -p` has no prompt of its own. There, a request that would have been refused right away now waits up to 10 minutes for your click.
+- Sessions that were already open may need a restart. To turn the buttons off, clear **Answer Claude's permission requests from the desktop** in the menu or in Options under **Claude Code & PC**.
 
 Test without Claude Code: `node app\test\send-test-events.js` while Pack Shack runs.
 

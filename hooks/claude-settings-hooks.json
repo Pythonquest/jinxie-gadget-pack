@@ -11,6 +11,13 @@
     ],
     "PostToolUseFailure": [
       { "hooks": [ { "type": "http", "url": "http://127.0.0.1:47800/hook", "timeout": 3 } ] }
+    ],
+    "PermissionRequest": [
+      { "hooks": [ { "type": "http", "url": "http://127.0.0.1:47800/hook", "timeout": 600 } ] }
+    ],
+    "PostToolUse": [
+      { "matcher": "Bash|PowerShell|Edit|Write|NotebookEdit|WebFetch|mcp__.*",
+        "hooks": [ { "type": "http", "url": "http://127.0.0.1:47800/hook", "timeout": 3 } ] }
     ]
   }
 }

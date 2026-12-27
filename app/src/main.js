@@ -14,6 +14,7 @@ const { CAST, GROUPS, PACK_ORDER, whoHandles } = require('../cast/cast');
 const { PackLog, recapText, briefingText, dayKey } = require('./pack-log');
 const { startSystemEvents } = require('./system-events');
 const { Feed, toastAction } = require('./feed');
+const { Asks } = require('./asks');
 const { parseToast, appName } = require('./toast-xml');
 const winApps = require('./win-apps');
 const { classify } = require('./spam-check');
@@ -94,7 +95,10 @@ const SETTINGS_FILE = path.join(app.getPath('userData'), 'jinxie-settings.json')
 
 let win = null;
 let tray = null;
+// Claude Code's open permission requests (src/asks.js); each has a card with Allow and Deny in the feed.
+const asks = new Asks((key, why) => feed.settleAsk(key, why === 'expired'));
 const feed = new Feed((list) => {
+  asks.keepOnly(new Set(list.map((x) => x.ask && x.ask.key))); // a dismissed card leaves the question to Claude Code
   sendHeldCount();
   checkAllClear();
   if (!win || win.isDestroyed()) return;
@@ -123,6 +127,9 @@ let settings = {
   beeSyncMode: 'auto', beeSyncDir: null, beeQuietRuns: true, beeToastSeen: false,
   // Claude Code connection: offered once on first run
   offeredClaudeHooks: false,
+  // Allow and Deny buttons for Claude Code's permission requests (src/asks.js). They need two more hooks than
+  // versions before 1.16.0 added, so an existing connection gets those once.
+  desktopAnswers: true, answerHooksAdded: false,
   // The Pack on watch (src/watch.js): one member takes the watch, only what needs you speaks up,
   // the rest waits for a debrief at the times you pick.
   watchOn: true, watcher: 'gideon', debriefEvery: '2h', lastDebrief: 0, doneCanWait: false,
@@ -658,6 +665,39 @@ async function chooseBeeDir() {
   settings.beeSyncDir = d; saveSettings(); checkBee(); startBeeWatcher(); refreshMenu();
 }
 
+// ---------- answering Claude Code from the desktop ----------
+// Only while there is a window to click in; the 3D look has no cards.
+const canAskHere = () => settings.desktopAnswers && MODE === '2d' && !!win && !win.isDestroyed();
+function askPermission(payload, res) {
+  const ask = asks.hold(payload, res);
+  if (!ask) return; // left to Claude Code, whose own notification follows
+  const r = mapHook(payload, { cast: castSettings() });
+  const project = projectOf(payload.cwd);
+  deliver(r, null, project ? `Claude Code · ${project}` : 'Claude Code',
+    { project, logSource: 'Claude Code', card: { ...r, cardTitle: ask.title, ask: { key: ask.key, detail: ask.detail, cut: ask.cut } } });
+}
+ipcMain.on('jinxie:ask-answer', (e, msg) => {
+  if (!win || win.isDestroyed() || e.sender !== win.webContents || !msg) return;
+  asks.answer(msg.key, msg.allow);
+  feed.settleAsk(msg.key);
+});
+function setDesktopAnswers(on) {
+  settings.desktopAnswers = on; saveSettings();
+  if (on) addAnswerHooks();
+  else for (const x of feed.items.filter((i) => i.ask)) { asks.release(x.ask.key); feed.settleAsk(x.ask.key, true); }
+  refreshMenu();
+}
+// Adds the answer hooks to a connection that was made without them.
+function addAnswerHooks() {
+  if (!claudeHooks.isConnected() || claudeHooks.canAnswer()) return;
+  try { claudeHooks.connect(PORT); } catch (e) { console.error('Could not update the Claude Code hooks:', e.message); }
+}
+function updateHooksOnce() {
+  if (settings.answerHooksAdded) return;
+  settings.answerHooksAdded = true; saveSettings();
+  if (settings.desktopAnswers) addAnswerHooks();
+}
+
 function startServer() {
   const server = http.createServer((req, res) => {
     if (req.method === 'GET' && req.url === '/health') {
@@ -666,17 +706,26 @@ function startServer() {
     }
     if (req.method !== 'POST') { res.writeHead(404); return res.end(); }
     let body = '';
-    req.on('data', (c) => { body += c; if (body.length > 2e6) req.destroy(); });
+    let tooBig = false; // e.g. a tool's huge output: read to the end but not kept
+    req.on('data', (c) => { if (tooBig) return; body += c; if (body.length > 2e6) { tooBig = true; body = ''; } });
     req.on('end', () => {
-      // Always answer fast with an empty 2xx so Claude Code is never blocked.
+      let payload = null;
+      try { payload = JSON.parse(body); } catch {}
+      // A permission request waits for Allow or Deny. (Claude Code never sends an Origin; a web page would.)
+      if (payload && payload.hook_event_name === 'PermissionRequest' && !req.url.startsWith('/say')) {
+        if (!canAskHere() || req.headers.origin) return asks.pass(payload, res);
+        return askPermission(payload, res);
+      }
+      // Everything else is answered fast with an empty 2xx so Claude Code is never blocked.
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end('{}');
-      let payload = null;
-      try { payload = JSON.parse(body); } catch { return; }
+      if (!payload) return;
       if (req.url.startsWith('/say')) {
         // Manual test: POST /say {"kind":"done","bubble":"text"}
         return deliver(react(payload.kind || 'hello', { bubble: payload.bubble || '' }), null, 'Test', { text: payload.bubble });
       }
+      asks.sawEvent(payload);
+      if (asks.isRepeat(payload)) return;
       // On watch, tool errors are always logged (handled) so the debrief can count them.
       const r = mapHook(payload, { toolErrors: settings.toolErrors || watchOn(), cast: castSettings() });
       deliver(r, payload.cwd ? { type: 'folder', path: String(payload.cwd) } : null, 'Claude Code', { project: projectOf(payload.cwd) });
@@ -745,6 +794,8 @@ function buildMenu() {
     { label: 'Gadget Pack', submenu: packMenu() },
     { label: 'Connected to Claude Code', type: 'checkbox', checked: claudeHooks.isConnected(),
       click: (m) => setClaudeHooks(m.checked) },
+    { label: 'Answer Claude’s permission requests from the desktop', type: 'checkbox', checked: !!settings.desktopAnswers,
+      enabled: claudeHooks.isConnected(), click: (m) => setDesktopAnswers(m.checked) },
     { label: 'Hide other apps’ pop-up banners', type: 'checkbox', checked: banners.isHidden(),
       visible: process.platform === 'win32', click: (m) => setBannersHidden(m.checked) },
     { label: 'Start with Windows', type: 'checkbox', checked: startsWithWindows(),
@@ -786,7 +837,7 @@ function setClaudeHooks(on) {
   try {
     const file = on ? claudeHooks.connect(PORT) : claudeHooks.disconnect();
     if (on) msgBox({ type: 'info', message: 'Connected to Claude Code.',
-      detail: `The Gadget Pack will speak up when Claude Code asks a question, finishes or hits an error. Claude Code sessions that are already open pick this up the next time they start.\n\nSettings file: ${file}` });
+      detail: `The Gadget Pack will speak up when Claude Code asks a question, finishes or hits an error, and you can allow or deny its permission requests from the desktop. Claude Code sessions that are already open pick this up the next time they start.\n\nSettings file: ${file}` });
   } catch (e) {
     msgBox({ type: 'warning', message: 'Could not change Claude Code\'s settings.',
       detail: `${e.message}\n\nIf settings.json has a typo in it, fix it and try again.` });
@@ -1145,6 +1196,7 @@ function applyOption(key, value) {
     case 'startWithWindows': setStartWithWindows(v); return refreshMenu();
     case 'claudeConnected': return setClaudeHooks(v);
     case 'bannersHidden': return setBannersHidden(v);
+    case 'desktopAnswers': return setDesktopAnswers(v);
     case 'beeTellEmpty': settings.beeQuietRuns = !v; saveSettings(); startBeeWatcher(); return refreshMenu();
     case 'beeSyncMode': settings.beeSyncMode = v; saveSettings(); startBeeWatcher(); return refreshMenu();
     case 'ringPinned': settings.ringPinned = v; saveSettings(); sendConfig(); return refreshMenu();
@@ -1286,6 +1338,7 @@ if (CLI_ONLY || !app.requestSingleInstanceLock()) {
   app.whenReady().then(async () => {
     loadSettings();
     startServer();
+    updateHooksOnce();
     // the very first time, the story intro; after that the splash (if it's on). Then the Pack floats in
     if (storyWanted(settings, process.argv)) await showStory(false);
     else if (splashWanted(settings.splash, process.argv)) await showSplash();
@@ -1312,5 +1365,5 @@ if (CLI_ONLY || !app.requestSingleInstanceLock()) {
   });
   // (not while the splash hands over to the Pack's window at start-up)
   app.on('window-all-closed', () => { if (!startingUp) app.quit(); });
-  app.on('will-quit', () => { try { globalShortcut.unregisterAll(); } catch {} if (notifyProc) stopNotifyProc(); });
+  app.on('will-quit', () => { asks.releaseAll(); try { globalShortcut.unregisterAll(); } catch {} if (notifyProc) stopNotifyProc(); });
 }

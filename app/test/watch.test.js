@@ -11,6 +11,7 @@ const { PackLog } = require('../src/pack-log');
 for (const k of ['question', 'permission', 'error', 'rateLimit', 'phishing', 'batteryCritical']) assert.equal(triage(k), 'now', k);
 for (const k of ['idle', 'notification', 'batteryLow', 'offline', 'beeSyncError']) assert.equal(triage(k), 'later', k);
 for (const k of ['toolError', 'marketing', 'sleep', 'wake', 'lock', 'unlock', 'onBattery', 'onAC', 'online', 'displayAdded', 'beeSync']) assert.equal(triage(k), 'handled', k);
+for (const k of ['beeSyncStopped', 'beeSyncFailing']) { assert.equal(triage(k), 'now', k); assert.equal(triage(k, { focus: true }), 'later', k); }
 assert.equal(triage('done'), 'now');
 assert.equal(triage('done', { focus: true }), 'later');
 assert.equal(triage('done', { doneCanWait: true }), 'later');

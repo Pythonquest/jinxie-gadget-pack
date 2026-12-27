@@ -20,10 +20,11 @@ const MOODS = {
   displayAdded: ['happy', 'wave'], displayRemoved: ['alert', 'wave'], notification: ['alert', 'wave'],
   phishing: ['error', 'alarmed'], marketing: ['happy', 'wave'], recap: ['alert', 'wave'], briefing: ['alert', 'wave'],
   beeSync: ['happy', 'celebrate'], beeSyncError: ['error', 'alarmed'],
+  beeSyncStopped: ['error', 'alarmed'], beeSyncFailing: ['error', 'alarmed'],
 };
 
 // No hand-off cue before these (they need to land fast).
-const NO_CUE = new Set(['phishing', 'batteryCritical', 'error', 'question', 'permission']);
+const NO_CUE = new Set(['phishing', 'batteryCritical', 'error', 'question', 'permission', 'beeSyncStopped', 'beeSyncFailing']);
 
 function pick(list) {
   return list[Math.floor(Math.random() * list.length)];

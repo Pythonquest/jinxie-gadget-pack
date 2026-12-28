@@ -9,6 +9,7 @@ contextBridge.exposeInMainWorld('jinxie', {
   onFeed: (fn) => { ipcRenderer.on('jinxie:feed', (_e, list) => fn(list)); ipcRenderer.send('jinxie:feed-ready'); },
   openLink: (id) => ipcRenderer.send('jinxie:feed-open', id),
   dismissLink: (id) => ipcRenderer.send('jinxie:feed-dismiss', id),
+  answerAsk: (key, allow) => ipcRenderer.send('jinxie:ask-answer', { key, allow }),
   clearLinks: (who) => ipcRenderer.send('jinxie:feed-clear', who || null),
   onConfig: (fn) => ipcRenderer.on('pack:config', (_e, c) => fn(c)),
   // quick-start gadget ring

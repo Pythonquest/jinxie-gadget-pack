@@ -95,6 +95,17 @@ jobs:
           foreach ($kind in 'permission','done','error','toolError') {
             if ($kind -notin $events.kind) { throw "Missing $kind reaction" }
           }
+          if ('${{ matrix.source }}' -eq 'build') {
+            if ($settings.hooks.PermissionRequest[0].hooks[0].timeout -ne 600) { throw 'Missing PermissionRequest hook' }
+            # a permission request waits for a click; one that needs more than yes or no goes straight back to Claude Code
+            $ask = @{hook_event_name='PermissionRequest'; session_id='ci'; tool_name='AskUserQuestion'; tool_input=@{}} | ConvertTo-Json
+            $back = Invoke-WebRequest "$url/hook" -Method Post -Body $ask -ContentType 'application/json' -TimeoutSec 5
+            if ($back.Content -ne '{}') { throw 'Unexpected answer' }
+            $held = $false
+            $ask = @{hook_event_name='PermissionRequest'; session_id='ci'; tool_name='Bash'; tool_input=@{command='dir'}} | ConvertTo-Json
+            try { Invoke-RestMethod "$url/hook" -Method Post -Body $ask -ContentType 'application/json' -TimeoutSec 4 } catch { $held = $true }
+            if (!$held) { throw 'A permission request was answered without a click' }
+          }
           # settings are deleted unless asked otherwise (checked below); 1.5.0 always kept them and ignores the switch
           $uninstall = Start-Process "$dir\Uninstall $name.exe" -ArgumentList '/S','/KEEPSETTINGS' -Wait -PassThru
           if ($uninstall.ExitCode -ne 0 -or (Test-Path $key) -or (Test-Path "$dir\$name.exe")) {

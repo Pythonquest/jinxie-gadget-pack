@@ -36,7 +36,7 @@ const TABS = [
 
 // Plain on/off settings kept in settings.json under the same name.
 const BOOL_KEYS = ['toolErrors', 'systemEvents', 'dailyBriefing', 'claudeAppToasts', 'appNotifications', 'spamWarnings',
-  'notificationText', 'handoffs', 'banter', 'watchOn', 'doneCanWait', 'calmFriend', 'winsAtSignOff', 'ringPinned', 'ringHotkey'];
+  'desktopAnswers', 'notificationText', 'handoffs', 'banter', 'watchOn', 'doneCanWait', 'calmFriend', 'winsAtSignOff', 'ringPinned', 'ringHotkey'];
 // On/off settings the main process keeps somewhere else (Windows, Claude Code's settings) or stores inverted.
 const LIVE_BOOL_KEYS = ['startWithWindows', 'claudeConnected', 'bannersHidden', 'beeTellEmpty'];
 const GAME_BOOL_KEYS = ['music', 'voices', 'sfx'];

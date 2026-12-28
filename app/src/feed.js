@@ -46,7 +46,7 @@ class Feed {
     if (file) {
       try {
         const saved = JSON.parse(fs.readFileSync(file, 'utf8'));
-        if (Array.isArray(saved.items)) this.items = saved.items.filter((x) => x && x.id && x.title);
+        if (Array.isArray(saved.items)) this.items = saved.items.filter((x) => x && x.id && x.title && !x.ask);
         this.nextId = Math.max(1, ...this.items.map((x) => x.id + 1));
       } catch {}
     }
@@ -54,7 +54,8 @@ class Feed {
 
   changed() {
     if (this.file) {
-      try { fs.writeFileSync(this.file, JSON.stringify({ items: this.items }, null, 1)); } catch {}
+      // an open permission request can't outlive this run, and its command may hold something private
+      try { fs.writeFileSync(this.file, JSON.stringify({ items: this.items.filter((x) => !x.ask) }, null, 1)); } catch {}
     }
     this.onChange(this.list());
   }
@@ -76,6 +77,7 @@ class Feed {
       action,
     };
     if (r.triage) item.triage = r.triage;
+    if (r.ask) item.ask = r.ask; // Claude Code is waiting for Allow or Deny (see src/asks.js)
     this.items.unshift(item);
     // keep each queue to a sane length: drop that character's oldest
     const mine = this.items.filter((x) => x.character === item.character);
@@ -91,6 +93,17 @@ class Feed {
     const i = this.items.findIndex((x) => x.id === id);
     if (i < 0) return null;
     const [item] = this.items.splice(i, 1);
+    this.changed();
+    return item;
+  }
+
+  // A permission request that can't be answered here any more: drop its card, or keep it as a plain one.
+  settleAsk(key, keep = false) {
+    const item = this.items.find((x) => x.ask && x.ask.key === key);
+    if (!item) return null;
+    if (!keep) return this.take(item.id);
+    delete item.ask;
+    item.body = 'Still waiting for your answer in Claude Code.';
     this.changed();
     return item;
   }
@@ -117,8 +130,8 @@ class Feed {
 
   // What the window gets: no URLs or paths, just text and whether it opens something.
   list() {
-    return this.items.map(({ id, kind, mood, title, body, source, time, character, action, triage }) =>
-      ({ id, kind, mood, title, body: body || '', source, time, character, triage, canOpen: !!action }));
+    return this.items.map(({ id, kind, mood, title, body, source, time, character, action, triage, ask }) =>
+      ({ id, kind, mood, title, body: body || '', source, time, character, triage, canOpen: !!action, ask }));
   }
 }
 

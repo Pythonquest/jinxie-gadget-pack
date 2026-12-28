@@ -9,6 +9,8 @@ const { CAST } = require('../cast/cast');
 
 const NOW = new Set(['question', 'permission', 'error', 'rateLimit', 'phishing', 'batteryCritical', 'done']);
 const LATER = new Set(['idle', 'notification', 'batteryLow', 'offline', 'beeSyncError']);
+// The Bee sync alarm needs you now, except in a focus mission, where it waits.
+const NOW_UNLESS_FOCUS = new Set(['beeSyncStopped', 'beeSyncFailing']);
 // everything else (toolError, marketing, sleep, wake, lock, unlock, power and screen changes, online, beeSync)
 // is handled by the Pack.
 
@@ -19,6 +21,7 @@ const URGENT = /\b(urgent|asap|emergency|immediately|right away|time.?sensitive|
 function triage(kind, ctx = {}) {
   if (kind === 'notification' && ctx.text && URGENT.test(String(ctx.text))) return 'now';
   if (kind === 'done') return ctx.focus || ctx.doneCanWait ? 'later' : 'now';
+  if (NOW_UNLESS_FOCUS.has(kind)) return ctx.focus ? 'later' : 'now';
   if (NOW.has(kind)) return 'now';
   if (LATER.has(kind)) return 'later';
   return 'handled';
@@ -70,6 +73,8 @@ const LATER_LABELS = {
   batteryLow: ['low-battery warning', 'low-battery warnings'],
   offline: ['network drop', 'network drops'],
   beeSyncError: ['Bee sync error', 'Bee sync errors'],
+  beeSyncStopped: ['Bee sync alarm', 'Bee sync alarms'],
+  beeSyncFailing: ['Bee sync alarm', 'Bee sync alarms'],
 };
 
 // What came in since the last debrief. entries = pack-log entries; pending = "needs you" items still waiting.

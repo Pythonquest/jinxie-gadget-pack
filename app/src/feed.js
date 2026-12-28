@@ -108,6 +108,14 @@ class Feed {
     return item;
   }
 
+  // Drop cards that no longer apply, whoever has them.
+  removeKinds(kinds) {
+    const left = this.items.filter((x) => !kinds.includes(x.kind));
+    if (left.length === this.items.length) return;
+    this.items = left;
+    this.changed();
+  }
+
   // Clear one character's queue, or everything.
   clear(character = null) {
     this.items = character ? this.items.filter((x) => x.character !== character) : [];

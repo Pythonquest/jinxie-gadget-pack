@@ -17,6 +17,8 @@ const LABELS = {
   offline: ['network drop', 'network drops'],
   beeSync: ['Bee sync update', 'Bee sync updates'],
   beeSyncError: ['Bee sync error', 'Bee sync errors'],
+  beeSyncStopped: ['Bee sync alarm', 'Bee sync alarms'],
+  beeSyncFailing: ['Bee sync alarm', 'Bee sync alarms'],
 };
 // Things that only describe the PC coming and going; not worth a mention after a game.
 const QUIET_KINDS = new Set(['hello', 'click', 'sleep', 'wake', 'lock', 'unlock', 'online', 'onAC', 'onBattery',

@@ -54,7 +54,7 @@ console.log('bee tests passed');
   const voiceDir = path.join(__dirname, '..', 'voice');
   for (const id of Object.keys(CAST)) {
     assert.equal(whoHandles('beeSync', { roles: { bee: id } }), id);
-    for (const k of ['beesync', 'beesyncerror']) {
+    for (const k of ['beesync', 'beesyncerror', 'beesyncstopped', 'beesyncfailing']) {
       assert.ok(fs.existsSync(path.join(voiceDir, `${id}_${k}_1.mp3`)), `${id} has a ${k} clip`);
     }
   }

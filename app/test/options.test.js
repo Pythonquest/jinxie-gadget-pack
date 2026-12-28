@@ -24,6 +24,8 @@ assert.strictEqual(O.cleanOption('lead', 'nobody'), null);
 assert.deepStrictEqual(O.cleanOption('watcher', 'bates'), { key: 'watcher', value: 'bates' });
 assert.deepStrictEqual(O.cleanOption('debriefEvery', 'ask'), { key: 'debriefEvery', value: 'ask' });
 assert.deepStrictEqual(O.cleanOption('beeSyncMode', 'off'), { key: 'beeSyncMode', value: 'off' });
+assert.deepStrictEqual(O.cleanOption('beeAlarm', 'off'), { key: 'beeAlarm', value: 'off' });
+assert.strictEqual(O.cleanOption('beeAlarm', '1h'), null);
 assert.deepStrictEqual(O.cleanOption('watchOn', false), { key: 'watchOn', value: false });
 assert.strictEqual(O.cleanOption('watchOn', 'yes'), null);
 assert.deepStrictEqual(O.cleanOption('claudeConnected', true), { key: 'claudeConnected', value: true });

@@ -19,6 +19,7 @@ const { parseToast, appName } = require('./toast-xml');
 const winApps = require('./win-apps');
 const { classify } = require('./spam-check');
 const { BeeWatcher, findReportDir, isReportDir } = require('./bee-sync');
+const { alarmHours, BEE_ALARMS } = require('./bee-alarm');
 const { detectBee } = require('./bee-detect');
 const claudeHooks = require('./claude-hooks');
 const { Banners } = require('./banners');
@@ -125,6 +126,8 @@ let settings = {
   quietHours: 'off', dailyBriefing: true, lastBriefing: 0,
   // Bee AI sync: 'auto' = on only when Bee AI is found on this PC (see src/bee-detect.js)
   beeSyncMode: 'auto', beeSyncDir: null, beeQuietRuns: true, beeToastSeen: false,
+  // The alarm for a sync that stops or keeps failing (src/bee-alarm.js), and what it remembers between starts
+  beeAlarm: '3h', beeHealth: null,
   // Claude Code connection: offered once on first run
   offeredClaudeHooks: false,
   // Allow and Deny buttons for Claude Code's permission requests (src/asks.js). They need two more hooks than
@@ -592,6 +595,7 @@ function maybeDailyBriefing() {
 
 // ---------- Bee AI sync ----------
 // Watches the Bee capture task's run report (see src/bee-sync.js).
+const BEE_ALARM_KINDS = ['beeSyncStopped', 'beeSyncFailing'];
 let beeWatcher = null;
 let bee = { found: false, reasons: [] };
 const beeEnabled = () => settings.beeSyncMode === 'on' || (settings.beeSyncMode !== 'off' && bee.found);
@@ -612,8 +616,23 @@ function startBeeWatcher() {
   const dir = beeDir();
   if (!dir) return;
   beeWatcher = new BeeWatcher(dir, (ev, d) => {
+    // one alarm card at a time
+    if (BEE_ALARM_KINDS.includes(ev.kind)) feed.removeKinds(BEE_ALARM_KINDS);
     deliver(react(ev.kind, { bubble: ev.text }), { type: 'folder', path: d }, 'Bee sync');
-  }, { quiet: settings.beeQuietRuns });
+  }, {
+    quiet: settings.beeQuietRuns, alarmHours: alarmHours(settings.beeAlarm), health: settings.beeHealth,
+    onHealth: (h) => {
+      settings.beeHealth = { ...h }; saveSettings();
+      if (!h.alarm) feed.removeKinds(BEE_ALARM_KINDS); // the trouble is over
+    },
+    // the task may have moved to a new folder (unless you chose the folder yourself)
+    relocate: () => beeDir(), onMoved: () => { startBeeWatcher(); refreshMenu(); },
+  });
+}
+function setBeeAlarm(v) {
+  settings.beeAlarm = v; saveSettings();
+  if (v === 'off') feed.removeKinds(BEE_ALARM_KINDS);
+  startBeeWatcher(); refreshMenu();
 }
 // Pick which member speaks for the Bee AI sync. Same setting as Gadget Pack > Who handles what > Bee AI sync.
 function beeReporterMenu() {
@@ -646,6 +665,9 @@ function beeMenu() {
     { type: 'separator' },
     { label: 'Also tell me when a run finds nothing new', type: 'checkbox', checked: !settings.beeQuietRuns,
       click: (m) => { settings.beeQuietRuns = !m.checked; saveSettings(); startBeeWatcher(); refreshMenu(); } },
+    { label: 'Sound the alarm if the sync stops', submenu: Object.entries(BEE_ALARMS).map(([v, label]) => ({
+      label, type: 'radio', checked: settings.beeAlarm === v, click: () => setBeeAlarm(v),
+    })) },
     { label: !beeEnabled() ? 'Bee AI sync is off' : dir ? `Watching: ${dir}` : 'No Bee sync run report found yet', enabled: false },
     { label: 'Choose the Bee sync outputs folder…', click: chooseBeeDir },
     { label: 'Open the Bee sync outputs folder', enabled: !!dir, click: () => dir && shell.openPath(dir) },
@@ -1199,6 +1221,7 @@ function applyOption(key, value) {
     case 'desktopAnswers': return setDesktopAnswers(v);
     case 'beeTellEmpty': settings.beeQuietRuns = !v; saveSettings(); startBeeWatcher(); return refreshMenu();
     case 'beeSyncMode': settings.beeSyncMode = v; saveSettings(); startBeeWatcher(); return refreshMenu();
+    case 'beeAlarm': return setBeeAlarm(v);
     case 'ringPinned': settings.ringPinned = v; saveSettings(); sendConfig(); return refreshMenu();
     case 'ringHotkey': settings.ringHotkey = v; saveSettings(); setRingHotkey(); sendConfig(); return refreshMenu();
     case 'watchOn': case 'watcher':

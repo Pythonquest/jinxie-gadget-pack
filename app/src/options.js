@@ -9,6 +9,7 @@
 const { SPEECH_MODES } = require('./speech');
 const { SPLASH_MODES } = require('./splash');
 const { DEBRIEF_SCHEDULES, FOCUS_LENGTHS } = require('./watch');
+const { BEE_ALARMS } = require('./bee-alarm');
 const { CAST, GROUPS } = require('../cast/cast');
 
 // Quiet hours: the Pack still shows up, but nobody speaks out loud. [from, to] in hours.
@@ -55,6 +56,7 @@ function cleanOption(key, value, ids = Object.keys(CAST)) {
     case 'display': return oneOf(DISPLAY_MODES);
     case 'debriefEvery': return oneOf(DEBRIEF_SCHEDULES);
     case 'beeSyncMode': return oneOf(BEE_MODES);
+    case 'beeAlarm': return oneOf(BEE_ALARMS);
     case 'lead': case 'watcher': return ids.includes(value) ? { key, value } : null;
     case 'games.volume': {
       const n = Number(value);
@@ -86,7 +88,7 @@ function optionsState(s, live = {}) {
   const values = {
     speech: s.speech, quietHours: s.quietHours, splash: s.splash, display: s.display, lead,
     watcher: CAST[s.watcher] ? s.watcher : 'gideon', debriefEvery: s.debriefEvery, beeSyncMode: s.beeSyncMode,
-    beeTellEmpty: !s.beeQuietRuns,
+    beeTellEmpty: !s.beeQuietRuns, beeAlarm: BEE_ALARMS[s.beeAlarm] ? s.beeAlarm : '3h',
     startWithWindows: !!live.startWithWindows, claudeConnected: !!live.claudeConnected, bannersHidden: !!live.bannersHidden,
     'games.music': games.music !== false, 'games.voices': games.voices !== false, 'games.sfx': games.sfx !== false,
     'games.volume': typeof games.volume === 'number' ? games.volume : 0.8,
@@ -104,6 +106,7 @@ function optionsState(s, live = {}) {
     choices: {
       speech: choices(SPEECH_MODES), splash: choices(SPLASH_MODES), quietHours: choices(QUIET_LABELS),
       display: choices(DISPLAY_MODES), debriefEvery: choices(DEBRIEF_SCHEDULES, (d) => d.label), beeSyncMode: choices(BEE_MODES),
+      beeAlarm: choices(BEE_ALARMS),
     },
     focusLengths: FOCUS_LENGTHS,
     focus: { active: !!(live.focus && live.focus.active), minutesLeft: (live.focus && live.focus.minutesLeft) || 0 },

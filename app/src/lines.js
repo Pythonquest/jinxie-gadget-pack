@@ -64,6 +64,8 @@ const JINXIE = {
   // ---- Bee AI sync ----
   beeSync: [{ clip: 'jinxie_beesync_1', line: "Bzzzt! Yer Bee just synced up some fresh memories, pally wally!" }],
   beeSyncError: [{ clip: 'jinxie_beesyncerror_1', line: "Oh poopie, the Bee sync done flopped. Take a looksie, neh?" }],
+  beeSyncStopped: [{ clip: 'jinxie_beesyncstopped_1', line: "Uh-oh! Yer Bee sync done went quiet. Jinxie ain't heard a buzz in hours, neh?" }],
+  beeSyncFailing: [{ clip: 'jinxie_beesyncfailing_1', line: "Oh poopie! The Bee sync keeps a-runnin', but it ain't savin' nothin'. Y'all better take a looksie!" }],
 };
 
 // Hand-off cues the lead says before a guest steps in (Jinxie's are written for his voice).
@@ -109,6 +111,8 @@ const BATES = {
   recap: ['Session summary follows.'],
   beeSync: ['The Bee archive has been updated.'],
   beeSyncError: ['The Bee sync failed. The archive is out of date.'],
+  beeSyncStopped: ["Alert. The Bee sync has stopped reporting. I recommend a look."],
+  beeSyncFailing: ["Alert. The Bee sync is running, but it is not saving to the archive."],
 };
 const HEXIE = {
   phishing: ["Hold it right there! That notification's a phishing trick. Don't click nothin' in it!", "Golly, no way. That one's a scam. Don't you dare click it."],
@@ -132,6 +136,8 @@ const HEXIE = {
   recap: ['Here\'s what happened today.'],
   beeSync: ['Golly, your Bee just synced!'],
   beeSyncError: ['Willikers, the Bee sync broke down.'],
+  beeSyncStopped: ["Hey, boss! The Bee sync never showed up for its shift. Better go check on it."],
+  beeSyncFailing: ["Willikers! The Bee sync keeps tryin', but nothin's gettin' saved. Take a look, boss."],
 };
 const GIDEON = {
   sleep: ['Um, powering down for a bit. Night.'], wake: ['Systems back up. I think everything\'s okay.'],
@@ -157,6 +163,8 @@ const GIDEON = {
   recap: ['Here\'s how today went.'],
   beeSync: ['Bee sync is done.'],
   beeSyncError: ['Um, the Bee sync didn\'t make it.'],
+  beeSyncStopped: ["Um, the Bee sync's gone quiet. It hasn't run in a while. I think it stopped."],
+  beeSyncFailing: ["Um, the Bee sync keeps running, but nothing's being saved. You should probably look."],
 };
 const NEURO = {
   offline: ['Whoa, brah, the network just dropped. Scanning for signal.', 'Signal\'s gone, dude. Cranial wifi is flatlining.'],
@@ -181,6 +189,8 @@ const NEURO = {
   marketing: ['Just an ad, dude.'],
   beeSync: ['Yo, the Bee just synced, dude. Fresh memories in the vault.', 'Bee download complete, my bros. All logged.'],
   beeSyncError: ['Bee sync wiped out, brah. Nothing came through.'],
+  beeSyncStopped: ["Yo, heads up, my bros. The Bee sync's gone silent. No new runs on my radar."],
+  beeSyncFailing: ["Dude, the Bee sync keeps running, but nothing's getting saved. You gotta check that one, brah."],
 };
 
 // Turn the plain tables into { clip, line } entries with clip names <id>_<kind>_<n>.

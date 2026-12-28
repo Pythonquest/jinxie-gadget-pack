@@ -130,6 +130,8 @@
   for (const c of Object.values(CAST)) {
     c.expressions.beeSync = c.expressions.beeSync || c.expressions.done;
     c.expressions.beeSyncError = c.expressions.beeSyncError || c.expressions.error;
+    c.expressions.beeSyncStopped = c.expressions.beeSyncStopped || c.expressions.error;
+    c.expressions.beeSyncFailing = c.expressions.beeSyncFailing || c.expressions.error;
     // The Pack on watch (src/watch.js) borrows faces too.
     const borrow = { onWatch: 'lock', debrief: 'briefing', allClear: 'done', missionStart: 'hello',
       missionEnd: 'done', wins: 'recap', calm: 'idle' };
@@ -152,7 +154,7 @@
     network: { label: 'Network up and down', kinds: ['offline', 'online'], owner: 'neuro' },
     errors: { label: 'Errors and tool failures', kinds: ['error', 'toolError', 'recap'], owner: 'neuro' },
     // Neuro "records everything" in the story bible, so the Bee wearable's memories are his beat.
-    bee: { label: 'Bee AI sync', kinds: ['beeSync', 'beeSyncError'], owner: 'neuro' },
+    bee: { label: 'Bee AI sync', kinds: ['beeSync', 'beeSyncError', 'beeSyncStopped', 'beeSyncFailing'], owner: 'neuro' },
   };
 
   const GROUP_OF = {};

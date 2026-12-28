@@ -18,7 +18,7 @@ The [source manifest](app/package.json) tracks the version on the main branch. P
 
 Pack Shack was called Jinxie (or JinxieBot) up to version 1.12.4. Updating from one of those versions keeps your settings, game progress, Claude Code connection and **Start with Windows** choice, and replaces the old program and shortcuts. A taskbar pin for the old app has to be pinned again.
 
-Read the [1.14.3 notes](docs/releases/1.14.3.md), the [1.14.2 notes](docs/releases/1.14.2.md), the [1.14.1 notes](docs/releases/1.14.1.md), the [1.14.0 notes](docs/releases/1.14.0.md), the [1.13.0 notes](docs/releases/1.13.0.md), the [1.7.0 notes](docs/releases/1.7.0.md), the [1.6.0 notes](docs/releases/1.6.0.md), the [1.5.0 notes](docs/releases/1.5.0.md) or the [historical 1.3.0 notes](docs/releases/1.3.0.md).
+Read the [1.15.0 notes](docs/releases/1.15.0.md), the [1.14.3 notes](docs/releases/1.14.3.md), the [1.14.2 notes](docs/releases/1.14.2.md), the [1.14.1 notes](docs/releases/1.14.1.md), the [1.14.0 notes](docs/releases/1.14.0.md), the [1.13.0 notes](docs/releases/1.13.0.md), the [1.7.0 notes](docs/releases/1.7.0.md), the [1.6.0 notes](docs/releases/1.6.0.md), the [1.5.0 notes](docs/releases/1.5.0.md) or the [historical 1.3.0 notes](docs/releases/1.3.0.md).
 
 ## Install on Windows 10 or 11 (64-bit)
 
@@ -45,6 +45,8 @@ If you use a [Bee](https://bee.computer) wearable, the Pack can react to your Be
 Pack Shack checks at start-up and every 30 minutes. Override it in the tray menu under **Bee AI sync** (Automatic, Always on, Off).
 
 Neuro reports Bee syncs by default. To pick someone else, use **Bee AI sync → Who reports the Bee sync** in the tray menu. Every member has their own recorded Bee lines. If you pick a member you'd hidden, they come back on screen; in Lead only display, the lead reports everything.
+
+**The alarm.** Whoever reports the sync also speaks up when it's in trouble: no run for 3 hours, or three runs in a row that couldn't save. The card stays in their queue until the sync works again, and the alarm repeats once a day while it doesn't. A sleeping PC doesn't set it off: after a wake or a start, the sync gets 90 minutes to run first. Change the time or turn it off under **Bee AI sync → Sound the alarm if the sync stops** or in Options. It only works while Pack Shack is open.
 
 ## The Pack
 | Member | Role | Handles by default |

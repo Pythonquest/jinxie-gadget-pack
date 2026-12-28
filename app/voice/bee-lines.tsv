@@ -10,3 +10,14 @@ gideon_beesyncerror_1	gideon	Um, the Bee sync didn't make it.
 neuro_beesync_1	neuro	Yo, the Bee just synced, dude. Fresh memories in the vault.
 neuro_beesync_2	neuro	Bee download complete, my bros. All logged.
 neuro_beesyncerror_1	neuro	Bee sync wiped out, brah. Nothing came through.
+# alarm lines, recorded 2026-12-27 in the same flow, eleven_v4, 1 take each
+neuro_beesyncstopped_1	neuro	Yo, heads up, my bros. The Bee sync's gone silent. No new runs on my radar.
+neuro_beesyncfailing_1	neuro	Dude, the Bee sync keeps running, but nothing's getting saved. You gotta check that one, brah.
+jinxie_beesyncstopped_1	jinxie	Uh-oh! Yer Bee sync done went quiet. Jinxie ain't heard a buzz in hours, neh?
+jinxie_beesyncfailing_1	jinxie	Oh poopie! The Bee sync keeps a-runnin', but it ain't savin' nothin'. Y'all better take a looksie!
+bates_beesyncstopped_1	bates	Alert. The Bee sync has stopped reporting. I recommend a look.
+bates_beesyncfailing_1	bates	Alert. The Bee sync is running, but it is not saving to the archive.
+hexie_beesyncstopped_1	hexie	Hey, boss! The Bee sync never showed up for its shift. Better go check on it.
+hexie_beesyncfailing_1	hexie	Willikers! The Bee sync keeps tryin', but nothin's gettin' saved. Take a look, boss.
+gideon_beesyncstopped_1	gideon	Um, the Bee sync's gone quiet. It hasn't run in a while. I think it stopped.
+gideon_beesyncfailing_1	gideon	Um, the Bee sync keeps running, but nothing's being saved. You should probably look.

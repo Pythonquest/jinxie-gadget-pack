@@ -1,11 +1,12 @@
 // The game window: game room, top bar (sound switches, held-notifications badge, window buttons),
-// and switching between Robotown Case File, Delta Hack and Hexie's Door Check.
-/* global Stage, CaseFile, DeltaHack, DoorCheck, GAME_DATA */
+// and switching between Robotown Case File, Delta Hack, Hexie's Door Check and Jinxie's Tune-Up.
+/* global Stage, CaseFile, DeltaHack, DoorCheck, TuneUp, GAME_DATA */
 (function () {
   const api = window.packGames || { state: async () => ({ settings: {}, held: 0 }), save() {}, window() {}, onHeld() {}, onGoto() {} };
   const $ = (id) => document.getElementById(id);
   const { LINES } = window.GAME_DATA;
-  let progress = { solved: {}, hackLevel: 1, hackBest: {}, eyejacks: 0, eyejackSeen: false, doorBest: null, doorPlays: 0 };
+  let progress = { solved: {}, hackLevel: 1, hackBest: {}, eyejacks: 0, eyejackSeen: false, doorBest: null, doorPlays: 0,
+    tuneBest: null, tunePlays: 0, tuneLast: 0, tuneWeeks: 0 };
   let view = null;
 
   // ---------- screens ----------
@@ -13,6 +14,7 @@
     if (view === 'hack' && id !== 'hack') DeltaHack.leave();
     if (view === 'case' && id !== 'case') CaseFile.leave();
     if (view === 'door' && id !== 'door') DoorCheck.leave();
+    if (view === 'tune' && id !== 'tune') TuneUp.leave();
     view = id;
     for (const s of document.querySelectorAll('.view')) s.classList.toggle('on', s.id === id);
     $('bg').style.backgroundImage = `url("assets/art/${bg}.jpg")`;
@@ -22,7 +24,8 @@
     if (id === 'hack') document.title = 'Delta Hack';
     if (id === 'caselist') document.title = 'Robotown Case Files';
     if (id === 'door') document.title = 'Hexie\'s Door Check';
-    $('title').textContent = id === 'hack' ? 'Delta Hack' : id === 'hub' ? 'Play with the Pack' : id === 'door' ? 'Hexie\'s Door Check' : 'Robotown Case File';
+    if (id === 'tune') document.title = 'Jinxie\'s Tune-Up';
+    $('title').textContent = id === 'hack' ? 'Delta Hack' : id === 'hub' ? 'Play with the Pack' : id === 'door' ? 'Hexie\'s Door Check' : id === 'tune' ? 'Jinxie\'s Tune-Up' : 'Robotown Case File';
   }
   function openHub(greet) {
     CaseFile.leave();
@@ -30,6 +33,7 @@
     $('caseProgress').textContent = CaseFile.progressText();
     $('hackProgress').textContent = DeltaHack.progressText();
     $('doorProgress').textContent = DoorCheck.progressText();
+    $('tuneProgress').textContent = TuneUp.progressText();
     if (greet) greetHub();
   }
   async function greetHub() {
@@ -47,6 +51,7 @@
     if (which === 'casefile') CaseFile.open(greet);
     else if (which === 'deltahack') DeltaHack.open(greet);
     else if (which === 'doorcheck') DoorCheck.open(greet);
+    else if (which === 'tuneup') TuneUp.open(greet);
     else openHub(greet);
   }
 
@@ -97,7 +102,9 @@
     const s = st.settings || {};
     progress = { solved: s.solved || {}, hackLevel: s.hackLevel || 1, hackBest: s.hackBest || {},
       eyejacks: Number.isInteger(s.eyejacks) ? s.eyejacks : 0, eyejackSeen: !!s.eyejackSeen,
-      doorBest: s.doorBest && typeof s.doorBest === 'object' ? s.doorBest : null, doorPlays: Number.isInteger(s.doorPlays) ? s.doorPlays : 0 };
+      doorBest: s.doorBest && typeof s.doorBest === 'object' ? s.doorBest : null, doorPlays: Number.isInteger(s.doorPlays) ? s.doorPlays : 0,
+      tuneBest: s.tuneBest && typeof s.tuneBest === 'object' ? s.tuneBest : null, tunePlays: Number.isInteger(s.tunePlays) ? s.tunePlays : 0,
+      tuneLast: Number.isFinite(s.tuneLast) ? s.tuneLast : 0, tuneWeeks: Number.isInteger(s.tuneWeeks) ? s.tuneWeeks : 0 };
     Stage.setPrefs({ music: s.music !== false, voices: s.voices !== false, sfx: s.sfx !== false,
       volume: typeof s.volume === 'number' ? s.volume : 0.8, muted: !!s.muted });
     paintToggles();
@@ -113,6 +120,8 @@
         if (typeof patch.eyejackSeen === 'boolean') progress.eyejackSeen = patch.eyejackSeen;
         if (patch.doorBest && typeof patch.doorBest === 'object') progress.doorBest = patch.doorBest;
         if (Number.isInteger(patch.doorPlays)) progress.doorPlays = patch.doorPlays;
+        if (patch.tuneBest && typeof patch.tuneBest === 'object') progress.tuneBest = patch.tuneBest;
+        for (const k of ['tunePlays', 'tuneLast', 'tuneWeeks']) if (Number.isFinite(patch[k])) progress[k] = patch[k];
         api.save(patch);
       },
       show, confetti,
@@ -120,6 +129,7 @@
     CaseFile.init(appApi);
     DeltaHack.init(appApi);
     DoorCheck.init(appApi);
+    TuneUp.init(appApi);
     $('btnMusic').addEventListener('click', () => toggle('music'));
     $('btnVoices').addEventListener('click', () => toggle('voices'));
     $('btnSfx').addEventListener('click', () => toggle('sfx'));
@@ -146,6 +156,7 @@
           if (which === 'casefile' && view === 'caselist') Stage.say(LINES.cfPick);
           if (which === 'deltahack' && view === 'hack') DeltaHack.greet();
           if (which === 'doorcheck' && view === 'door') DoorCheck.greet();
+          if (which === 'tuneup' && view === 'tune') TuneUp.greet();
         });
       }, 200);
     }

@@ -57,6 +57,14 @@
             <span class="progress" id="doorProgress"></span>
           </div>
         </button>
+        <button class="gamecard" id="cardTune" data-game="tuneup">
+          <div class="art art-tune"></div>
+          <div class="info">
+            <h2>Jinxie's Tune-Up</h2>
+            <p>Once a week, Jinxie needs his best friend and a good calibration. Keep him from going loopy.</p>
+            <span class="progress" id="tuneProgress"></span>
+          </div>
+        </button>
       </div>
     </section>
 
@@ -154,6 +162,47 @@
         </div>
       </div>
     </section>
+
+    <!-- jinxie's tune-up -->
+    <section id="tune" class="view">
+      <div class="tuneseat">
+        <div class="loopybox">
+          <div class="loopyhead"><span>Loopy-o-meter</span><b id="tuneLoopyWord"></b></div>
+          <div class="loopybar"><i id="tuneLoopy"></i></div>
+        </div>
+        <canvas id="tuneJinxie"></canvas>
+        <div class="seatgap"></div>
+      </div>
+      <div class="tunework">
+        <ol id="tuneSteps" class="tunesteps"></ol>
+        <div class="bench">
+          <div id="tuneReady" class="benchpanel">
+            <h1 class="neon">Jinxie's Tune-Up</h1>
+            <p class="tag" id="tuneWhen"></p>
+            <p class="tag">Five little jobs: plug him in, calibrate him, tune his ears, find his beat and shine his goggles. There's no clock. He'd rather you took your time.</p>
+            <button id="btnTuneStart" class="cta hot big">Pull up a stool &#9654;</button>
+          </div>
+          <div id="tuneJob" class="benchpanel hidden">
+            <h2 id="tuneJobName"></h2>
+            <p class="tag" id="tuneJobHelp"></p>
+            <div id="tuneJobArea"></div>
+            <div id="tuneNote" class="tunenote" aria-live="polite"></div>
+          </div>
+          <div id="tuneDone" class="benchpanel hidden">
+            <h2 class="diag">Diagnostic check complete</h2>
+            <div class="bigstars" id="tuneStars"></div>
+            <ul id="tuneReport"></ul>
+            <p class="tag" id="tuneSum"></p>
+            <div class="friendrow">
+              <button class="cta friend" data-friend="five">&#9995; High five</button>
+              <button class="cta friend" data-friend="scritch">&#128048; Ear scritches</button>
+              <button class="cta friend" data-friend="hug">&#128151; Hug protocol</button>
+            </div>
+            <button id="btnTuneAgain" class="cta ghost">Run it again</button>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer id="gang">
@@ -172,6 +221,7 @@
   <script src="casefile.js"></script>
   <script src="deltahack.js"></script>
   <script src="doorcheck.js"></script>
+  <script src="tuneup.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

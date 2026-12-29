@@ -5,7 +5,8 @@
 const fs = require('fs');
 
 // What counts as game progress inside settings.games; the sound switches and volume are preferences.
-const PROGRESS_KEYS = ['solved', 'hackLevel', 'hackBest', 'eyejacks', 'eyejackSeen', 'doorBest', 'doorPlays'];
+const PROGRESS_KEYS = ['solved', 'hackLevel', 'hackBest', 'eyejacks', 'eyejackSeen', 'doorBest', 'doorPlays',
+  'tuneBest', 'tunePlays', 'tuneLast', 'tuneWeeks'];
 
 // Returns the settings object without progress and position (the input is not changed).
 function forgetProgress(settings) {

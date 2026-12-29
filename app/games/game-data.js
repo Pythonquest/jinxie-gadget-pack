@@ -2,6 +2,8 @@
 // Plain data, loaded by the game window (<script>) and by Node (tests, the recording list).
 // Every spoken line has its own recorded clip in voice/<clip>.mp3, in that member's own voice.
 // `tts` (when present) is what was sent to the voice model; `text` is what the bubble shows.
+// `unrecorded` marks a line whose clip isn't made yet: the speaker plays their chime and the bubble shows the words.
+// Record it, drop the mp3 in voice/ and take the mark off (the tests check the two agree).
 (function (root) {
   // ---------- Robotown Case Files ----------
   // Each case: Bates brings it, each member finds one clue, you accuse one of three suspects.
@@ -419,6 +421,41 @@
     doorGood: { clip: 'door_good_hexie', who: 'hexie', face: 'wink_point', text: 'Shift\'s over! Good work at the door. Willikers, we make a great team!' },
     doorRough: { clip: 'door_rough_hexie', who: 'hexie', face: 'offer', text: 'Rough night at the door, huh? Shake it off and let\'s run another shift.' },
     doorRecord: { clip: 'door_record_hexie', who: 'hexie', face: 'excited', text: 'New house record! Golly, I\'m puttin\' that one up on the wall!' },
+    // Jinxie's Tune-Up (his weekly maintenance)
+    tuneIntro: { clip: 'tune_intro_jinxie', who: 'jinxie', face: 'grin', text: 'It\'s maintenance day! Once a week, y\'all plug Jinxie in and tune him up. Any farther apart and Jinxie gets a little loopy, neh?', tts: 'It\'s maintenance day! [giggles] Once a week, y\'all plug Jinxie in and tune him up. Any farther apart and Jinxie gets a little loopy, neh?' },
+    tuneTip: { clip: 'tune_tip_gideon', who: 'gideon', face: 'content', text: 'Um, take your time. I was nervous my first time, too. He\'s a lot tougher than he looks.' },
+    tuneStart: [
+      { clip: 'tune_start_jinxie_1', who: 'jinxie', face: 'cheering', text: 'Maintenance day, best day! Jinxie saved y\'all the comfy stool.' },
+      { clip: 'tune_start_jinxie_2', who: 'jinxie', face: 'wink_thumbsup', text: 'Jinxie\'s in yer hands, partner! Watch out fer the tickly bits.', tts: 'Jinxie\'s in yer hands, partner! [giggles] Watch out fer the tickly bits.' },
+    ],
+    // a week or more since the last one
+    tuneLoopy: { clip: 'tune_loopy_jinxie', unrecorded: true, who: 'jinxie', face: 'surprised', text: 'Jinxie\'s f-f-fine! Fine! Fine! Oh poopie. Okay, maybe a little loopy. Tune-up time?' },
+    tuneCranky: { clip: 'tune_cranky_bates', unrecorded: true, who: 'bates', face: 'gentle', text: 'Do forgive him. He\'s always cranky when he misses his maintenance session.' },
+    tuneWires: { clip: 'tune_wires_jinxie', unrecorded: true, who: 'jinxie', face: 'determined', text: 'First up, the panel on Jinxie\'s back. Jinxie ain\'t scared! Um, just keep talkin\' to him, neh?' },
+    tuneWiresDone: { clip: 'tune_wires_done_jinxie', who: 'jinxie', face: 'laughing', text: 'Eee, that tickles! All hooked up, sure as sure!', tts: '[giggles] Eee, that tickles! All hooked up, sure as sure!' },
+    tuneButtons: { clip: 'tune_buttons_jinxie', who: 'jinxie', face: 'sheepish', text: 'Now the calibration buttons. Press \'em in the right order, \'kay? Jinxie don\'t wanna go silly silly!' },
+    tuneButtonsDone: { clip: 'tune_buttons_done_jinxie', unrecorded: true, who: 'jinxie', face: 'smug', text: 'Calibrated! Jinxie can count all the way to a gazillion again. Wanna hear?' },
+    tuneEars: { clip: 'tune_ears_jinxie', unrecorded: true, who: 'jinxie', face: 'tongue', text: 'Ear antennas! Slide \'em \'til the squiggles match, and Jinxie can hear y\'all from anywhere.' },
+    tuneEarsDone: { clip: 'tune_ears_done_jinxie', who: 'jinxie', face: 'oh', text: 'Ooh, crystal clear! Somebody three blocks over is makin\' noodles!' },
+    tuneCore: { clip: 'tune_core_jinxie', who: 'jinxie', face: 'calm', text: 'This is Jinxie\'s core. He don\'t show it to just anybody. Tap when the ring touches the light, nice and easy.' },
+    tuneCoreDone: { clip: 'tune_core_done_jinxie', unrecorded: true, who: 'jinxie', face: 'grin', text: 'Feel that? Same beat, you and Jinxie. That\'s how y\'all know it\'s real, really truly.' },
+    tuneGoggles: { clip: 'tune_goggles_jinxie', who: 'jinxie', face: 'thinking', text: 'Last one! Jinxie\'s goggles got all smudgy savin\' the day. Give \'em a good rub, neh?' },
+    tuneGogglesDone: { clip: 'tune_goggles_done_jinxie', unrecorded: true, who: 'jinxie', face: 'cheering', text: 'So shiny! And there\'s Jinxie\'s favorite face in the whole wide world. Hi, best friend!' },
+    tuneOops: [
+      { clip: 'tune_oops_jinxie_1', who: 'jinxie', face: 'surprised', text: 'Eep! Wrong spot! S\'okay, take yer time.' },
+      { clip: 'tune_oops_jinxie_2', unrecorded: true, who: 'jinxie', face: 'oh', text: 'Bzzt! Whoa. Jinxie\'s left ear just tasted purple.' },
+      { clip: 'tune_oops_jinxie_3', who: 'jinxie', face: 'determined', text: 'Jinxie\'s okay! Just a teeny spark. Brave as brave, neh?' },
+    ],
+    // three slips in one job: silly silly!
+    tuneSilly: { clip: 'tune_silly_jinxie', unrecorded: true, who: 'jinxie', face: 'laughing', text: 'Uh-oh! Silly silly! Silly silly! Jinxie\'s hair is doin\' the thing!', tts: 'Uh-oh! Silly silly! [laughs] Silly silly! Jinxie\'s hair is doin\' the thing!' },
+    tuneHair: { clip: 'tune_hair_gideon', who: 'gideon', face: 'surprised', text: 'I, um... I still didn\'t know your hair could do that.' },
+    tunePerfect: { clip: 'tune_perfect_jinxie', who: 'jinxie', face: 'cheering', text: 'Diagnostic check complete! Perfect! Jinxie could outrun a bullet train, and he\'d carry y\'all the whole way!' },
+    tuneGood: { clip: 'tune_good_jinxie', who: 'jinxie', face: 'wink_thumbsup', text: 'Diagnostic check complete. Y\'all did fine! Good as new, and still yer same old Jinxie.' },
+    tuneRough: { clip: 'tune_rough_jinxie', unrecorded: true, who: 'jinxie', face: 'grin', text: 'All done! One ear\'s still hummin\', but Jinxie likes the tune. Thankies fer stickin\' with him.' },
+    tuneStreak: { clip: 'tune_streak_jinxie', who: 'jinxie', face: 'laughing', text: 'Another week, right on time! Y\'all never forget about Jinxie. He noticed, y\'know.' },
+    tuneFive: { clip: 'tune_five_jinxie', who: 'jinxie', face: 'cheering', text: 'High five! Boom! Best mechanic in all of Animus!' },
+    tuneScritch: { clip: 'tune_scritch_jinxie', who: 'jinxie', face: 'laughing', text: 'Ear scritches! Aw, no fair, Jinxie\'s foot is goin\' thumpa thumpa thumpa!', tts: 'Ear scritches! [giggles] Aw, no fair, Jinxie\'s foot is goin\' thumpa thumpa thumpa!' },
+    tuneHug: { clip: 'tune_hug_jinxie', who: 'jinxie', face: 'calm', text: 'Hug protocol, engaged! Jinxie\'s never lettin\' go. Okay, maybe fer snacks.' },
   };
 
   // Every recorded line in one list (for the recording sheet and the tests).

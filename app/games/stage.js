@@ -166,6 +166,13 @@
   function burst(id, n = 26, color) {
     const a = actors[id]; if (!a) return;
     const col = color || a.def.color;
+    if (solo.id === id) {
+      for (let i = 0; i < n; i++) {
+        const ang = Math.random() * Math.PI * 2, sp = 80 + Math.random() * 240;
+        solo.sparks.push({ x: solo.w / 2, y: solo.h * 0.5, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - 120, life: 1, col, r: 2 + Math.random() * 3 });
+      }
+      return;
+    }
     for (let i = 0; i < n; i++) {
       const ang = Math.random() * Math.PI * 2, sp = 60 + Math.random() * 180;
       sparks.push({ x: a.x, y: H * 0.35, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - 120, life: 1, col, r: 1.5 + Math.random() * 2.5 });
@@ -186,15 +193,81 @@
     // draw the speaker last so they stand in front
     const list = row.map((a, i) => ({ a, i })).sort((p, q) => (p.a === talk.actor) - (q.a === talk.actor));
     for (const { a, i } of list) drawActor(a, i, slot, t, dt);
-    for (let i = sparks.length - 1; i >= 0; i--) {
-      const s = sparks[i];
-      s.life -= dt * 1.2; if (s.life <= 0) { sparks.splice(i, 1); continue; }
-      s.vy += 260 * dt; s.x += s.vx * dt; s.y += s.vy * dt;
-      ctx.globalAlpha = Math.max(0, s.life); ctx.fillStyle = s.col;
-      ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
-    }
-    ctx.globalAlpha = 1;
+    drawSparks(ctx, sparks, dt);
+    if (solo.id) drawSolo(t, dt);
     requestAnimationFrame(frame);
+  }
+  function drawSparks(c, list, dt) {
+    for (let i = list.length - 1; i >= 0; i--) {
+      const s = list[i];
+      s.life -= dt * 1.2; if (s.life <= 0) { list.splice(i, 1); continue; }
+      s.vy += 260 * dt; s.x += s.vx * dt; s.y += s.vy * dt;
+      c.globalAlpha = Math.max(0, s.life); c.fillStyle = s.col;
+      c.beginPath(); c.arc(s.x, s.y, s.r, 0, Math.PI * 2); c.fill();
+    }
+    c.globalAlpha = 1;
+  }
+
+  // One Pack member can leave the row and sit up close on a canvas of their own (Jinxie on the
+  // maintenance stool). `loopy` 0-1 makes them glitch: twitches, torn scan lines, colour ghosts.
+  // `under` / `over` draw behind and in front of them, in the portrait's own pixels.
+  const solo = { id: null, canvas: null, ctx: null, buf: null, w: 0, h: 0, sparks: [], loopy: 0, tear: 0, under: null, over: null };
+  function setSolo(id, el, opts = {}) {
+    solo.id = id && actors[id] && el ? id : null;
+    solo.canvas = el || null;
+    solo.ctx = el ? el.getContext('2d') : null;
+    solo.sparks = []; solo.loopy = 0; solo.tear = 0;
+    solo.under = opts.under || null; solo.over = opts.over || null;
+    sayBox.className = 'hidden';
+  }
+  function drawSolo(t, dt) {
+    const a = actors[solo.id], el = solo.canvas, w = el.clientWidth, h = el.clientHeight, p = a.portraits[a.current];
+    if (!w || !h || !p) return;
+    if (el.width !== Math.round(w * DPR) || el.height !== Math.round(h * DPR)) { el.width = Math.round(w * DPR); el.height = Math.round(h * DPR); }
+    if (!solo.buf) solo.buf = document.createElement('canvas');
+    const buf = solo.buf;
+    if (buf.width !== el.width || buf.height !== el.height) { buf.width = el.width; buf.height = el.height; }
+    solo.w = w; solo.h = h;
+    a.fadeT = Math.min(1, a.fadeT + dt * 6);
+    updateMouth(a, dt);
+    a.hop = Math.max(0, a.hop - dt); a.cheer = Math.max(0, a.cheer - dt); a.shake = Math.max(0, a.shake - dt);
+    const s = Math.min(h / 330, w / 250);
+    const x = w / 2 + (a.shake ? Math.sin(a.shake * 60) * 6 : 0);
+    let y = h + 4 + Math.sin(t * 1.8) * 3;
+    y -= Math.abs(Math.sin(a.hop * 10)) * 12 * Math.min(1, a.hop * 2);
+    y -= Math.abs(Math.sin(a.cheer * 9)) * 20 * Math.min(1, a.cheer);
+    a.x = el.getBoundingClientRect().left + w / 2;
+    const b = buf.getContext('2d');
+    b.setTransform(1, 0, 0, 1, 0, 0); b.clearRect(0, 0, buf.width, buf.height);
+    b.setTransform(DPR, 0, 0, DPR, 0, 0);
+    b.save();
+    b.translate(x, y); b.rotate(Math.sin(t * 0.7) * 0.015 + Math.sin(a.cheer * 14) * 0.04 * Math.min(1, a.cheer)); b.scale(s, s);
+    if (solo.under) solo.under(b, p, t);
+    const prev = a.previous && a.portraits[a.previous];
+    if (prev && a.fadeT < 1) { b.globalAlpha = 1 - a.fadeT; b.drawImage(prev.img, -prev.w / 2, -prev.h); }
+    b.globalAlpha = prev ? a.fadeT : 1;
+    b.drawImage(p.img, -p.w / 2, -p.h);
+    b.globalAlpha = 1;
+    drawMouth(b, a, p);
+    if (solo.over) solo.over(b, p, t);
+    b.restore();
+    // onto the screen, torn up a little when he's loopy
+    const c = solo.ctx;
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, el.width, el.height);
+    solo.tear = Math.max(0, solo.tear - dt);
+    if (!solo.tear && Math.random() < solo.loopy * 0.02) { solo.tear = 0.08 + Math.random() * 0.22; if (Math.random() < 0.5) a.shake = Math.max(a.shake, 0.15); }
+    if (solo.tear) {
+      const off = (4 + solo.loopy * 14) * DPR;
+      c.globalAlpha = 0.35; c.drawImage(buf, off, 0); c.drawImage(buf, -off, 0); c.globalAlpha = 1;
+      for (let yy = 0; yy < buf.height;) {
+        const hh = Math.max(4, Math.round(Math.random() * 38 * DPR)), dx = Math.random() < 0.35 ? (Math.random() - 0.5) * off * 3 : 0;
+        const n = Math.min(hh, buf.height - yy);
+        c.drawImage(buf, 0, yy, buf.width, n, dx, yy, buf.width, n);
+        yy += hh;
+      }
+    } else c.drawImage(buf, 0, 0);
+    c.setTransform(DPR, 0, 0, DPR, 0, 0);
+    drawSparks(c, solo.sparks, dt);
   }
   function drawActor(a, i, slot, t, dt) {
     const p = a.portraits[a.current];
@@ -255,6 +328,15 @@
     sayBox.style.setProperty('--who', a.def.color);
     sayText.textContent = text || '';
     sayBox.className = '';
+    if (a.id === solo.id) { // up close: the box sits under them, and the tail points up
+      const r = solo.canvas.getBoundingClientRect(), w = Math.min(r.width + 24, W - 24);
+      a.x = r.left + r.width / 2;
+      const left = Math.max(12, a.x - w / 2);
+      sayBox.className = 'solo';
+      sayBox.style.left = left + 'px'; sayBox.style.width = w + 'px';
+      sayBox.style.setProperty('--tail', Math.round(a.x - left - 10) + 'px');
+      return;
+    }
     const w = Math.min(560, W - 24);
     const left = Math.min(Math.max(a.x - w / 2, 12), W - w - 12);
     sayBox.style.left = left + 'px'; sayBox.style.width = w + 'px';
@@ -262,6 +344,18 @@
   }
   function hideSay(id) { if (id === sayId) sayBox.className = 'hidden'; }
 
+  // A short musical note (calibration buttons, the core's beat). Not a voice.
+  function tone(freq, len = 0.3, gain = 0.12, wave = 'triangle') {
+    if (!audioCtx || !prefs.sfx || prefs.volume <= 0) return;
+    try {
+      audioCtx.resume();
+      const t = audioCtx.currentTime + 0.01, o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = wave; o.frequency.value = freq;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain * prefs.volume, t + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+      o.connect(g); g.connect(audioCtx.destination); o.start(t); o.stop(t + len + 0.05);
+    } catch {}
+  }
   function chime(a) {
     const c = a.def.chime;
     if (!audioCtx || !c || !prefs.sfx) return wait(300);
@@ -337,7 +431,10 @@
     stageGuest = a ? a.id : null;
     if (a) a.enter = 0;
   }
-  function lineup() { return stageGuest ? [...ORDER.map((id) => actors[id]), guests[stageGuest]] : ORDER.map((id) => actors[id]); }
+  function lineup() {
+    const row = ORDER.filter((id) => id !== solo.id).map((id) => actors[id]);
+    return stageGuest ? [...row, guests[stageGuest]] : row;
+  }
 
   // One line: face, gesture, speech box, their recorded voice (or their chime), then a short hold.
   async function say(line, opts = {}) {
@@ -382,7 +479,9 @@
   const pick = (list) => list[Math.floor(Math.random() * list.length)];
 
   window.Stage = {
-    resize, say, hush, sfx, burst, pick, setMusic, setGuest,
+    resize, say, hush, sfx, tone, burst, pick, setMusic, setGuest, setSolo,
+    loopy(v) { solo.loopy = Math.max(0, Math.min(1, v)); },
+    glitch(sec = 0.5) { solo.tear = Math.max(solo.tear, sec); if (solo.id) actors[solo.id].shake = Math.max(actors[solo.id].shake, sec); },
     prefs, setPrefs(p) { Object.assign(prefs, p); refreshMusic(); if (!prefs.music && music.el) music.el.volume = 0; },
     cheer(ids) { for (const id of ids) { const a = actors[id]; if (a) { a.cheer = 1.4 + Math.random() * 0.4; burst(id, 18); } } },
     face(id, name) { const a = actors[id]; if (a) setFace(a, name); },

@@ -143,7 +143,8 @@ let settings = {
   // Story intro (intro/): plays by itself once per install, then only from the menu. See src/story.js.
   storySeen: false,
   // Mini-games (games/): sound switches and progress. Notifications are held while a game is open.
-  games: { music: true, voices: true, sfx: true, volume: 0.8, solved: {}, hackLevel: 1, hackBest: {}, eyejacks: 0, eyejackSeen: false, doorBest: null, doorPlays: 0 },
+  games: { music: true, voices: true, sfx: true, volume: 0.8, solved: {}, hackLevel: 1, hackBest: {}, eyejacks: 0, eyejackSeen: false, doorBest: null, doorPlays: 0,
+    tuneBest: null, tunePlays: 0, tuneLast: 0, tuneWeeks: 0 },
   // Quick-start gadget ring beside the lead (renderer/ring.js): kept open when pinned; the hotkey opens it.
   ringPinned: false, ringHotkey: true,
 };
@@ -1078,11 +1079,11 @@ function startNotifyWatcher() {
 }
 
 // ---------- mini-games ----------
-// Robotown Case File, Delta Hack and Hexie's Door Check open in their own window with the whole Pack beside you.
+// Robotown Case File, Delta Hack, Hexie's Door Check and Jinxie's Tune-Up open in their own window with the whole Pack beside you.
 // While it is open, every notification is held: it still goes in its character's queue and the
 // Pack's log, but nobody speaks and the desktop Pack steps out of the way. Closing the game brings
 // the Pack back, and whoever is on watch sums up what came in while you played.
-const GAMES = { casefile: 'Robotown Case File', deltahack: 'Delta Hack', doorcheck: 'Hexie\'s Door Check' };
+const GAMES = { casefile: 'Robotown Case File', deltahack: 'Delta Hack', doorcheck: 'Hexie\'s Door Check', tuneup: 'Jinxie\'s Tune-Up' };
 let gameWin = null;
 let gameStart = 0;
 const playing = () => !!(gameWin && !gameWin.isDestroyed());
@@ -1159,6 +1160,14 @@ ipcMain.on('game:save', (_e, patch) => {
     g.doorBest = { score: Math.max(0, Math.min(1e6, Math.round(db.score))), stars: Math.max(0, Math.min(3, db.stars | 0)), streak: Math.max(0, Math.min(99, db.streak | 0)) };
   }
   if (Number.isInteger(patch.doorPlays)) g.doorPlays = Math.max(0, Math.min(1e6, patch.doorPlays));
+  // Jinxie's Tune-Up: best sync (percent, stars 1-3), how many, when the last one was, and weeks in a row
+  const tb = patch.tuneBest;
+  if (tb && typeof tb === 'object' && Number.isFinite(tb.sync)) {
+    g.tuneBest = { sync: Math.max(0, Math.min(100, Math.round(tb.sync))), stars: Math.max(0, Math.min(3, tb.stars | 0)) };
+  }
+  if (Number.isInteger(patch.tunePlays)) g.tunePlays = Math.max(0, Math.min(1e6, patch.tunePlays));
+  if (Number.isFinite(patch.tuneLast)) g.tuneLast = Math.max(0, Math.min(Date.now(), Math.round(patch.tuneLast)));
+  if (Number.isInteger(patch.tuneWeeks)) g.tuneWeeks = Math.max(0, Math.min(1e5, patch.tuneWeeks));
   settings.games = g; saveSettings(); pushOptions();
 });
 ipcMain.on('game:window', (e, what) => {

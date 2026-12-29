@@ -30,9 +30,10 @@ for (const l of lines) {
   assert.match(l.clip, /^[a-z0-9_]+$/);
   assert.ok(!clips.has(l.clip), 'duplicate clip ' + l.clip); clips.add(l.clip);
   assert.ok(l.text && l.text.length < 260, l.clip);
-  assert.ok(fs.existsSync(path.join(root, 'voice', l.clip + '.mp3')), 'recorded: ' + l.clip);
+  // `unrecorded` lines play a chime until their clip is made; the mark has to go once it is
+  assert.equal(fs.existsSync(path.join(root, 'voice', l.clip + '.mp3')), !l.unrecorded, 'recorded: ' + l.clip);
 }
-assert.equal(lines.length, 130);
+assert.equal(lines.length, 158);
 // ---- the boss level: Inspector Jack brings it, every suspect speaks in their own voice ----
 {
   const boss = CASES.filter((c) => c.boss);
@@ -191,6 +192,54 @@ for (const k of ['hubHello', 'hubBye', 'cfWrong', 'cfRight', 'dhStart', 'dhClear
   assert.ok(!/Stage\.say\(LINES\.doorStreak/.test(dcSrc), 'streak lines go through talk()');
   assert.ok(html.includes('id="doorPaused"'));
   assert.ok(fs.existsSync(path.join(root, 'games', 'assets', 'art', 'bg_doorcheck.jpg')));
+}
+
+// ---- Jinxie's Tune-Up: weekly maintenance, five jobs, no way to lose ----
+{
+  const vm = require('vm');
+  const window = { GAME_DATA: require('../games/game-data') };
+  const sandbox = { window, document: { getElementById: () => null, addEventListener() {} }, performance: { now: () => 0 }, requestAnimationFrame() {}, cancelAnimationFrame() {}, setTimeout, Math, Date, console };
+  vm.createContext(sandbox);
+  vm.runInContext(fs.readFileSync(path.join(root, 'games', 'tuneup.js'), 'utf8'), sandbox);
+  const T = window.TuneUp, DAY = 864e5;
+  assert.equal(T.JOBS.length, 5);
+  for (const j of T.JOBS) assert.ok(LINES[j.say] && LINES[j.done] && j.help && typeof j.start === 'function', j.short);
+  // once a week: due at seven days, loopier every day until then
+  const monday = new Date(2026, 11, 28, 12).getTime(); // a Monday, midday
+  assert.ok(!T._isDue(monday, monday + 6.9 * DAY)); assert.ok(T._isDue(monday, monday + 7 * DAY)); assert.ok(T._isDue(0, monday));
+  for (let d = 1; d <= 7; d++) assert.ok(T._startLoopy(monday, monday + d * DAY) > T._startLoopy(monday, monday + (d - 1) * DAY), `day ${d}`);
+  // weeks in a row: the same week keeps it, the next week adds one, a missed week starts over
+  assert.equal(T._weeksInRow(0, 0, monday), 1);
+  assert.equal(T._weeksInRow(monday, 3, monday + 6 * DAY), 3);
+  assert.equal(T._weeksInRow(monday, 3, monday + 7 * DAY), 4);
+  assert.equal(T._weeksInRow(monday + 6 * DAY, 3, monday + 7 * DAY), 4, 'Sunday to Monday is the next week');
+  assert.equal(T._weeksInRow(monday, 3, monday + 14 * DAY), 1);
+  // a clean run is perfect, and however many slips there are, he's always fixed in the end
+  assert.equal(T._syncOf(0, 0), 100); assert.equal(T._starsOf(100), 3);
+  assert.ok(T._syncOf(3, 1) < T._syncOf(3, 0)); assert.ok(T._syncOf(999, 99) > 0); assert.equal(T._starsOf(T._syncOf(999, 99)), 1);
+  assert.equal(T._levelOf(0), 0); assert.equal(T._levelOf(500), 2);
+  for (let n = 0; n < 200; n++) {
+    const o = T._makeOrder(6, 4);
+    assert.ok(o.length === 6 && o.every((k, i) => k >= 0 && k < 4 && k !== o[i - 1]), 'no button twice in a row');
+    const from = { pitch: n % 101, height: (n * 7) % 101 }, sig = T._makeSignal(from);
+    assert.ok(sig.pitch >= 8 && sig.pitch <= 92 && sig.height >= 8 && sig.height <= 92, 'the sliders can reach it');
+    assert.ok(!T._earsMatch(from, sig) && T._earsMatch(sig, sig), 'never tuned before you start');
+  }
+  assert.ok(T._onBeat(T.BEAT * T.TOUCH)); assert.ok(!T._onBeat(0)); assert.ok(!T._onBeat(T.BEAT));
+  // Jinxie does the talking, with a word from Gideon and Bates
+  const tune = Object.entries(LINES).filter(([k]) => k.startsWith('tune')).flatMap(([, v]) => [].concat(v));
+  assert.equal(tune.length, 28);
+  for (const l of tune) { assert.ok(['jinxie', 'gideon', 'bates'].includes(l.who), l.clip); assert.ok(l.clip.startsWith('tune_') && l.clip.includes(l.who), l.clip); }
+  // saved with the rest of the progress, and cleared with it by the uninstaller
+  const mainSrc = fs.readFileSync(path.join(root, 'src', 'main.js'), 'utf8');
+  assert.ok(mainSrc.includes("tuneup: 'Jinxie\\'s Tune-Up'"), 'in the games menu');
+  assert.ok(/tuneBest: null, tunePlays: 0, tuneLast: 0, tuneWeeks: 0/.test(mainSrc), 'default progress');
+  for (const k of ['tuneBest', 'tunePlays', 'tuneLast', 'tuneWeeks']) { assert.ok(require('../src/forget').PROGRESS_KEYS.includes(k), k); assert.ok(mainSrc.includes(`g.${k} = `), 'saves ' + k); }
+  const html = fs.readFileSync(path.join(root, 'games', 'index.html'), 'utf8');
+  for (const id of ['cardTune', 'tuneProgress', 'tune', 'tuneJinxie', 'tuneLoopy', 'tuneSteps', 'tuneJobArea', 'btnTuneStart', 'btnTuneAgain', 'tuneReport']) assert.ok(html.includes(`id="${id}"`), id);
+  for (const f of ['five', 'scritch', 'hug']) assert.ok(html.includes(`data-friend="${f}"`), f);
+  assert.ok(html.includes('src="tuneup.js"'));
+  assert.ok(fs.existsSync(path.join(root, 'games', 'assets', 'art', 'bg_tuneup.jpg')));
 }
 
 // ---- music, sound effects, backgrounds ----

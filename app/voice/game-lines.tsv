@@ -77,3 +77,32 @@ door_perfect_hexie	hexie	EViUrf9JbPqVDukrgDLV	A perfect shift! Not one scrap of 
 door_good_hexie	hexie	EViUrf9JbPqVDukrgDLV	Shift's over! Good work at the door. Willikers, we make a great team!
 door_rough_hexie	hexie	EViUrf9JbPqVDukrgDLV	Rough night at the door, huh? Shake it off and let's run another shift.
 door_record_hexie	hexie	EViUrf9JbPqVDukrgDLV	New house record! Golly, I'm puttin' that one up on the wall!
+# Jinxie's Tune-Up, 2026-12-29. Lines marked `unrecorded` in games/game-data.js have no clip yet.
+tune_intro_jinxie	jinxie	uqwuw340aD4uQaVSQoKd	It's maintenance day! [giggles] Once a week, y'all plug Jinxie in and tune him up. Any farther apart and Jinxie gets a little loopy, neh?
+tune_tip_gideon	gideon	4jC8EryvH2LMrsMQlqHJ	Um, take your time. I was nervous my first time, too. He's a lot tougher than he looks.
+tune_start_jinxie_1	jinxie	uqwuw340aD4uQaVSQoKd	Maintenance day, best day! Jinxie saved y'all the comfy stool.
+tune_start_jinxie_2	jinxie	uqwuw340aD4uQaVSQoKd	Jinxie's in yer hands, partner! [giggles] Watch out fer the tickly bits.
+tune_loopy_jinxie	jinxie	uqwuw340aD4uQaVSQoKd	Jinxie's f-f-fine! Fine! Fine! Oh poopie. Okay, maybe a little loopy. Tune-up time?
+tune_cranky_bates	bates	m611MbZ1ZKOJLp6kUzbE	Do forgive him. He's always cranky when he misses his maintenance session.
+tune_wires_jinxie	jinxie	uqwuw340aD4uQaVSQoKd	First up, the panel on Jinxie's back. Jinxie ain't scared! Um, just keep talkin' to him, neh?
+tune_wires_done_jinxie	jinxie	uqwuw340aD4uQaVSQoKd	[giggles] Eee, that tickles! All hooked up, sure as sure!
+tune_buttons_jinxie	jinxie	uqwuw340aD4uQaVSQoKd	Now the calibration buttons. Press 'em in the right order, 'kay? Jinxie don't wanna go silly silly!
+tune_buttons_done_jinxie	jinxie	uqwuw340aD4uQaVSQoKd	Calibrated! Jinxie can count all the way to a gazillion again. Wanna hear?
+tune_ears_jinxie	jinxie	uqwuw340aD4uQaVSQoKd	Ear antennas! Slide 'em 'til the squiggles match, and Jinxie can hear y'all from anywhere.
+tune_ears_done_jinxie	jinxie	uqwuw340aD4uQaVSQoKd	Ooh, crystal clear! Somebody three blocks over is makin' noodles!
+tune_core_jinxie	jinxie	uqwuw340aD4uQaVSQoKd	This is Jinxie's core. He don't show it to just anybody. Tap when the ring touches the light, nice and easy.
+tune_core_done_jinxie	jinxie	uqwuw340aD4uQaVSQoKd	Feel that? Same beat, you and Jinxie. That's how y'all know it's real, really truly.
+tune_goggles_jinxie	jinxie	uqwuw340aD4uQaVSQoKd	Last one! Jinxie's goggles got all smudgy savin' the day. Give 'em a good rub, neh?
+tune_goggles_done_jinxie	jinxie	uqwuw340aD4uQaVSQoKd	So shiny! And there's Jinxie's favorite face in the whole wide world. Hi, best friend!
+tune_oops_jinxie_1	jinxie	uqwuw340aD4uQaVSQoKd	Eep! Wrong spot! S'okay, take yer time.
+tune_oops_jinxie_2	jinxie	uqwuw340aD4uQaVSQoKd	Bzzt! Whoa. Jinxie's left ear just tasted purple.
+tune_oops_jinxie_3	jinxie	uqwuw340aD4uQaVSQoKd	Jinxie's okay! Just a teeny spark. Brave as brave, neh?
+tune_silly_jinxie	jinxie	uqwuw340aD4uQaVSQoKd	Uh-oh! Silly silly! [laughs] Silly silly! Jinxie's hair is doin' the thing!
+tune_hair_gideon	gideon	4jC8EryvH2LMrsMQlqHJ	I, um... I still didn't know your hair could do that.
+tune_perfect_jinxie	jinxie	uqwuw340aD4uQaVSQoKd	Diagnostic check complete! Perfect! Jinxie could outrun a bullet train, and he'd carry y'all the whole way!
+tune_good_jinxie	jinxie	uqwuw340aD4uQaVSQoKd	Diagnostic check complete. Y'all did fine! Good as new, and still yer same old Jinxie.
+tune_rough_jinxie	jinxie	uqwuw340aD4uQaVSQoKd	All done! One ear's still hummin', but Jinxie likes the tune. Thankies fer stickin' with him.
+tune_streak_jinxie	jinxie	uqwuw340aD4uQaVSQoKd	Another week, right on time! Y'all never forget about Jinxie. He noticed, y'know.
+tune_five_jinxie	jinxie	uqwuw340aD4uQaVSQoKd	High five! Boom! Best mechanic in all of Animus!
+tune_scritch_jinxie	jinxie	uqwuw340aD4uQaVSQoKd	Ear scritches! [giggles] Aw, no fair, Jinxie's foot is goin' thumpa thumpa thumpa!
+tune_hug_jinxie	jinxie	uqwuw340aD4uQaVSQoKd	Hug protocol, engaged! Jinxie's never lettin' go. Okay, maybe fer snacks.

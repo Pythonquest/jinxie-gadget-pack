@@ -18,7 +18,7 @@ The [source manifest](app/package.json) tracks the version on the main branch. P
 
 Pack Shack was called Jinxie (or JinxieBot) up to version 1.12.4. Updating from one of those versions keeps your settings, game progress, Claude Code connection and **Start with Windows** choice, and replaces the old program and shortcuts. A taskbar pin for the old app has to be pinned again.
 
-Read the [1.16.0 notes](docs/releases/1.16.0.md), the [1.15.0 notes](docs/releases/1.15.0.md), the [1.14.3 notes](docs/releases/1.14.3.md), the [1.14.2 notes](docs/releases/1.14.2.md), the [1.14.1 notes](docs/releases/1.14.1.md), the [1.14.0 notes](docs/releases/1.14.0.md), the [1.13.0 notes](docs/releases/1.13.0.md), the [1.7.0 notes](docs/releases/1.7.0.md), the [1.6.0 notes](docs/releases/1.6.0.md), the [1.5.0 notes](docs/releases/1.5.0.md) or the [historical 1.3.0 notes](docs/releases/1.3.0.md).
+Read the [1.17.0 notes](docs/releases/1.17.0.md), the [1.16.0 notes](docs/releases/1.16.0.md), the [1.15.0 notes](docs/releases/1.15.0.md), the [1.14.3 notes](docs/releases/1.14.3.md), the [1.14.2 notes](docs/releases/1.14.2.md), the [1.14.1 notes](docs/releases/1.14.1.md), the [1.14.0 notes](docs/releases/1.14.0.md), the [1.13.0 notes](docs/releases/1.13.0.md), the [1.7.0 notes](docs/releases/1.7.0.md), the [1.6.0 notes](docs/releases/1.6.0.md), the [1.5.0 notes](docs/releases/1.5.0.md) or the [historical 1.3.0 notes](docs/releases/1.3.0.md).
 
 ## Install on Windows 10 or 11 (64-bit)
 
@@ -117,6 +117,8 @@ Open **Play with the Pack** from the tray menu. Collect clues to solve a **Robot
 There are ten Robotown Case Files (0001 to 0010), from The Stopped Clocktower to The Stolen Starlight, plus a **Boss Level**: Rabbit Town Case File 0011, The Midnight Moonstone. Inspector Jack of the Rabbit Town Police Department brings it to the Pack, and the suspects (Switchback, Sally Chive and Fortune) each speak up in their own voices before five clues come in. The Boss Level stays locked until you've solved all ten Robotown cases, in any order.
 
 Delta Hack has 22 networks: the first twelve, then ten bigger **Deep Delta** networks with more junctions. Stuck? Spend an **eyejack** on Neuro's **Eyejacker** (button or the E key): his mechanical eyes read the board and snap the next wrong tile into place, locked. You earn 1 eyejack for every network you finish, or 2 if you finished it without using any. Eyejacks stockpile and are saved with your game progress.
+
+**Jinxie's Tune-Up** is his weekly maintenance, with you as his mechanic and best friend. Plug in his back panel, press the calibration buttons in order, tune his ear antennas, find his core's beat and shine his goggles. Slips push up the Loopy-o-meter, and three in one job make him go "silly silly", but there is no clock and no way to lose. He gets loopier each day and is due again after a week. Tune him up every week to build a streak, and finish with a high five, ear scritches or a hug.
 
 ## Folders
 - `app/` Electron + three.js desktop pet. `app/models/jinxie.glb` is built by the Blender script. Set `JINXIE_MODE=3d` to use it instead of the default portraits. The 3D mode shows a placeholder if the model is missing.
